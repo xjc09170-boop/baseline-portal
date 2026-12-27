@@ -6,7 +6,8 @@
   <title>巡检结果 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
-    .res-toolbar {
+    /* 顶部轻汇总 + 筛选条 */
+    .res-top-bar {
       flex: none;
       display: flex;
       align-items: center;
@@ -14,383 +15,421 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-    .res-toolbar-left, .res-toolbar-right {
+    .res-left, .res-right {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
+    .res-summary-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sum-pill {
+      padding: 5px 11px;
+      border-radius: 7px;
+      background: rgba(8, 32, 54, 0.78);
+      border: 1px solid var(--c-line-soft);
+      font-size: 11.5px;
+      color: var(--c-text-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sum-pill b { font-size: 13.5px; color: #F0F9FF; }
 
-    /* 主分栏：左目录 30% + 右沉浸式可视化验收工作台 70% */
-    .res-grid {
+    /* 全屏 3x2 任务成果画廊（零宽侧栏、1920x1080 零外层滚动条） */
+    .gallery-grid {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: minmax(330px, 0.41fr) minmax(0, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
       gap: 14px;
     }
 
-    /* 左侧轮次/点位列表 */
-    .list-panel { flex: 1; min-height: 0; }
-    .list-scroll {
+    .task-card {
+      background: var(--c-panel);
+      border: 1px solid var(--c-line);
+      border-radius: 11px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      cursor: pointer;
+      transition: border-color 0.16s, transform 0.16s, box-shadow 0.16s;
+      box-shadow: var(--c-shadow);
+    }
+    .task-card:hover {
+      border-color: var(--c-cyan);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(0, 12, 28, 0.55);
+    }
+
+    /* 真实巡检录像封面区（严格区分于告警截图） */
+    .video-cover {
+      flex: 1.08;
+      min-height: 0;
+      position: relative;
+      background: #04101C;
+      overflow: hidden;
+    }
+    .video-cover svg { width: 100%; height: 100%; display: block; }
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, rgba(2, 12, 24, 0.12), rgba(2, 12, 24, 0.36));
+      transition: background 0.16s;
+    }
+    .task-card:hover .play-overlay { background: radial-gradient(circle, rgba(14, 165, 233, 0.12), rgba(2, 12, 24, 0.2)); }
+    .play-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(6, 26, 46, 0.82);
+      border: 1.5px solid rgba(56, 189, 248, 0.72);
+      color: #E0F2FE;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      padding-left: 3px;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+      transition: transform 0.16s, background 0.16s;
+    }
+    .task-card:hover .play-circle {
+      transform: scale(1.08);
+      background: linear-gradient(135deg, #2563EB, #0EA5E9);
+      color: #fff;
+    }
+    .cover-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.25);
+    }
+    .cover-progress i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #2563EB, #38BDF8);
+    }
+
+    .card-body {
+      flex: 0.92;
+      min-height: 0;
+      padding: 12px 15px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-head h3 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #F0F9FF;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--c-text-3);
+    }
+
+    /* 路线点位完成度可视化条（已巡/异常/待巡一目了然） */
+    .route-mini {
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: rgba(5, 22, 38, 0.72);
+      border: 1px solid var(--c-line-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .route-mini-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--c-text-2);
+    }
+    .route-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .route-dot {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+    }
+    .route-dot.ok { background: #34D399; }
+    .route-dot.bad { background: #FB7185; box-shadow: 0 0 8px rgba(251, 113, 133, 0.65); }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--c-line-soft);
+    }
+
+    /* 右侧滑出任务详情抽屉（与巡检任务页抽屉体验完全统一） */
+    .drawer-scrim {
+      position: fixed;
+      inset: var(--c-topbar-h) 0 0 0;
+      background: rgba(2, 10, 20, 0.56);
+      backdrop-filter: blur(2px);
+      z-index: 880;
+    }
+    .res-drawer {
+      position: fixed;
+      top: var(--c-topbar-h);
+      right: 0;
+      bottom: 0;
+      width: min(920px, 58vw);
+      z-index: 890;
+      background: linear-gradient(165deg, rgba(9, 34, 58, 0.98), rgba(4, 18, 33, 0.99));
+      border-left: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: -18px 0 46px rgba(0, 6, 16, 0.72);
+      display: flex;
+      flex-direction: column;
+      animation: slideInRes 0.18s ease-out;
+    }
+    @keyframes slideInRes {
+      from { transform: translateX(32px); opacity: 0.45; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .drawer-head {
+      flex: none;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--c-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .drawer-subnav {
+      flex: none;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--c-line-soft);
+      background: rgba(5, 22, 38, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .drawer-body {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 10px 12px;
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
-    }
-    .run-card, .pt-item {
-      padding: 11px 13px;
-      border-radius: 9px;
-      border: 1px solid var(--c-line-soft);
-      background: rgba(7, 29, 49, 0.78);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      transition: 0.14s;
-    }
-    .run-card:hover, .pt-item:hover { border-color: var(--c-cyan); background: rgba(14, 52, 84, 0.85); }
-    .run-card.active, .pt-item.active {
-      border-color: #38BDF8;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(14, 74, 117, 0.42));
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
-    }
-    .run-card.has-err { border-left: 3px solid var(--c-red); }
-    .run-card.all-ok { border-left: 3px solid var(--c-mint); }
-    .run-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .run-top b { font-size: 13px; color: #F0F9FF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .run-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--c-text-3); }
-    .run-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; }
-
-    /* 右侧主区 */
-    .detail-col {
-      flex: 1;
-      min-height: 0;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
-    /* 视角 1：按轮次验收（上：播放器+摘要；下：逐点位证据卡带） */
-    .run-upper {
-      flex: 1.18;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1.24fr) minmax(300px, 0.76fr);
-      gap: 12px;
-    }
-    .player-panel, .summary-panel, .ev-strip-panel { min-height: 0; }
-
-    .player-stage {
-      flex: 1;
-      min-height: 0;
-      background: #04101C;
-      border-radius: 8px;
+    /* 真实视频播放器模块 */
+    .video-stage {
+      border-radius: 10px;
       border: 1px solid var(--c-line);
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-    .player-stage svg { width: 100%; height: 100%; display: block; }
-
-    /* 带点位打点的录像进度条 */
-    .scrub-bar {
-      flex: none;
-      margin-top: 10px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      background: rgba(4, 19, 34, 0.88);
-      border: 1px solid var(--c-line-soft);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .scrub-track {
-      position: relative;
-      flex: 1;
-      height: 22px;
-      display: flex;
-      align-items: center;
-    }
-    .scrub-rail {
-      width: 100%;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.22);
-      position: relative;
-      overflow: hidden;
-    }
-    .scrub-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #2563EB, #38BDF8);
-      transition: width 0.25s ease;
-    }
-    .scrub-dot {
-      position: absolute;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      border: 2px solid #041322;
-      background: #34D399;
-      cursor: pointer;
-      transition: transform 0.14s, box-shadow 0.14s;
-      z-index: 2;
-      padding: 0;
-    }
-    .scrub-dot.bad { background: #FB7185; box-shadow: 0 0 10px rgba(251, 113, 133, 0.8); }
-    .scrub-dot:hover { transform: translate(-50%, -50%) scale(1.25); }
-    .scrub-dot.active {
-      transform: translate(-50%, -50%) scale(1.38);
-      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35);
-      border-color: #fff;
-    }
-    .scrub-time { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: var(--c-text-2); flex: none; }
-
-    /* 右上：本轮摘要 */
-    .sum-kpis {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .sum-kpi {
-      padding: 9px 10px;
-      border-radius: 8px;
-      background: rgba(5, 22, 38, 0.78);
-      border: 1px solid var(--c-line-soft);
-      text-align: center;
-    }
-    .sum-kpi span { display: block; font-size: 10.5px; color: var(--c-text-3); }
-    .sum-kpi b { display: block; font-size: 18px; margin-top: 2px; color: #F0F9FF; }
-
-    .sum-meta-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 7px;
-      font-size: 11.5px;
-    }
-    .sum-meta-box {
-      padding: 7px 10px;
-      border-radius: 7px;
-      background: rgba(5, 22, 38, 0.65);
-      border: 1px solid var(--c-line-soft);
-    }
-    .sum-meta-box span { display: block; font-size: 10px; color: var(--c-text-3); }
-    .sum-meta-box b { display: block; margin-top: 2px; color: #DCEEFB; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .alert-link-box {
-      padding: 9px 11px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11.5px;
-    }
-    .alert-link-box.bad { background: rgba(127, 29, 29, 0.36); border: 1px solid rgba(251, 113, 133, 0.45); color: #FECDD3; }
-    .alert-link-box.ok { background: rgba(6, 78, 59, 0.32); border: 1px solid rgba(52, 211, 153, 0.35); color: #A7F3D0; }
-
-    /* 下部：逐点位证据卡片带 */
-    .ev-strip-panel { flex: 0.82; min-height: 0; }
-    .ev-cards {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .ev-card {
-      border-radius: 9px;
-      border: 1px solid var(--c-line-soft);
-      background: rgba(6, 25, 43, 0.82);
-      overflow: hidden;
+      background: #030D17;
       display: flex;
       flex-direction: column;
-      cursor: pointer;
-      transition: 0.15s;
-      min-height: 0;
     }
-    .ev-card:hover { border-color: var(--c-cyan); transform: translateY(-1px); }
-    .ev-card.active { border-color: #38BDF8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28); }
-    .ev-card.bad { border-color: rgba(251, 113, 133, 0.55); }
-    .ev-card.bad.active { box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.38); }
-    .ev-thumb {
-      flex: 1;
-      min-height: 0;
-      background: #04101C;
+    .video-viewport {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #030D17;
+      position: relative;
       overflow: hidden;
     }
-    .ev-thumb svg { width: 100%; height: 100%; display: block; }
-    .ev-info {
-      flex: none;
-      padding: 8px 10px;
+    .video-viewport svg { width: 100%; height: 100%; display: block; }
+    .video-controls {
+      padding: 10px 14px;
+      background: rgba(4, 18, 32, 0.96);
       border-top: 1px solid var(--c-line-soft);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 8px;
     }
-    .ev-info-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .ev-info-top b { font-size: 12px; color: #ECF7FF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ev-info-bot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--c-text-3); }
-
-    /* 视角 2：按点位跨轮次对比 */
-    .trend-panel { flex: 1.15; min-height: 0; }
-    .compare-panel { flex: 0.85; min-height: 0; }
-    .trend-stage {
-      flex: 1;
-      min-height: 0;
+    .vid-scrub-row {
       display: flex;
       align-items: center;
-      justify-content: center;
+      gap: 10px;
     }
-    .trend-stage svg { width: 100%; height: 100%; display: block; }
-    .insight-note {
-      flex: none;
-      margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: 7px;
-      background: rgba(14, 74, 117, 0.28);
-      border: 1px solid rgba(56, 189, 248, 0.32);
-      font-size: 11.5px;
-      color: #CBE7FA;
+    .vid-track {
+      position: relative;
+      flex: 1;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .vid-rail {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.24);
+      overflow: hidden;
+    }
+    .vid-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563EB, #38BDF8);
+      border-radius: 999px;
+    }
+    .vid-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid #041322;
+      background: #34D399;
+      padding: 0;
+      cursor: pointer;
+    }
+    .vid-marker.bad { background: #FB7185; box-shadow: 0 0 8px rgba(251, 113, 133, 0.85); }
+    .vid-marker.pending { background: #64748B; }
+    .vid-btn-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      font-size: 11.5px;
+      color: var(--c-text-2);
     }
 
-    /* 状态型点位的连续轮次合规轨 */
-    .status-track {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-      padding: 8px 4px;
+    /* 路线点位完成示意图 */
+    .route-panel {
+      padding: 13px 15px;
+      border-radius: 9px;
+      background: rgba(5, 22, 38, 0.72);
+      border: 1px solid var(--c-line-soft);
     }
-    .st-node-card {
-      padding: 14px 12px;
+    .route-nodes {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .r-node {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--c-line-soft);
+      background: rgba(8, 32, 54, 0.78);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: 0.14s;
+      text-align: left;
+    }
+    .r-node:hover { border-color: var(--c-cyan); background: rgba(14, 54, 88, 0.85); }
+    .r-node.bad { border-color: rgba(251, 113, 133, 0.55); background: rgba(127, 29, 29, 0.24); }
+    .r-node.pending { opacity: 0.65; border-style: dashed; }
+
+    /* 点位识别记录列表（对齐基线识别中心） */
+    .rec-item {
+      display: grid;
+      grid-template-columns: 168px minmax(0, 1fr);
+      gap: 14px;
+      padding: 10px 12px;
       border-radius: 9px;
       border: 1px solid var(--c-line-soft);
       background: rgba(6, 26, 44, 0.8);
-      display: flex;
-      flex-direction: column;
       align-items: center;
-      gap: 6px;
-      text-align: center;
     }
-    .st-node-card.bad { border-color: rgba(251, 113, 133, 0.55); background: rgba(127, 29, 29, 0.24); }
-    .st-node-card.ok { border-color: rgba(52, 211, 153, 0.36); background: rgba(6, 78, 59, 0.2); }
-    .st-circle {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-size: 15px;
-      font-weight: 700;
-    }
-    .st-node-card.ok .st-circle { background: rgba(16, 185, 129, 0.22); color: #6EE7B7; border: 1px solid rgba(52, 211, 153, 0.5); }
-    .st-node-card.bad .st-circle { background: rgba(244, 63, 94, 0.22); color: #FDA4AF; border: 1px solid rgba(251, 113, 133, 0.55); }
-
-    .cat-pills {
-      flex: none;
-      padding: 8px 12px 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .cat-pill {
-      padding: 3px 9px;
-      border-radius: 999px;
+    .rec-item.bad { border-color: rgba(251, 113, 133, 0.5); background: rgba(100, 22, 34, 0.22); }
+    .rec-thumb {
+      width: 168px;
+      aspect-ratio: 16 / 10;
+      border-radius: 6px;
+      overflow: hidden;
       border: 1px solid var(--c-line-soft);
-      background: rgba(6, 26, 44, 0.72);
-      color: var(--c-text-2);
-      font-size: 11px;
+      background: #04101C;
     }
-    .cat-pill.active { background: rgba(37, 99, 235, 0.32); border-color: #38BDF8; color: #fff; font-weight: 600; }
+    .rec-thumb svg { width: 100%; height: 100%; display: block; }
 
-    /* 打印电子巡检单预览 */
-    .sheet-paper {
-      background: #fff;
+    /* 标准任务报告（对齐基线 任务结果.html，无虚构验收签核） */
+    .std-report {
+      background: #FFFFFF;
       color: #0F172A;
       border-radius: 8px;
-      padding: 20px 24px;
+      padding: 22px 26px;
       font-size: 12.5px;
       line-height: 1.55;
     }
-    .sheet-paper table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-    .sheet-paper th, .sheet-paper td { border: 1px solid #CBD5E1; padding: 6px 9px; text-align: left; }
-    .sheet-paper th { background: #F1F5F9; color: #334155; }
+    .std-report h4 {
+      font-size: 13.5px;
+      color: #0F172A;
+      margin: 14px 0 8px;
+      padding-left: 8px;
+      border-left: 3px solid #2563EB;
+    }
+    .std-report table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .std-report th, .std-report td { border: 1px solid #CBD5E1; padding: 6px 9px; text-align: left; }
+    .std-report th { background: #F1F5F9; color: #334155; font-weight: 600; }
 
     @media (max-width: 1279px) {
-      .res-grid, .run-upper { grid-template-columns: 1fr; }
-      .ev-cards, .status-track { grid-template-columns: repeat(2, 1fr); }
+      .gallery-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; }
+      .res-drawer { width: 92vw; }
+    }
+    @media (max-width: 780px) {
+      .gallery-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body class="cmd-app-page">
   <main class="cmd-main">
-    <!-- 顶部通用业务控制条（不绑定固定区域数） -->
-    <section class="res-toolbar">
-      <div class="res-toolbar-left">
-        <div class="c-tabs" id="modeTabs">
-          <button type="button" class="c-tab active" data-mode="runs">按轮次验收</button>
-          <button type="button" class="c-tab" data-mode="points">按点位对比</button>
+    <!-- 顶部轻汇总 + 通用筛选条 -->
+    <section class="res-top-bar">
+      <div class="res-left">
+        <div class="c-tabs" id="qualityTabs">
+          <button type="button" class="c-tab active" data-q="">全部任务</button>
+          <button type="button" class="c-tab" data-q="ok">全部正常</button>
+          <button type="button" class="c-tab" data-q="bad">检出异常</button>
         </div>
         <select class="c-select" id="mapSelect" style="height:32px;">
           <option value="">全部关联地图</option>
         </select>
-        <div class="c-tabs" id="qualityTabs">
-          <button type="button" class="c-tab active" data-q="">全部</button>
-          <button type="button" class="c-tab" data-q="bad">含异常</button>
-          <button type="button" class="c-tab" data-q="ok">全部正常</button>
-        </div>
-        <input class="c-input" id="kwInput" placeholder="搜索任务 / 点位 / 机器狗 / 读数" style="width:230px;height:32px;" />
+        <select class="c-select" id="robotSelect" style="height:32px;">
+          <option value="">全部机器狗</option>
+        </select>
+        <input class="c-input" id="kwInput" placeholder="搜索任务名称 / 编号 / 机器狗" style="width:210px;height:32px;" />
       </div>
-      <div class="res-toolbar-right">
-        <button type="button" class="c-btn c-btn-sm c-btn-primary" id="exportSheetBtn">导出电子巡检单</button>
-        <a class="c-btn c-btn-sm" href="../任务结果.html?view=records">全量历史与视频库（后台）→</a>
+      <div class="res-right">
+        <div class="res-summary-pills" id="summaryPills"></div>
+        <a class="c-btn c-btn-sm" href="../视频存储.html">视频存储（后台）→</a>
+        <a class="c-btn c-btn-sm" href="../任务结果.html?view=records">全部执行记录（后台）→</a>
       </div>
     </section>
 
-    <!-- 主分栏工作台 -->
-    <section class="res-grid">
-      <!-- 左栏：轮次流 OR 点位目录 -->
-      <div class="c-panel list-panel">
-        <div class="c-panel-head">
-          <div class="c-panel-title" id="leftTitle">巡检轮次验收单 <span class="sub" id="leftSub">共 5 轮</span></div>
-        </div>
-        <div class="cat-pills" id="catPills" hidden></div>
-        <div class="list-scroll" id="leftList"></div>
-      </div>
-
-      <!-- 右栏：沉浸式电子巡检单 OR 同点位跨轮次趋势与抓拍对比墙 -->
-      <div class="detail-col" id="rightStage"></div>
-    </section>
+    <!-- 全屏 3x2 巡检任务成果画廊（录像封面 + 完成度 + 点位状态） -->
+    <section class="gallery-grid" id="galleryGrid"></section>
   </main>
 
-  <!-- 电子巡检单预览与打印弹窗 -->
-  <div class="c-modal-mask" id="sheetModal" hidden>
-    <div class="c-modal" style="width:min(760px,100%);">
-      <div class="c-modal-head">
-        <h3>电子巡检验收单（合规留痕打印件）</h3>
-        <button class="c-modal-close" id="closeSheetModal">×</button>
-      </div>
-      <div class="c-modal-body" id="sheetBody"></div>
-      <div class="c-modal-foot">
-        <button class="c-btn" id="cancelSheetBtn">关闭</button>
-        <button class="c-btn c-btn-primary" id="printSheetBtn">打印 / 另存 PDF</button>
-      </div>
-    </div>
-  </div>
+  <!-- 右侧滑出详情抽屉（全程巡检视频 / 点位识别记录 / 标准任务报告） -->
+  <div class="drawer-scrim" id="drawerScrim" hidden></div>
+  <aside class="res-drawer" id="resDrawer" role="region" aria-label="巡检任务结果详情" hidden></aside>
 
   <script src="portal-data.js"></script>
   <script src="portal-shell.js"></script>
@@ -401,552 +440,460 @@
     S.mountTopbar('results');
 
     const params = new URLSearchParams(location.search);
-    let mode = params.get('view') === 'points' ? 'points' : 'runs';
-    let filterMap = '';
     let filterQuality = params.get('quality') || '';
-    let filterCat = '';
+    let filterMap = '';
+    let filterRobot = '';
     let keyword = '';
 
-    let selectedRunId = params.get('run') || D.executionRecords[0].id;
-    let selectedPtIdx = 0;
-    let spectrum = 'ir';
-    let playTimer = null;
+    let drawerRunId = '';
+    let drawerTab = 'video'; // 'video' | 'points' | 'report'
+    let recFilter = 'all';   // 'all' | 'ok' | 'bad'
 
-    let selectedPointId = params.get('point') || D.pointHistories[0].id;
-    let compareSpectrum = 'ir';
+    // 视频播放器状态
+    let videoPct = 28;
+    let videoPlaying = false;
+    let videoSpeed = 1;
+    let videoIR = false;
+    let playInterval = null;
 
-    // 初始化通用地图下拉（动态提取，适配任意规模工厂）
-    const mapSet = new Set([
-      ...D.executionRecords.map(r => r.mapName),
-      ...D.pointHistories.map(p => p.mapName)
-    ]);
+    // 初始化筛选下拉
     const mapSelect = document.getElementById('mapSelect');
-    [...mapSet].forEach(m => {
+    [...new Set(D.executionRecords.map(r => r.mapName))].forEach(m => {
       mapSelect.insertAdjacentHTML('beforeend', `<option value="${m}">${m}</option>`);
     });
+    const robotSelect = document.getElementById('robotSelect');
+    D.robots.forEach(r => {
+      robotSelect.insertAdjacentHTML('beforeend', `<option value="${r.id}">${r.shortName}</option>`);
+    });
 
-    function stopPlayback() {
-      if (playTimer) {
-        clearInterval(playTimer);
-        playTimer = null;
+    function parseDurationSec(mmss) {
+      const [m, s] = String(mmss || '20:00').split(':').map(Number);
+      return (m || 0) * 60 + (s || 0);
+    }
+    function formatSec(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `00:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function stopVideo() {
+      videoPlaying = false;
+      if (playInterval) {
+        clearInterval(playInterval);
+        playInterval = null;
       }
     }
 
-    function filteredRuns() {
+    function getFilteredRuns() {
       const kw = keyword.trim().toLowerCase();
       return D.executionRecords.filter(r => {
-        if (filterMap && r.mapName !== filterMap) return false;
         if (filterQuality === 'bad' && r.alertCount === 0) return false;
         if (filterQuality === 'ok' && r.alertCount > 0) return false;
-        if (kw && !JSON.stringify(r).toLowerCase().includes(kw)) return false;
+        if (filterMap && r.mapName !== filterMap) return false;
+        if (filterRobot && r.robotId !== filterRobot) return false;
+        if (kw && !`${r.id} ${r.planName} ${r.robotName} ${r.mapName}`.toLowerCase().includes(kw)) return false;
         return true;
       });
     }
 
-    function filteredPoints() {
-      const kw = keyword.trim().toLowerCase();
-      return D.pointHistories.filter(p => {
-        if (filterMap && p.mapName !== filterMap) return false;
-        if (filterCat && p.category !== filterCat) return false;
-        if (filterQuality === 'bad' && p.latestOk) return false;
-        if (filterQuality === 'ok' && !p.latestOk) return false;
-        if (kw && !JSON.stringify(p).toLowerCase().includes(kw)) return false;
-        return true;
-      });
-    }
+    function renderGallery() {
+      const runs = getFilteredRuns();
+      const totalDone = runs.reduce((acc, r) => acc + r.donePoints, 0);
+      const totalAlerts = runs.reduce((acc, r) => acc + r.alertCount, 0);
 
-    function syncTopControls() {
-      document.querySelectorAll('#modeTabs .c-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-      document.querySelectorAll('#qualityTabs .c-tab').forEach(b => b.classList.toggle('active', b.dataset.q === filterQuality));
-    }
+      document.getElementById('summaryPills').innerHTML = `
+        <span class="sum-pill">展示任务 <b>${runs.length}</b> 轮</span>
+        <span class="sum-pill">已巡点位 <b style="color:var(--c-cyan);">${totalDone}</b></span>
+        <span class="sum-pill">检出异常 <b style="color:${totalAlerts ? 'var(--c-red)' : 'var(--c-mint)'};">${totalAlerts}</b></span>
+      `;
 
-    function renderRunsMode() {
-      stopPlayback();
-      const runs = filteredRuns();
-      const st = D.loadState();
-      const verifiedMap = st.verifiedRuns || {};
-
-      document.getElementById('catPills').hidden = true;
-      document.getElementById('leftTitle').innerHTML = `巡检轮次验收单 <span class="sub">共 ${runs.length} 轮</span>`;
-
-      if (!runs.some(r => r.id === selectedRunId) && runs.length) {
-        selectedRunId = runs[0].id;
-        selectedPtIdx = 0;
-      }
-
-      const leftList = document.getElementById('leftList');
+      const grid = document.getElementById('galleryGrid');
       if (!runs.length) {
-        leftList.innerHTML = `<div style="margin:auto;text-align:center;color:var(--c-text-3);padding:32px 12px;">未找到符合条件的巡检轮次</div>`;
-        document.getElementById('rightStage').innerHTML = `<div class="c-panel" style="flex:1;align-items:center;justify-content:center;color:var(--c-text-3);">调整筛选条件以查看电子巡检单</div>`;
+        grid.innerHTML = `<div class="c-panel" style="grid-column:1/-1;grid-row:1/-1;align-items:center;justify-content:center;color:var(--c-text-3);">未找到符合条件的巡检任务结果</div>`;
         return;
       }
 
-      leftList.innerHTML = runs.map(r => {
-        const isAct = r.id === selectedRunId;
-        const isVer = !!verifiedMap[r.id];
+      grid.innerHTML = runs.slice(0, 6).map(r => {
+        const pct = Math.round((r.donePoints / Math.max(1, r.totalPoints)) * 100);
         return `
-          <article class="run-card ${r.alertCount ? 'has-err' : 'all-ok'} ${isAct ? 'active' : ''}" data-run="${r.id}">
-            <div class="run-top">
-              <b>${r.planName}</b>
-              <span class="c-badge ${isVer ? 'success' : r.status === '进行中' ? 'info' : 'neutral'}">${isVer ? '已验收 ✓' : r.status}</span>
+          <article class="task-card" data-open-run="${r.id}">
+            <div class="video-cover">
+              ${S.renderPatrolVideoSvg(r.videoScene, {
+                robotName: r.robotName,
+                timecode: '00:00:00',
+                duration: r.videoLen,
+                channel: `全程录像 · ${r.videoSize}`,
+                pointLabel: `${r.startTime}–${r.endTime}`,
+                speed: r.status === '进行中' ? '巡检中' : '已归档'
+              })}
+              <div class="play-overlay"><div class="play-circle" title="播放全程巡检视频">▶</div></div>
+              <div class="cover-progress"><i style="width:${pct}%"></i></div>
             </div>
-            <div class="run-meta">
-              <span style="font-family:monospace;color:var(--c-cyan);">${r.id}</span>
-              <span>${r.startTime} · ${r.duration}</span>
-            </div>
-            <div class="run-meta">
-              <span>${r.robotName}</span>
-              <span>${r.mapName}</span>
-            </div>
-            <div class="run-foot">
-              <span style="color:var(--c-text-2);">点位 ${r.pointsDone}</span>
-              <div style="display:flex;gap:5px;">
-                <span class="c-badge success">正常 ${r.normalCount}</span>
-                ${r.alertCount ? `<span class="c-badge danger">异常 ${r.alertCount}</span>` : ''}
+            <div class="card-body">
+              <div>
+                <div class="card-head">
+                  <h3 title="${r.planName}">${r.planName}</h3>
+                  <span class="c-badge ${r.status === '进行中' ? 'info' : 'success'}">${r.status}</span>
+                </div>
+                <div class="card-meta" style="margin-top:4px;">
+                  <span style="font-family:monospace;color:var(--c-cyan);">${r.id}</span>
+                  <span>${r.execType}</span>
+                  <span>${r.robotName}</span>
+                  <span>${r.mapName}</span>
+                </div>
+              </div>
+
+              <div class="route-mini">
+                <div class="route-mini-head">
+                  <span>点位完成度：<b>${r.pointsDone}</b>（${pct}%）</span>
+                  <span style="color:var(--c-text-3);">${r.startTime} · 耗时 ${r.duration}</span>
+                </div>
+                <div class="route-dots" title="绿=已巡正常 / 红=检出异常 / 灰=待巡">
+                  ${r.pointResults.map(pt => `<span class="route-dot ${pt.state === 'pending' ? '' : pt.ok ? 'ok' : 'bad'}"></span>`).join('')}
+                </div>
+              </div>
+
+              <div class="card-foot">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="c-badge success">正常 ${r.normalCount}</span>
+                  ${r.alertCount ? `<span class="c-badge danger">异常 ${r.alertCount}</span>` : '<span class="c-badge neutral">无异常</span>'}
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button type="button" class="c-btn c-btn-sm" data-open-report="${r.id}">标准报告</button>
+                  <button type="button" class="c-btn c-btn-sm c-btn-primary" data-open-video="${r.id}">▶ 录像与详情</button>
+                </div>
               </div>
             </div>
           </article>
         `;
       }).join('');
 
-      leftList.querySelectorAll('[data-run]').forEach(el => {
-        el.onclick = () => {
-          selectedRunId = el.dataset.run;
-          selectedPtIdx = 0;
-          const nextRun = D.executionRecords.find(x => x.id === selectedRunId);
-          // 优先定位到本轮异常点位（如果有），方便值守员一眼验收重点
-          if (nextRun) {
-            const errIdx = nextRun.pointResults.findIndex(pt => !pt.ok);
-            selectedPtIdx = errIdx >= 0 ? errIdx : 0;
-          }
-          renderRunsMode();
+      grid.querySelectorAll('[data-open-run]').forEach(card => {
+        card.onclick = e => {
+          const repBtn = e.target.closest('[data-open-report]');
+          const runId = card.dataset.openRun;
+          openDrawer(runId, repBtn ? 'report' : 'video');
         };
       });
-
-      const run = runs.find(r => r.id === selectedRunId) || runs[0];
-      if (selectedPtIdx >= run.pointResults.length) selectedPtIdx = 0;
-      const pt = run.pointResults[selectedPtIdx];
-      const useIR = pt.hasIR && spectrum === 'ir';
-      const verifiedAt = verifiedMap[run.id];
-
-      // 统计本轮各 AI 检测能力点数
-      const algoStats = {};
-      run.pointResults.forEach(p => { algoStats[p.algo] = (algoStats[p.algo] || 0) + 1; });
-
-      const rightStage = document.getElementById('rightStage');
-      rightStage.innerHTML = `
-        <div class="run-upper">
-          <!-- 左上：带点位时间轴打点的双光录像回放器 -->
-          <div class="c-panel player-panel">
-            <div class="c-panel-head">
-              <div class="c-panel-title">
-                <i class="c-dot ${pt.ok ? 'online' : 'danger'}"></i>
-                <span>${pt.point}</span>
-                <span class="sub">${pt.time} · ${pt.algo}</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                ${pt.hasIR ? `
-                  <div class="c-tabs" id="specTabs">
-                    <button type="button" class="c-tab ${spectrum === 'visible' ? 'active' : ''}" data-spec="visible">可见光</button>
-                    <button type="button" class="c-tab ${spectrum === 'ir' ? 'active' : ''}" data-spec="ir">红外热成像</button>
-                  </div>
-                ` : `<span class="c-badge info">可见光高清</span>`}
-                <span class="c-badge ${pt.ok ? 'success' : 'danger'}">${pt.value}</span>
-              </div>
-            </div>
-            <div class="c-panel-body">
-              <div class="player-stage" id="playerStage">
-                ${S.renderCameraSvg(pt.sceneType, useIR ? 'ir' : 'visible', `${run.robotName} · ${pt.point} · ${pt.time}`, pt.irLabel)}
-              </div>
-              <div class="scrub-bar">
-                <button type="button" class="c-btn c-btn-sm c-btn-primary" id="playBtn">▶ 轮播打点</button>
-                <div class="scrub-track" title="点击时间轴圆点直接定位到对应巡检点位">
-                  <div class="scrub-rail"><div class="scrub-fill" style="width:${pt.offsetPct}%;"></div></div>
-                  ${run.pointResults.map((p, idx) => `
-                    <button type="button" class="scrub-dot ${p.ok ? '' : 'bad'} ${idx === selectedPtIdx ? 'active' : ''}"
-                      style="left:${p.offsetPct}%;" data-pt-idx="${idx}"
-                      title="${p.time} · ${p.point}（${p.shortVal}）"></button>
-                  `).join('')}
-                </div>
-                <span class="scrub-time">${pt.time} / ${run.videoLen}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 右上：本轮验收概要与签核 -->
-          <div class="c-panel summary-panel">
-            <div class="c-panel-head">
-              <div class="c-panel-title">本轮巡检验收单 <span class="sub">${run.id}</span></div>
-              <span class="c-badge ${verifiedAt ? 'success' : 'neutral'}">${verifiedAt ? '已签核' : '待签核'}</span>
-            </div>
-            <div class="c-panel-body" style="gap:10px;">
-              <div class="sum-kpis">
-                <div class="sum-kpi"><span>覆盖点位</span><b style="color:var(--c-cyan);">${run.pointsDone}</b></div>
-                <div class="sum-kpi"><span>正常识别</span><b style="color:var(--c-mint);">${run.normalCount}</b></div>
-                <div class="sum-kpi"><span>异常检出</span><b style="color:${run.alertCount ? 'var(--c-red)' : 'var(--c-text-3)'};">${run.alertCount}</b></div>
-              </div>
-              <div class="sum-meta-grid">
-                <div class="sum-meta-box"><span>执勤机器狗</span><b>${run.robotName}</b></div>
-                <div class="sum-meta-box"><span>开始 / 耗时</span><b>${run.startTime} · ${run.duration}</b></div>
-                <div class="sum-meta-box" style="grid-column:1 / -1;"><span>关联巡检地图</span><b>${run.mapName}</b></div>
-              </div>
-              <div>
-                <div style="font-size:11px;color:var(--c-text-3);margin-bottom:6px;">本轮关键检测能力分布</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                  ${Object.entries(algoStats).map(([k, v]) => `<span class="c-badge info">${k} · ${v}点</span>`).join('')}
-                </div>
-              </div>
-              ${run.alertCount ? `
-                <div class="alert-link-box bad">
-                  <span>本轮检出 <b>${run.alertCount}</b> 项异常，已同步至告警中心</span>
-                  <a class="c-btn c-btn-sm c-btn-danger" href="alerts.html${run.alertId ? '?id=' + run.alertId : ''}">去处置 →</a>
-                </div>
-              ` : `
-                <div class="alert-link-box ok">
-                  <span>本轮所有巡检点位均正常，符合合规留痕标准</span>
-                </div>
-              `}
-              <div style="margin-top:auto;display:flex;gap:8px;padding-top:6px;border-top:1px solid var(--c-line-soft);">
-                <button type="button" class="c-btn c-btn-sm ${verifiedAt ? 'c-btn-success' : 'c-btn-primary'}" id="verifyRunBtn" style="flex:1;">
-                  ${verifiedAt ? `✓ 已验收（${verifiedAt}）` : '✓ 确认本轮验收'}
-                </button>
-                <button type="button" class="c-btn c-btn-sm" id="jumpPointCompareBtn">对比该点位历史</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 下部：本轮逐点位抓拍与读数证据卡片带 -->
-        <div class="c-panel ev-strip-panel">
-          <div class="c-panel-head">
-            <div class="c-panel-title">本轮逐点位抓拍与识别读数 <span class="sub">点击任一点位卡片与上方录像打点双向联动</span></div>
-            <span style="font-size:11px;color:var(--c-text-3);">当前选中：${selectedPtIdx + 1} / ${run.pointResults.length}</span>
-          </div>
-          <div class="c-panel-body">
-            <div class="ev-cards">
-              ${run.pointResults.map((p, idx) => `
-                <article class="ev-card ${p.ok ? '' : 'bad'} ${idx === selectedPtIdx ? 'active' : ''}" data-pt-idx="${idx}">
-                  <div class="ev-thumb">
-                    ${S.renderCameraSvg(p.sceneType, p.hasIR ? 'ir' : 'visible', `${p.time} · ${p.algo}`, p.irLabel)}
-                  </div>
-                  <div class="ev-info">
-                    <div class="ev-info-top">
-                      <b title="${p.point}">${p.point}</b>
-                      <span class="c-badge ${p.ok ? 'success' : 'danger'}">${p.shortVal}</span>
-                    </div>
-                    <div class="ev-info-bot">
-                      <span>${p.algo}</span>
-                      <span style="font-family:monospace;">${p.time}</span>
-                    </div>
-                  </div>
-                </article>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-
-      // 绑定双光切换、点位切换、轮播与签核
-      rightStage.querySelectorAll('[data-spec]').forEach(b => {
-        b.onclick = () => { spectrum = b.dataset.spec; renderRunsMode(); };
-      });
-      rightStage.querySelectorAll('[data-pt-idx]').forEach(el => {
-        el.onclick = () => {
-          stopPlayback();
-          selectedPtIdx = Number(el.dataset.ptIdx);
-          renderRunsMode();
-        };
-      });
-      document.getElementById('playBtn').onclick = () => {
-        if (playTimer) {
-          stopPlayback();
-          document.getElementById('playBtn').textContent = '▶ 轮播打点';
-          return;
-        }
-        document.getElementById('playBtn').textContent = '⏸ 停止轮播';
-        playTimer = setInterval(() => {
-          selectedPtIdx = (selectedPtIdx + 1) % run.pointResults.length;
-          renderRunsMode();
-          // 保持按钮状态提示
-          const btn = document.getElementById('playBtn');
-          if (btn) btn.textContent = '▶ 轮播打点';
-          stopPlayback();
-        }, 1600);
-        S.toast(`正在按时间轴顺序预览 ${run.id} 关键点位录像`);
-      };
-      document.getElementById('verifyRunBtn').onclick = () => {
-        const now = new Date();
-        const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        const nextVal = verifiedAt ? '' : ts;
-        D.saveState({ verifiedRuns: { [run.id]: nextVal } });
-        S.toast(nextVal ? `已完成「${run.planName}」本轮巡检验收签核` : '已取消本轮签核状态');
-        renderRunsMode();
-      };
-      document.getElementById('jumpPointCompareBtn').onclick = () => {
-        const matchedPt = D.pointHistories.find(x => x.id === pt.id) || D.pointHistories[0];
-        selectedPointId = matchedPt.id;
-        mode = 'points';
-        syncTopControls();
-        renderCurrentMode();
-      };
     }
 
-    function renderNumericTrendSvg(pt) {
-      const samples = pt.samples;
-      const W = 760, H = 205, padL = 56, padR = 30, padT = 24, padB = 28;
-      const plotL = padL + 32, plotR = W - padR - 22;
-      const vals = samples.map(s => s.num);
-      const maxVal = Math.max(...vals, pt.threshold || 0) * 1.12;
-      const minVal = Math.max(0, Math.min(...vals) * 0.82);
-      const span = Math.max(1, maxVal - minVal);
-      const xAt = i => plotL + (samples.length === 1 ? (plotR - plotL) / 2 : (i / (samples.length - 1)) * (plotR - plotL));
-      const yAt = v => padT + (1 - (v - minVal) / span) * (H - padT - padB);
-
-      const coords = samples.map((s, i) => ({ x: xAt(i), y: yAt(s.num), s }));
-      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
-      const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${H - padB} L${coords[0].x.toFixed(1)},${H - padB} Z`;
-      const thY = pt.threshold != null ? yAt(pt.threshold) : null;
-
-      return `
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="ptAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="${pt.latestOk ? '#38BDF8' : '#FB7185'}" stop-opacity="0.34"/>
-              <stop offset="100%" stop-color="${pt.latestOk ? '#38BDF8' : '#FB7185'}" stop-opacity="0.02"/>
-            </linearGradient>
-          </defs>
-          ${[0, 0.33, 0.66, 1].map(r => {
-            const y = padT + r * (H - padT - padB);
-            const v = (maxVal - r * span).toFixed(pt.unit === 'MPa' ? 2 : 0);
-            return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(84,188,255,0.12)" stroke-dasharray="3 3"/>
-                    <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#6F91AA" font-size="10">${v}${pt.unit}</text>`;
-          }).join('')}
-          ${thY != null ? `
-            <line x1="${padL}" y1="${thY}" x2="${W - padR}" y2="${thY}" stroke="#FB7185" stroke-width="1.5" stroke-dasharray="6 4"/>
-            <text x="${W - padR}" y="${thY - 5}" text-anchor="end" fill="#FDA4AF" font-size="10.5" font-weight="600">预警阈值 ${pt.threshold}${pt.unit}</text>
-          ` : ''}
-          <path d="${areaPath}" fill="url(#ptAreaGrad)"/>
-          <path d="${linePath}" fill="none" stroke="${pt.latestOk ? '#38BDF8' : '#FB7185'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          ${coords.map(c => `
-            <circle cx="${c.x}" cy="${c.y}" r="${c.s.ok ? 4.5 : 5.8}" fill="${c.s.ok ? '#38BDF8' : '#FB7185'}" stroke="#041322" stroke-width="2"/>
-            <text x="${c.x}" y="${c.y - 10}" text-anchor="middle" fill="${c.s.ok ? '#E0F2FE' : '#FECDD3'}" font-size="11" font-weight="700">${c.s.text}</text>
-            <text x="${c.x}" y="${H - 8}" text-anchor="middle" fill="#8FB3CC" font-size="10.5">${c.s.time}</text>
-          `).join('')}
-        </svg>
-      `;
+    function openDrawer(runId, tab = 'video') {
+      stopVideo();
+      drawerRunId = runId;
+      drawerTab = tab;
+      recFilter = 'all';
+      videoPct = 24;
+      videoIR = false;
+      videoSpeed = 1;
+      renderDrawer();
     }
 
-    function renderPointsMode() {
-      stopPlayback();
-      const cats = ['', '设备状态与测温', '人员安全防护', '通道与秩序治理'];
-      const catPills = document.getElementById('catPills');
-      catPills.hidden = false;
-      catPills.innerHTML = cats.map(c => `
-        <button type="button" class="cat-pill ${filterCat === c ? 'active' : ''}" data-cat="${c}">${c || '全部识别类型'}</button>
-      `).join('');
-      catPills.querySelectorAll('[data-cat]').forEach(b => {
-        b.onclick = () => { filterCat = b.dataset.cat; renderPointsMode(); };
-      });
+    function closeDrawer() {
+      stopVideo();
+      drawerRunId = '';
+      document.getElementById('drawerScrim').hidden = true;
+      document.getElementById('resDrawer').hidden = true;
+    }
 
-      const list = filteredPoints();
-      document.getElementById('leftTitle').innerHTML = `巡检点位目录 <span class="sub">共 ${list.length} 个重点点位</span>`;
+    function updateVideoFrame(run) {
+      const totalSec = parseDurationSec(run.videoLen);
+      const curSec = Math.round((videoPct / 100) * totalSec);
+      const tc = formatSec(curSec);
+      // 找到当前播放进度最接近的巡检点位作为视频 HUD 位置提示
+      const passed = run.pointResults.filter(p => p.state !== 'pending' && p.offsetPct <= videoPct);
+      const nearest = passed.length ? passed[passed.length - 1] : run.pointResults[0];
 
-      if (!list.some(p => p.id === selectedPointId) && list.length) {
-        selectedPointId = list[0].id;
+      const vp = document.getElementById('vidViewport');
+      if (vp) {
+        vp.innerHTML = S.renderPatrolVideoSvg(run.videoScene, {
+          robotName: run.robotName,
+          timecode: tc,
+          duration: run.videoLen,
+          channel: videoIR ? 'CH-02 红外热成像' : 'CH-01 主摄 1080P',
+          pointLabel: `途经：${nearest ? nearest.point : '巡检主通道'}`,
+          speed: videoPlaying ? `${(0.8 * videoSpeed).toFixed(1)} m/s · ${videoSpeed}x` : '已暂停',
+          isIR: videoIR
+        });
       }
+      const fill = document.getElementById('vidFill');
+      if (fill) fill.style.width = `${videoPct}%`;
+      const tcEl = document.getElementById('vidTimecode');
+      if (tcEl) tcEl.textContent = `${tc} / ${run.videoLen}`;
+    }
 
-      const leftList = document.getElementById('leftList');
-      if (!list.length) {
-        leftList.innerHTML = `<div style="margin:auto;text-align:center;color:var(--c-text-3);padding:32px 12px;">未找到符合条件的巡检点位</div>`;
-        document.getElementById('rightStage').innerHTML = `<div class="c-panel" style="flex:1;align-items:center;justify-content:center;color:var(--c-text-3);">调整筛选条件以对比点位历史读数与抓拍</div>`;
+    function renderDrawer() {
+      const scrim = document.getElementById('drawerScrim');
+      const drawer = document.getElementById('resDrawer');
+      const run = D.executionRecords.find(r => r.id === drawerRunId);
+      if (!run) {
+        scrim.hidden = true;
+        drawer.hidden = true;
         return;
       }
+      scrim.hidden = false;
+      drawer.hidden = false;
 
-      leftList.innerHTML = list.map(p => `
-        <article class="pt-item ${p.id === selectedPointId ? 'active' : ''}" data-point-id="${p.id}">
-          <div class="run-top">
-            <b>${p.name}</b>
-            <span class="c-badge ${p.latestOk ? 'success' : 'danger'}">${p.latestVal}</span>
-          </div>
-          <div class="run-meta">
-            <span>${p.mapName}</span>
-            <span>${p.algo}</span>
-          </div>
-          <div class="run-foot">
-            <span style="color:var(--c-text-3);">${p.robotName}</span>
-            <span style="color:var(--c-cyan);">今日实测 ${p.samples.length} 轮</span>
-          </div>
-        </article>
-      `).join('');
+      const pct = Math.round((run.donePoints / Math.max(1, run.totalPoints)) * 100);
+      let bodyHtml = '';
 
-      leftList.querySelectorAll('[data-point-id]').forEach(el => {
-        el.onclick = () => { selectedPointId = el.dataset.pointId; renderPointsMode(); };
-      });
-
-      const pt = list.find(p => p.id === selectedPointId) || list[0];
-      const latest4 = pt.samples.slice(-4);
-      const useIR = pt.hasIR && compareSpectrum === 'ir';
-
-      const rightStage = document.getElementById('rightStage');
-      rightStage.innerHTML = `
-        <!-- 上部：连续多轮趋势 / 合规状态轨 -->
-        <div class="c-panel trend-panel">
-          <div class="c-panel-head">
-            <div class="c-panel-title">
-              <i class="c-dot ${pt.latestOk ? 'online' : 'danger'}"></i>
-              <span>${pt.name}</span>
-              <span class="sub">${pt.mapName} · ${pt.algo} · ${pt.robotName}</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              ${pt.hasIR ? `
-                <div class="c-tabs" id="cmpSpecTabs">
-                  <button type="button" class="c-tab ${compareSpectrum === 'visible' ? 'active' : ''}" data-cspec="visible">可见光</button>
-                  <button type="button" class="c-tab ${compareSpectrum === 'ir' ? 'active' : ''}" data-cspec="ir">红外热成像</button>
-                </div>
-              ` : ''}
-              <span class="c-badge ${pt.latestOk ? 'success' : 'danger'}">最新：${pt.latestVal}</span>
-            </div>
-          </div>
-          <div class="c-panel-body">
-            <div class="trend-stage">
-              ${pt.metricType === 'numeric' ? renderNumericTrendSvg(pt) : `
-                <div class="status-track">
-                  ${latest4.map(s => `
-                    <div class="st-node-card ${s.ok ? 'ok' : 'bad'}">
-                      <span style="font-family:monospace;font-size:12px;color:var(--c-cyan);font-weight:700;">${s.time}</span>
-                      <div class="st-circle">${s.ok ? '✓' : '!'}</div>
-                      <b style="font-size:13px;color:#F0F9FF;">${s.text}</b>
-                      <span style="font-size:11px;color:var(--c-text-3);">${s.runId}</span>
-                    </div>
+      if (drawerTab === 'video') {
+        bodyHtml = `
+          <div class="video-stage">
+            <div class="video-viewport" id="vidViewport"></div>
+            <div class="video-controls">
+              <div class="vid-scrub-row">
+                <button type="button" class="c-btn c-btn-sm c-btn-primary" id="playToggleBtn">${videoPlaying ? '⏸ 暂停' : '▶ 播放录像'}</button>
+                <div class="vid-track" id="vidTrack" title="点击进度条或圆点跳转录像时间">
+                  <div class="vid-rail"><div class="vid-fill" id="vidFill" style="width:${videoPct}%"></div></div>
+                  ${run.pointResults.map(pt => `
+                    <button type="button" class="vid-marker ${pt.state === 'pending' ? 'pending' : pt.ok ? '' : 'bad'}"
+                      style="left:${pt.offsetPct}%;" data-seek-pct="${pt.offsetPct}"
+                      title="${pt.time} · ${pt.point}（${pt.shortVal}）"></button>
                   `).join('')}
                 </div>
-              `}
-            </div>
-            <div class="insight-note">
-              <span><b>趋势研判：</b>${pt.summary}</span>
+                <span id="vidTimecode" style="font-family:monospace;font-size:11.5px;color:#BAE6FD;flex:none;">00:00:00 / ${run.videoLen}</span>
+              </div>
+              <div class="vid-btn-row">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span>录像文件：<b style="color:#E0F2FE;font-family:monospace;">${run.videoFile}</b>（${run.videoSize}）</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:7px;">
+                  <button type="button" class="c-btn c-btn-sm" id="speedBtn">倍速 ${videoSpeed}x</button>
+                  <button type="button" class="c-btn c-btn-sm" id="channelBtn">${videoIR ? '切回主摄可见光' : '切红外通道'}</button>
+                  <button type="button" class="c-btn c-btn-sm" id="dlVideoBtn">下载 MP4</button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
 
-        <!-- 下部：同点位最近 4 轮双光抓拍并排对比墙 -->
-        <div class="c-panel compare-panel">
-          <div class="c-panel-head">
-            <div class="c-panel-title">同点位多轮双光抓拍并排对比 <span class="sub">肉眼直观核查前后变化，点击可回看当次完整录像</span></div>
-            <span style="font-size:11px;color:var(--c-text-3);">展示最近 ${latest4.length} 轮</span>
-          </div>
-          <div class="c-panel-body">
-            <div class="ev-cards">
-              ${latest4.map(s => `
-                <article class="ev-card ${s.ok ? '' : 'bad'}" data-jump-run="${s.runId}">
-                  <div class="ev-thumb">
-                    ${S.renderCameraSvg(pt.sceneType, useIR ? 'ir' : 'visible', `${s.time} · ${pt.name}`, s.irLabel)}
+          <!-- 本轮路线点位完成情况（已巡 / 异常 / 待巡） -->
+          <div class="route-panel">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <b style="font-size:13.5px;color:#F0F9FF;">本轮巡检路线与点位完成情况</b>
+                <span style="font-size:11.5px;color:var(--c-text-3);margin-left:8px;">已巡 ${run.donePoints} / 计划 ${run.totalPoints} 点位（完成率 ${pct}%）· 点击已巡点位直接跳转录像时刻</span>
+              </div>
+              <span class="c-badge ${run.missedPoints ? 'warning' : 'success'}">${run.missedPoints ? `尚余 ${run.missedPoints} 点待巡` : '路线全部覆盖'}</span>
+            </div>
+            <div class="route-nodes">
+              ${run.pointResults.map(pt => `
+                <button type="button" class="r-node ${pt.state === 'pending' ? 'pending' : pt.ok ? '' : 'bad'}" data-seek-node="${pt.offsetPct}" data-state="${pt.state}">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                    <span style="font-family:monospace;font-size:10.5px;color:var(--c-cyan);">${pt.time}</span>
+                    <span class="c-badge ${pt.state === 'pending' ? 'neutral' : pt.ok ? 'success' : 'danger'}" style="font-size:10px;padding:1px 6px;">${pt.shortVal}</span>
                   </div>
-                  <div class="ev-info">
-                    <div class="ev-info-top">
-                      <b style="font-family:monospace;">${s.time} 抓拍</b>
-                      <span class="c-badge ${s.ok ? 'success' : 'danger'}">${s.text}</span>
-                    </div>
-                    <div class="ev-info-bot">
-                      <span>环比：${s.delta}</span>
-                      <span style="color:var(--c-cyan);">回看当轮 →</span>
-                    </div>
-                  </div>
-                </article>
+                  <b style="font-size:12px;color:#ECF7FF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${pt.point}">${pt.point}</b>
+                  <span style="font-size:10.5px;color:var(--c-text-3);">${pt.algo}</span>
+                </button>
               `).join('')}
             </div>
           </div>
+        `;
+      } else if (drawerTab === 'points') {
+        const list = run.pointResults.filter(p => {
+          if (p.state === 'pending') return false;
+          if (recFilter === 'ok') return p.ok;
+          if (recFilter === 'bad') return !p.ok;
+          return true;
+        });
+        bodyHtml = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div class="c-tabs" id="recFilterTabs">
+              <button type="button" class="c-tab ${recFilter === 'all' ? 'active' : ''}" data-rf="all">全部识别记录</button>
+              <button type="button" class="c-tab ${recFilter === 'ok' ? 'active' : ''}" data-rf="ok">仅看正常</button>
+              <button type="button" class="c-tab ${recFilter === 'bad' ? 'active' : ''}" data-rf="bad">仅看异常</button>
+            </div>
+            <a class="c-btn c-btn-sm" href="../识别中心.html?view=normal">前往后台识别中心 →</a>
+          </div>
+          ${list.length ? list.map(pt => `
+            <div class="rec-item ${pt.ok ? '' : 'bad'}">
+              <div class="rec-thumb">
+                ${S.renderCameraSvg(pt.sceneType, pt.hasIR ? 'ir' : 'visible', `${pt.time} · ${pt.algo}`, pt.irLabel)}
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;min-width:0;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <b style="font-size:13.5px;color:#F0F9FF;">${pt.point}</b>
+                  <span class="c-badge ${pt.ok ? 'success' : 'danger'}">${pt.ok ? '识别正常' : '检出异常'}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--c-text-2);">
+                  <span>识别算法：<b style="color:#BAE6FD;">${pt.algo}</b></span>
+                  <span>实测读数/结果：<b style="color:${pt.ok ? 'var(--c-mint)' : 'var(--c-red)'};">${pt.value}</b></span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--c-text-3);">
+                  <span>抓拍时间：${run.date} ${pt.time} · 执勤设备：${run.robotName}</span>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="c-btn c-btn-sm" data-jump-vid="${pt.offsetPct}">定位该时刻录像</button>
+                    ${pt.alertId ? `<a class="c-btn c-btn-sm c-btn-danger" href="alerts.html?id=${pt.alertId}">查看告警处置 →</a>` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('') : `<div style="text-align:center;padding:36px;color:var(--c-text-3);">当前筛选下暂无点位识别记录</div>`}
+        `;
+      } else {
+        bodyHtml = `
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="c-btn c-btn-sm c-btn-primary" id="printReportBtn">打印 / 导出 PDF 报告</button>
+          </div>
+          <div class="std-report">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0F172A;padding-bottom:10px;">
+              <div>
+                <h2 style="font-size:18px;margin:0;color:#0F172A;">智能巡检标准任务报告</h2>
+                <div style="font-size:11.5px;color:#475569;margin-top:3px;">${run.planName} · 执行编号：${run.id}</div>
+              </div>
+              <div style="text-align:right;font-size:11.5px;color:#475569;">
+                <div>生成日期：${run.date}</div>
+                <div>状态：<b>${run.status}</b></div>
+              </div>
+            </div>
+            <h4>一、任务基础信息</h4>
+            <table>
+              <tbody>
+                <tr><th style="width:18%;">任务名称</th><td style="width:32%;">${run.planName}</td><th style="width:18%;">执行类型</th><td>${run.execType}</td></tr>
+                <tr><th>执行设备</th><td>${run.robotName}</td><th>关联地图</th><td>${run.mapName}</td></tr>
+                <tr><th>开始时间</th><td>${run.date} ${run.startTime}</td><th>结束时间 / 耗时</th><td>${run.endTime}（耗时 ${run.duration}）</td></tr>
+                <tr><th>全程录像文件</th><td colspan="3" style="font-family:monospace;">${run.videoFile}（时长 ${run.videoLen} · ${run.videoSize}）</td></tr>
+              </tbody>
+            </table>
+            <h4>二、巡检完成情况</h4>
+            <table>
+              <thead><tr><th>计划点位数</th><th>已完成点位</th><th>待巡 / 未巡点位</th><th>路线完成率</th><th>正常识别数</th><th>当次告警数</th></tr></thead>
+              <tbody>
+                <tr><td>${run.totalPoints}</td><td>${run.donePoints}</td><td>${run.missedPoints}</td><td><b>${pct}%</b></td><td style="color:#059669;font-weight:700;">${run.normalCount}</td><td style="color:${run.alertCount ? '#DC2626' : '#059669'};font-weight:700;">${run.alertCount}</td></tr>
+              </tbody>
+            </table>
+            <h4>三、点位识别与异常明细</h4>
+            <table>
+              <thead><tr><th>巡检时间</th><th>关联点位</th><th>识别算法</th><th>实测读数 / 结果</th><th>判定状态</th></tr></thead>
+              <tbody>
+                ${run.pointResults.map(pt => `
+                  <tr>
+                    <td>${pt.time}</td>
+                    <td><b>${pt.point}</b></td>
+                    <td>${pt.algo}</td>
+                    <td>${pt.value}</td>
+                    <td style="font-weight:700;color:${pt.state === 'pending' ? '#64748B' : pt.ok ? '#059669' : '#DC2626'};">${pt.state === 'pending' ? '待巡' : pt.ok ? '正常' : '异常'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      drawer.innerHTML = `
+        <div class="drawer-head">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <h3 style="font-size:16px;color:#F0F9FF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${run.planName}</h3>
+              <span class="c-badge ${run.status === '进行中' ? 'info' : 'success'}">${run.status}</span>
+              <span class="c-badge neutral">${run.execType}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--c-text-3);margin-top:3px;">
+              ${run.id} · ${run.robotName} · ${run.mapName} · ${run.startTime}–${run.endTime}（耗时 ${run.duration}）
+            </div>
+          </div>
+          <button type="button" class="c-modal-close" id="closeDrawerBtn" title="关闭 (Esc)">×</button>
         </div>
+        <div class="drawer-subnav">
+          <div class="c-tabs" id="drawerTabs">
+            <button type="button" class="c-tab ${drawerTab === 'video' ? 'active' : ''}" data-dtab="video">全程巡检视频</button>
+            <button type="button" class="c-tab ${drawerTab === 'points' ? 'active' : ''}" data-dtab="points">点位识别记录（${run.pointResults.filter(x => x.state !== 'pending').length}）</button>
+            <button type="button" class="c-tab ${drawerTab === 'report' ? 'active' : ''}" data-dtab="report">标准任务报告</button>
+          </div>
+          ${run.alertId ? `<a class="c-btn c-btn-sm c-btn-danger" href="alerts.html?id=${run.alertId}">查看本轮异常告警 →</a>` : `<span class="c-badge success">本轮无异常告警</span>`}
+        </div>
+        <div class="drawer-body">${bodyHtml}</div>
       `;
 
-      rightStage.querySelectorAll('[data-cspec]').forEach(b => {
-        b.onclick = () => { compareSpectrum = b.dataset.cspec; renderPointsMode(); };
+      document.getElementById('closeDrawerBtn').onclick = closeDrawer;
+      drawer.querySelectorAll('#drawerTabs .c-tab').forEach(b => {
+        b.onclick = () => { stopVideo(); drawerTab = b.dataset.dtab; renderDrawer(); };
       });
-      rightStage.querySelectorAll('[data-jump-run]').forEach(card => {
-        card.onclick = () => {
-          const rid = card.dataset.jumpRun;
-          const exists = D.executionRecords.find(r => r.id === rid);
-          if (exists) {
-            selectedRunId = exists.id;
-            const idx = exists.pointResults.findIndex(x => x.id === pt.id);
-            selectedPtIdx = idx >= 0 ? idx : 0;
-            mode = 'runs';
-            syncTopControls();
-            renderCurrentMode();
+
+      if (drawerTab === 'video') {
+        updateVideoFrame(run);
+        const playBtn = document.getElementById('playToggleBtn');
+        playBtn.onclick = () => {
+          if (videoPlaying) {
+            stopVideo();
+            playBtn.textContent = '▶ 播放录像';
+            updateVideoFrame(run);
           } else {
-            S.toast(`该早期历史轮次（${rid}）完整录像已归档至管理后台视频库`);
+            videoPlaying = true;
+            playBtn.textContent = '⏸ 暂停';
+            playInterval = setInterval(() => {
+              videoPct = videoPct >= 99 ? 0 : Math.min(100, videoPct + 0.8 * videoSpeed);
+              updateVideoFrame(run);
+            }, 350);
           }
         };
-      });
+        document.getElementById('vidTrack').onclick = e => {
+          const mk = e.target.closest('[data-seek-pct]');
+          if (mk) {
+            videoPct = Number(mk.dataset.seekPct);
+          } else {
+            const rect = e.currentTarget.getBoundingClientRect();
+            videoPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+          }
+          updateVideoFrame(run);
+        };
+        document.getElementById('speedBtn').onclick = () => {
+          videoSpeed = videoSpeed === 1 ? 2 : videoSpeed === 2 ? 4 : 1;
+          document.getElementById('speedBtn').textContent = `倍速 ${videoSpeed}x`;
+          updateVideoFrame(run);
+        };
+        document.getElementById('channelBtn').onclick = () => {
+          videoIR = !videoIR;
+          document.getElementById('channelBtn').textContent = videoIR ? '切回主摄可见光' : '切红外通道';
+          updateVideoFrame(run);
+        };
+        document.getElementById('dlVideoBtn').onclick = () => S.toast(`已开始下载全程巡检录像 ${run.videoFile}`);
+        drawer.querySelectorAll('[data-seek-node]').forEach(n => {
+          n.onclick = () => {
+            if (n.dataset.state === 'pending') { S.toast('机器狗尚未到达该巡检点位'); return; }
+            videoPct = Number(n.dataset.seekNode);
+            updateVideoFrame(run);
+            S.toast('已定位到该点位途经时刻的录像画面');
+          };
+        });
+      } else if (drawerTab === 'points') {
+        drawer.querySelectorAll('#recFilterTabs .c-tab').forEach(b => {
+          b.onclick = () => { recFilter = b.dataset.rf; renderDrawer(); };
+        });
+        drawer.querySelectorAll('[data-jump-vid]').forEach(b => {
+          b.onclick = () => {
+            videoPct = Number(b.dataset.jumpVid);
+            drawerTab = 'video';
+            renderDrawer();
+          };
+        });
+      } else {
+        document.getElementById('printReportBtn').onclick = () => window.print();
+      }
     }
 
-    function renderCurrentMode() {
-      if (mode === 'points') renderPointsMode();
-      else renderRunsMode();
-    }
-
-    function openSheetModal() {
-      const run = D.executionRecords.find(r => r.id === selectedRunId) || D.executionRecords[0];
-      const st = D.loadState();
-      const verifiedAt = (st.verifiedRuns || {})[run.id];
-      document.getElementById('sheetBody').innerHTML = `
-        <div class="sheet-paper">
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0F172A;padding-bottom:10px;margin-bottom:12px;">
-            <div>
-              <h2 style="font-size:17px;margin:0;color:#0F172A;">自主巡检验收单（合规留痕）</h2>
-              <div style="font-size:11.5px;color:#475569;margin-top:3px;">${run.planName} · 执行编号：${run.id}</div>
-            </div>
-            <div style="text-align:right;font-size:11.5px;color:#475569;">
-              <div>执行日期：${run.date} ${run.startTime}（耗时 ${run.duration}）</div>
-              <div>验收状态：<b>${verifiedAt ? `已签核（${verifiedAt}）` : '待人工签核'}</b></div>
-            </div>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;">
-            <div style="background:#F8FAFC;border:1px solid #E2E8F0;padding:8px;border-radius:6px;"><span style="color:#64748B;font-size:11px;">执勤机器狗</span><div style="font-weight:700;">${run.robotName}</div></div>
-            <div style="background:#F8FAFC;border:1px solid #E2E8F0;padding:8px;border-radius:6px;"><span style="color:#64748B;font-size:11px;">关联巡检地图</span><div style="font-weight:700;">${run.mapName}</div></div>
-            <div style="background:#F8FAFC;border:1px solid #E2E8F0;padding:8px;border-radius:6px;"><span style="color:#64748B;font-size:11px;">覆盖点位</span><div style="font-weight:700;">${run.pointsDone}</div></div>
-            <div style="background:#F8FAFC;border:1px solid #E2E8F0;padding:8px;border-radius:6px;"><span style="color:#64748B;font-size:11px;">正常 / 异常</span><div style="font-weight:700;">正常 ${run.normalCount} / 异常 ${run.alertCount}</div></div>
-          </div>
-          <table>
-            <thead><tr><th>巡检时间</th><th>巡检点位</th><th>AI 识别项</th><th>实测读数 / 状态</th><th>合规判定</th></tr></thead>
-            <tbody>
-              ${run.pointResults.map(p => `
-                <tr>
-                  <td>${p.time}</td>
-                  <td><b>${p.point}</b></td>
-                  <td>${p.algo}</td>
-                  <td>${p.value}</td>
-                  <td style="font-weight:700;color:${p.ok ? '#059669' : '#DC2626'};">${p.ok ? '正常' : '异常'}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-      document.getElementById('sheetModal').hidden = false;
-    }
-
-    document.querySelectorAll('#modeTabs .c-tab').forEach(b => {
-      b.onclick = () => { mode = b.dataset.mode; syncTopControls(); renderCurrentMode(); };
-    });
+    // 筛选事件
     document.querySelectorAll('#qualityTabs .c-tab').forEach(b => {
-      b.onclick = () => { filterQuality = b.dataset.q; syncTopControls(); renderCurrentMode(); };
+      b.onclick = () => {
+        filterQuality = b.dataset.q;
+        document.querySelectorAll('#qualityTabs .c-tab').forEach(x => x.classList.toggle('active', x.dataset.q === filterQuality));
+        renderGallery();
+      };
     });
-    mapSelect.onchange = () => { filterMap = mapSelect.value; renderCurrentMode(); };
-    document.getElementById('kwInput').oninput = e => { keyword = e.target.value; renderCurrentMode(); };
+    mapSelect.onchange = () => { filterMap = mapSelect.value; renderGallery(); };
+    robotSelect.onchange = () => { filterRobot = robotSelect.value; renderGallery(); };
+    document.getElementById('kwInput').oninput = e => { keyword = e.target.value; renderGallery(); };
+    document.getElementById('drawerScrim').onclick = closeDrawer;
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerRunId) closeDrawer(); });
 
-    document.getElementById('exportSheetBtn').onclick = openSheetModal;
-    document.getElementById('closeSheetModal').onclick = () => { document.getElementById('sheetModal').hidden = true; };
-    document.getElementById('cancelSheetBtn').onclick = () => { document.getElementById('sheetModal').hidden = true; };
-    document.getElementById('printSheetBtn').onclick = () => { window.print(); };
-
-    syncTopControls();
-    // 默认若选中轮次有异常点位，首次进入直接聚焦异常点位
-    const initRun = D.executionRecords.find(r => r.id === selectedRunId);
-    if (initRun) {
-      const errIdx = initRun.pointResults.findIndex(pt => !pt.ok);
-      selectedPtIdx = errIdx >= 0 ? errIdx : 0;
+    // 初始化
+    document.querySelectorAll('#qualityTabs .c-tab').forEach(x => x.classList.toggle('active', x.dataset.q === filterQuality));
+    renderGallery();
+    const initRun = params.get('run');
+    if (initRun && D.executionRecords.some(r => r.id === initRun)) {
+      openDrawer(initRun, 'video');
     }
-    renderCurrentMode();
   })();
   </script>
 </body>
