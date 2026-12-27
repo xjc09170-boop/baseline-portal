@@ -145,7 +145,7 @@
   </style>
 </head>
 <body>
-  <header id="briefHead" hidden><span>智造一号工厂园区　/　华东基地　·　演示</span><strong>巡检指挥大屏</strong><button class="c-btn" id="leaveBrief">退出汇报　Esc</button></header>
+  <header id="briefHead" hidden><span>智造一号工厂园区　/　华东基地　·　演示 16:30</span><strong>巡检指挥大屏</strong><button class="c-btn" id="leaveBrief">退出汇报　Esc</button></header>
   <aside id="briefRuns" class="c-panel" hidden></aside>
   <div class="subbar">
     <span class="live-ind"><i class="c-dot online"></i>全厂巡检态势 · 演示数据</span>
@@ -219,9 +219,9 @@
   <footer class="cmd-statusbar">
     <span><i class="c-dot online" style="margin-right:6px;"></i><b>RMS LIVE</b></span>
     <span>在线机器人 <b id="sbRobots">5 / 6</b></span>
-    <span>今日履约 <b id="sbRate">96.4% (27/28 轮)</b></span>
-    <span>红外测温点 <b>42 正常 / <span style="color:var(--c-red)">1 紧急超温</span></b></span>
-    <span>本月累计巡检 <b id="sbHours">412 小时 · 186.4 km</b></span>
+    <span>今日完成 <b id="sbRate"></b></span>
+    <span><b id="sbRuns"></b></span>
+    <span>近 30 天 <b id="sbHours"></b></span>
     <div class="right">
       <span style="color:var(--c-text-3);">拖拽旋转 · 双击车间下钻室内 · 详细操作前往对应业务页</span>
       <a class="c-btn c-btn-sm" href="live-ops.html">进入实时监控</a>
@@ -435,6 +435,7 @@
         }
         const robot = D.robots.find(r => r.id === tr.id);
         if (robot) {
+          if(robot.status!=='patrolling')tr.speed=0;
           const rMesh = createRobotMesh(robot);
           rMesh.userData.track = tr;
           robotGroup.add(rMesh);
@@ -531,7 +532,7 @@
 
       const robot = D.robots.find(r => r.id === z.interior.robotId) || D.robots[0];
       interiorRobotMesh = createRobotMesh(robot);
-      interiorTrack = { pts: z.interior.checkpoints.map(c => [c.x, c.z]), t: 0.1, speed: 0.0025 };
+      interiorTrack = { pts: z.interior.checkpoints.map(c => [c.x, c.z]), t: 0.1, speed: robot.status==='patrolling'?0.0025:0 };
       interiorGroup.add(interiorRobotMesh);
     }
 
@@ -768,11 +769,17 @@
       const pending = hudAlerts.filter(a => a.status === 'pending');
       const urgentCnt = pending.filter(a => a.level === '紧急').length;
       const warnCnt = pending.filter(a => a.level === '警告').length;
-      const k = site.kpis;
+      const day=D.summarize(D.executionRecords);
+
+
+      const k={...site.kpis,...D.overviewStats()};
+      document.getElementById('sbRate').textContent=`${k.patrolRate}% (${day.done}/${k.roundsPlanned} 轮)`;
+      document.getElementById('sbHours').textContent=`${k.runHours30d} 小时 · ${k.mileageKm} km`;
+      document.getElementById('sbRuns').textContent=`已启动 ${day.total} · 在巡 ${day.running} · 中断 ${day.interrupted}`;
 
       document.getElementById('ovMacroKpis').innerHTML = `
-        <div class="kpi-mini"><span>在线机器人</span><b>${k.robotsOnline}<small style="display:inline;font-size:12px;"> / ${k.robotsTotal} 台</small></b><small>巡检 ${k.robotsPatrolling} · 充电 ${k.robotsCharging}</small></div>
-        <div class="kpi-mini"><span>今日巡检履约</span><b style="color:var(--c-mint)">${k.patrolRate}%</b><small>已完成 ${k.roundsDone}/${k.roundsPlanned} 轮</small></div>
+        <div class="kpi-mini"><span>在线机器人</span><b>${k.robotsOnline}<small style="display:inline;font-size:12px;"> / ${k.robotsTotal} 台</small></b><small>巡检 ${k.robotsPatrolling} · 待命 ${D.robots.filter(r=>r.status==="idle").length} · 充电 ${k.robotsCharging}</small></div>
+        <div class="kpi-mini"><span>今日排班完成率</span><b style="color:var(--c-mint)">${k.patrolRate}%</b><small>已完成 ${k.roundsDone}/${k.roundsPlanned} 轮</small></div>
         <div class="kpi-mini"><span>待复核告警</span><b style="color:${pending.length?'var(--c-red)':'var(--c-mint)'}">${pending.length} 项</b><small>紧急 ${urgentCnt} · 警告 ${warnCnt}</small></div>
         <div class="kpi-mini"><span>纳管巡检点位</span><b>${k.pointsCovered}</b><small>覆盖 6 大生产区域</small></div>
       `;
@@ -973,17 +980,17 @@
     };
 
     document.getElementById('simAlertBtn').onclick = () => {
-      if (simDone || D.loadState().drill) { S.toast('演练紧急告警已触发，可点击前往「告警中心」体验告警复核'); return; }
+      if (simDone || D.getAlerts().some(a=>a.id.startsWith("AL-SIM"))) { S.toast('演练紧急告警已触发，可点击前往「告警中心」体验告警复核'); return; }
       simDone = true;
       hudAlerts.unshift({
-        id: 'AL-SIM-01', sceneType:'safety', hasDualSpectrum:false, pointName:'冲压车间东侧', desc:'模拟烟雾告警，仅用于演练。', reading:'检测到烟雾', confidence:'演练', linkage:[], timeline:[], source: 'AI 告警', level: '紧急',
+        date:D.today,id: 'AL-SIM-'+D.today, sceneType:'safety', hasDualSpectrum:false, pointName:'冲压车间东侧', desc:'模拟烟雾告警，仅用于演练。', reading:'检测到烟雾', confidence:'演练', linkage:[], timeline:[], source: 'AI 告警', level: '紧急',
         category: '消防与烟火防控', algorithm: '明火与烟雾识别（演练）',
         title: 'D2 Max-03 巡检 2# 冲压车间东侧识别到异常烟雾，已自动语音告警并推飞书',
         zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', robotId: 'D2-03', robotName: 'D2 Max-03',
-        time: new Date().toTimeString().slice(0, 8), status: 'pending', statusLabel: '待复核'
+        time: D.asOf+':00', status: 'pending', statusLabel: '待复核'
       });
       D.saveState({drill:hudAlerts[0]});
-      document.querySelector('.hud-left a[href^="alerts"]').href='alerts.html?id=AL-SIM-01';
+      document.querySelector('.hud-left a[href^="alerts"]').href='alerts.html?id='+hudAlerts[0].id;
       S.updatePendingBadges();
       selectedZoneId = 'Z02'; selectedRobotId = null;
       renderLeftHud(); renderRight();
@@ -1021,8 +1028,6 @@
     S.mountTopbar('overview', siteId => {
       const site = D.sites.find(x => x.id === siteId) || D.sites[0];
       document.getElementById('sbRobots').textContent = `${site.kpis.robotsOnline} / ${site.kpis.robotsTotal}`;
-      document.getElementById('sbRate').textContent = `${site.kpis.patrolRate}% (${site.kpis.roundsDone}/${site.kpis.roundsPlanned} 轮)`;
-      document.getElementById('sbHours').textContent = `${site.kpis.runHours30d} 小时 · ${site.kpis.mileageKm} km`;
       renderLeftHud();
     });
     renderLeftHud();

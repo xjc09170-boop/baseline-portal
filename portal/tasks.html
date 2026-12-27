@@ -461,6 +461,18 @@
     .d-meta b { display: block; font-size: 12.5px; color: #ECF7FF; margin-top: 3px; font-weight: 600; }
     .algo-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .algo-tag { padding: 2px 8px; border-radius: 5px; font-size: 11px; background: rgba(14, 74, 117, 0.48); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.3); }
+  .cal-stage-panel{overflow:auto}
+    .month-grid{grid-template-rows:30px repeat(var(--weeks),minmax(97px,1fr));min-width:1020px}
+    button.cal-cell{border-top:none;border-left:none;background:#091f34;justify-content:space-evenly;text-align:left;padding:6px 12px;gap:3px}
+    .cal-cell .cal-day-head,.day-amount,.bar{width:100%}
+    .day-amount{display:flex;justify-content:space-between;align-items:baseline;color:#b1cadd;font-size:12px}
+    .day-amount b{color:white;font-size:16px}
+    .day-amount strong{font-size:12px;color:#63dcc1}
+    .bar{height:4px;display:flex;background:#1d405b;border-radius:4px;overflow:hidden}
+    .bar i{background:#36c7aa}.bar i+i{background:#49bbff}.bar i:last-child{background:#ffa558}
+    .day-note{color:#95b5cc;font-size:11px}.gap-note{color:#ffbf79}
+    button.cal-cell:hover,button.cal-cell:focus-visible{background:#11375a;box-shadow:inset 0 0 0 1px #53c5ff}
+    @media(max-width:1300px){button.cal-cell{padding-inline:7px}}
   </style>
 </head>
 <body class="cmd-app-page">
@@ -471,7 +483,7 @@
           <button type="button" class="c-tab active" data-view="month">月历</button>
           <button type="button" class="c-tab" data-view="week">周历（三班）</button>
         </div>
-        <div class="range-title" id="rangeTitle">2026年12月</div>
+        <div class="range-title" id="rangeTitle"></div>
         <div class="step-group">
           <button type="button" id="prevRangeBtn" title="上一周期">‹</button>
           <button type="button" id="nextRangeBtn" title="下一周期">›</button>
@@ -479,20 +491,20 @@
         <button type="button" class="c-btn c-btn-sm" id="todayBtn">今天</button>
         <span class="stat-pill" id="rangeStatPill">本月 <b>0</b> 轮排班</span>
         <div class="cal-legend">
-          <span><i style="background:#38BDF8"></i>周期计划</span>
+          <span><i style="background:#38BDF8"></i>在巡</span>
           <span><i style="background:#A78BFA"></i>临时巡检</span>
           <span><i style="background:#34D399"></i>已完成</span>
-          <span><i style="background:#FB7185"></i>异常/暂停</span>
+          <span><i style="background:#FB7185"></i>告警</span><span><i style="background:#ffa558"></i>中断 / 未执行</span>
         </div>
       </div>
       <div class="task-toolbar-right">
         <select class="c-select" id="robotFilter" style="height:32px;">
-          <option value="">全部机器狗</option>
+          <option value="">全部机器人</option>
         </select>
         <select class="c-select" id="mapFilter" style="height:32px;">
           <option value="">全部关联地图</option>
         </select>
-        <button type="button" class="c-btn c-btn-sm c-btn-primary" id="newTempTaskBtn">＋ 新建临时巡检</button>
+        <select id="resumePlan" class="c-select" aria-label="恢复停排计划" style="width:172px;height:32px" hidden></select><button type="button" class="c-btn c-btn-sm c-btn-primary" id="newTempTaskBtn">＋ 新建临时巡检</button>
         <a class="c-btn c-btn-sm" href="../任务模版.html">路线模板管理（后台）→</a>
       </div>
     </section>
@@ -507,7 +519,7 @@
   <div class="c-modal-mask" id="tempTaskModal" hidden>
     <div class="c-modal" style="width:min(520px,100%);">
       <div class="c-modal-head">
-        <h3>新建临时巡检安排</h3>
+        <h3>新建临时巡检安排 <small style="font-size:12px;color:#a6c2d6">演示时间 16:30</small></h3>
         <button class="c-modal-close" id="closeTempModal">×</button>
       </div>
       <div class="c-modal-body" style="display:flex;flex-direction:column;gap:12px;">
@@ -556,12 +568,8 @@
     S.mountTopbar('ops');
 
     const pad = n => String(n).padStart(2, '0');
-    const getTodayStr = () => {
-      const now = new Date();
-      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    };
-    const todayStr = getTodayStr();
-
+    const todayStr = D.today;
+    const resultUrl = s => 'results.html?date='+s.date+'&run='+encodeURIComponent(s.runId);
     const addDays = (dateStr, delta) => {
       const d = new Date(dateStr + 'T00:00:00Z');
       d.setUTCDate(d.getUTCDate() + delta);
@@ -616,94 +624,15 @@
     });
 
     function getSlotsForDay(dateStr) {
-      const plans = D.getPlans();
-      const st = D.loadState();
-      const adHocs = st.adHocTasks || [];
-      const slots = [];
-
-      plans.forEach(p => {
-        if (filterRobot && p.robotId !== filterRobot) return;
-        if (filterMap && p.mapName !== filterMap) return;
-        if (dateStr > todayStr && !p.enabled) return;
-
-        (p.times || []).forEach(time => {
-          let state = 'scheduled';
-          let progress = 0;
-          let runId = null;
-          let alertCount = 0;
-          let normalCount = p.points;
-
-          if (dateStr < todayStr) {
-            state = 'done';
-            progress = 100;
-            const seed = (Number(dateStr.slice(-2)) * 7 + p.points + Number(time.slice(0, 2))) % 11;
-            alertCount = seed === 0 ? 1 : 0;
-            normalCount = Math.max(1, p.points - alertCount);
-          } else if (dateStr === todayStr) {
-            if (!p.enabled || p.status === 'paused') {
-              state = 'paused';
-              progress = p.progress || 41;
-            } else {
-              const matchedRun = D.executionRecords.find(r => r.planId === p.id && r.startTime === time);
-              if (matchedRun) {
-                runId = matchedRun.id;
-                state = matchedRun.status === '进行中' ? 'running' : 'done';
-                progress = state === 'running' ? p.progress : 100;
-                alertCount = matchedRun.alertCount;
-                normalCount = matchedRun.normalCount;
-              } else if (time < '16:00') {
-                state = 'done';
-                progress = 100;
-              } else if (p.status === 'running' && time <= '16:20') {
-                state = 'running';
-                progress = p.progress;
-              }
-            }
-          }
-
-          slots.push({
-            key: `${p.id}|${time}`,
-            planId: p.id,
-            plan: p,
-            kind: 'periodic',
-            time,
-            date: dateStr,
-            state,
-            progress,
-            runId,
-            alertCount,
-            normalCount
-          });
-        });
-      });
-
-      adHocs.forEach(t => {
-        if (t.date !== dateStr) return;
-        if (filterRobot && t.robotId !== filterRobot) return;
-        if (filterMap && t.mapName !== filterMap) return;
-        slots.push({
-          key: `${t.id}|${t.time}`,
-          planId: t.id,
-          plan: t,
-          kind: 'single',
-          time: t.time,
-          date: dateStr,
-          state: dateStr < todayStr ? 'done' : 'scheduled',
-          progress: dateStr < todayStr ? 100 : 0,
-          runId: null,
-          alertCount: 0,
-          normalCount: t.points || 12
-        });
-      });
-
-      slots.sort((a, b) => a.time.localeCompare(b.time) || a.plan.name.localeCompare(b.plan.name));
-      return slots;
+      return D.getSlots(dateStr).filter(({plan})=>
+        (!filterRobot || plan.robotId===filterRobot) && (!filterMap || plan.mapName===filterMap));
     }
 
     function stateMeta(slot) {
+      if (slot.state === 'missed') return {label:'未执行',badge:'warning',dot:'#FBBF24',cls:'paused'};
       if (slot.state === 'running') return { label: `执行中 ${slot.progress}%`, badge: 'info', dot: '#38BDF8', cls: 'running' };
       if (slot.state === 'done') return { label: slot.alertCount ? `已完成 · ${slot.alertCount} 异常` : '已完成', badge: slot.alertCount ? 'danger' : 'success', dot: '#34D399', cls: 'done' };
-      if (slot.state === 'paused') return { label: '离线暂停', badge: 'danger', dot: '#FB7185', cls: 'paused' };
+      if (slot.state === 'paused') return { label: '已中断', badge: 'danger', dot: '#FB7185', cls: 'paused' };
       if (slot.kind === 'single') return { label: '临时巡检', badge: 'info', dot: '#A78BFA', cls: 'single' };
       return { label: '待执行', badge: 'neutral', dot: '#38BDF8', cls: '' };
     }
@@ -760,43 +689,30 @@
         else if (isPast) cls.push('past');
         if (isSel) cls.push('selected');
 
-        const errCnt = slots.filter(s => s.alertCount > 0 || s.state === 'paused').length;
-        const runCnt = slots.filter(s => s.state === 'running').length;
-        let badge = '';
-        if (isToday && runCnt) badge = `<span class="cal-day-badge live">${runCnt} 轮在巡</span>`;
-        else if (isPast && slots.length) {
-          badge = errCnt
-            ? `<span class="cal-day-badge warn">已巡 ${slots.length} · ${errCnt} 异常</span>`
-            : `<span class="cal-day-badge ok">已巡 ${slots.length} 轮</span>`;
-        } else if (slots.length) {
-          badge = `<span class="cal-day-badge" style="color:var(--c-text-3);">${slots.length} 轮</span>`;
-        }
-
-        const visible = slots.slice(0, 3);
-        const hidden = Math.max(0, slots.length - 3);
-
-        html += `
-          <div class="${cls.join(' ')}" data-day="${dateStr}">
-            <div class="cal-day-head">
-              <span class="cal-day-num">${day}${isToday ? '<span class="cal-today-tag">今天</span>' : ''}</span>
-              ${badge}
-            </div>
-            <div class="cal-slots">
-              ${visible.map(s => {
-                const sm = stateMeta(s);
-                return `
-                  <button type="button" class="cal-slot ${sm.cls} ${s.kind === 'single' ? 'single' : ''}" data-day="${dateStr}" data-slot="${s.key}" title="${s.time} ${s.plan.name} · ${s.plan.robotName}">
-                    <span class="dot" style="background:${sm.dot}"></span>
-                    <time>${s.time}</time>
-                    <span class="sname">${s.plan.name}</span>
-                    <span class="rtag">${s.plan.robotName.replace('D2 Max-', '#')}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-            ${hidden ? `<button type="button" class="cal-more" data-day="${dateStr}">+${hidden} 项 ›</button>` : ''}
-          </div>
-        `;
+        const count = state => slots.filter(s=>s.state===state).length;
+        const done=count('done'), active=count('running'), interrupted=count('paused'), missed=count('missed');
+        const alarms=slots.reduce((sum,s)=>sum+s.alertCount,0);
+        const extra=slots.filter(s=>s.kind==='single').length;
+        const total=slots.length, future=dateStr>todayStr;
+        const devices=new Set(slots.map(s=>s.plan.robotId)).size;
+        const bookings=new Set(slots.map(s=>s.plan.robotId+'|'+s.time));
+        const conflicts=total-bookings.size;
+        const issues=interrupted+missed;
+        const rate=D.pct(done,total);
+        const summary=future ? `计划 <b>${total}</b> 轮` : `完成 <b>${done}</b> / ${total} 轮`;
+        const details=future ? `${devices} 台设备　临时 ${extra} 轮` :
+          [active&&`在巡 ${active}`,count('scheduled')&&`待执行 ${count('scheduled')}`,
+           interrupted&&`中断 ${interrupted}`,missed&&`未执行 ${missed}`].filter(Boolean).join(' · ') || '全部完成';
+        const flag=conflicts ? `同刻冲突 ${conflicts}` : alarms ? `告警 ${alarms}` : future?'已排班':'';
+        html+=`<button type="button" class="${cls.join(' ')}" data-day="${dateStr}">
+          <div class="cal-day-head"><span class="cal-day-num">${day}${isToday?'<span class="cal-today-tag">今天</span>':''}</span>
+          ${extra&&!future?`<span style="font-size:11px;color:#c2aaff;margin-left:auto;margin-right:5px">临时 ${extra}</span>`:''}
+          ${total && flag?`<span class="cal-day-badge ${conflicts||alarms?'warn':'live'}">${flag}</span>`:''}</div>
+          ${!total?`<span class="day-note">${dateStr<D.shiftDay(todayStr,-89)?'无演示数据':'暂无排班'}</span>`:`
+            <div class="day-amount"><span>${summary}</span><strong>${future?'':rate+'%'}</strong></div>
+            ${future?'':`<div class="bar"><i style="width:${100*done/total}%"></i><i style="width:${100*active/total}%"></i><i style="width:${100*issues/total}%"></i></div>`}
+            <span class="day-note ${issues?'gap-note':''}">${details}</span>`}
+          </button>`;
       }
 
       const trailing = totalCells - (offset + daysInMonth);
@@ -807,7 +723,7 @@
 
       const host = document.getElementById('calendarHost');
       host.innerHTML = `<div class="month-grid" style="--weeks:${weeks}">${html}</div>`;
-      document.getElementById('rangeStatPill').innerHTML = `本月 <b>${totalSlots}</b> 轮排班`;
+      document.getElementById('rangeStatPill').innerHTML = `本月 <b>${totalSlots}</b> 轮 · 完成率按全天排班计算`;
 
       host.querySelectorAll('.cal-cell[data-day]').forEach(cell => {
         cell.addEventListener('click', e => {
@@ -831,12 +747,12 @@
       dayData.forEach((d, idx) => {
         const isToday = d.dateStr === todayStr;
         const isPast = d.dateStr < todayStr;
-        const errCnt = d.slots.filter(s => s.alertCount > 0 || s.state === 'paused').length;
+        const errCnt = d.slots.filter(s => s.alertCount > 0 || ['paused','missed'].includes(s.state)).length;
         const runCnt = d.slots.filter(s => s.state === 'running').length;
         const sub = isToday && runCnt
           ? `${runCnt} 轮在巡 · 共 ${d.slots.length} 轮`
           : isPast && errCnt
-            ? `已巡 ${d.slots.length} · ${errCnt} 异常`
+            ? `排班 ${d.slots.length} · ${errCnt} 异常`
             : `共 ${d.slots.length} 轮`;
 
         html += `
@@ -869,13 +785,13 @@
           const maxShow = 4;
           const visible = items.slice(0, maxShow);
           const hidden = Math.max(0, items.length - maxShow);
-          const errCnt = items.filter(s => s.alertCount > 0 || s.state === 'paused').length;
+          const errCnt = items.filter(s => s.alertCount > 0 || ['paused','missed'].includes(s.state)).length;
 
           html += `
             <div class="wm-cell ${idx >= 5 ? 'weekend' : ''} ${isToday ? 'today' : ''}" data-day="${d.dateStr}" data-shift="${shift.id}">
               <div class="wm-cell-head">
                 <span>${items.length ? `${items.length} 轮安排` : '无排班'}</span>
-                ${errCnt ? `<span style="color:var(--c-red);font-weight:600;">${errCnt} 异常/暂停</span>` : ''}
+                ${errCnt ? `<span style="color:var(--c-red);font-weight:600;">${errCnt} 告警 / 中断</span>` : ''}
               </div>
               ${items.length ? `
                 <div class="wm-strip-list">
@@ -969,12 +885,12 @@
               </div>
               ${slot.state === 'paused' ? `
                 <div style="padding:10px 12px;border-radius:8px;background:rgba(127,29,29,0.3);border:1px solid rgba(251,113,133,0.42);font-size:11.5px;color:#FECDD3;">
-                  原指派设备 <b>${p.robotName}</b> 当前通信中断，可直接调派机动备勤犬 D2 Max-05 接管补巡。
+                  原指派设备 <b>${p.robotName}</b> 本轮执行中断，可安排备勤设备补巡。
                 </div>
               ` : ''}
             </div>
             <div class="drawer-foot">
-              ${slot.runId || slot.state === 'done' ? `<a class="c-btn c-btn-sm c-btn-primary" href="results.html${slot.runId ? '?run=' + slot.runId : ''}">查看本轮巡检结果 →</a>` : ''}
+              ${slot.runId || slot.state === 'done' ? `<a class="c-btn c-btn-sm c-btn-primary" href="${resultUrl(slot)}">查看本轮巡检结果 →</a>` : ''}
               ${slot.state === 'paused'
                 ? `<button type="button" class="c-btn c-btn-sm c-btn-primary" id="dispatchBackupBtn">调派 D2 Max-05 补巡</button>`
                 : `<button type="button" class="c-btn c-btn-sm c-btn-primary" id="appendRunBtn">＋ 追加一轮</button>`
@@ -989,11 +905,15 @@
           if (toggleBtn) toggleBtn.onclick = () => {
             const next = !p.enabled;
             D.saveState({ planEnabled: { [p.id]: next } });
+            if(!next && slot.state==='scheduled'){
+              selectedSlotKey='';
+              drawerShiftFilter='';
+            }
             S.toast(`${next ? '已恢复' : '已暂停'}「${p.name}」后续周期排班`);
             renderAll();
           };
           const appendBtn = document.getElementById('appendRunBtn');
-          if (appendBtn) appendBtn.onclick = () => addAdHocSlot(p, selectedDate, nextSlotTime(), p.robotId);
+          if (appendBtn) appendBtn.onclick = () => addAdHocSlot(p, selectedDate<todayStr?todayStr:selectedDate, nextSlotTime(p.robotId,selectedDate<todayStr?todayStr:selectedDate), p.robotId);
           const backupBtn = document.getElementById('dispatchBackupBtn');
           if (backupBtn) backupBtn.onclick = () => addAdHocSlot(p, todayStr, nextSlotTime(), 'D2-05', '（备勤犬补巡）');
           return;
@@ -1003,7 +923,7 @@
       const doneCnt = slots.filter(s => s.state === 'done').length;
       const runCnt = slots.filter(s => s.state === 'running').length;
       const waitCnt = slots.filter(s => s.state === 'scheduled').length;
-      const pauseCnt = slots.filter(s => s.state === 'paused').length;
+      const pauseCnt = slots.filter(s => ['paused','missed'].includes(s.state)).length;
 
       drawer.innerHTML = `
         <div class="drawer-head">
@@ -1029,7 +949,7 @@
           <div class="astat"><span>已完成</span><b style="color:var(--c-mint);">${doneCnt}</b></div>
           <div class="astat"><span>执行中</span><b style="color:var(--c-cyan);">${runCnt}</b></div>
           <div class="astat"><span>待执行</span><b>${waitCnt}</b></div>
-          <div class="astat"><span>异常暂停</span><b style="color:${pauseCnt ? 'var(--c-red)' : 'var(--c-text-3)'};">${pauseCnt}</b></div>
+          <div class="astat"><span>中断 / 未执行</span><b style="color:${pauseCnt ? 'var(--c-red)' : 'var(--c-text-3)'};">${pauseCnt}</b></div>
         </div>
         <div class="drawer-body">
           ${slots.length ? slots.map(s => {
@@ -1053,16 +973,16 @@
                   ${s.state === 'running' ? `
                     <div class="tl-card-foot">
                       <div class="c-progress" style="flex:1;"><i style="width:${s.progress}%"></i></div>
-                      <a class="c-btn c-btn-sm" href="live-ops.html" onclick="event.stopPropagation()">实时监控</a>
+                      <a class="c-btn c-btn-sm" href="live-ops.html?robot=${s.plan.robotId}" onclick="event.stopPropagation()">实时监控</a>
                     </div>
                   ` : s.state === 'done' ? `
                     <div class="tl-card-foot">
                       <span style="font-size:11px;color:${s.alertCount ? 'var(--c-red)' : 'var(--c-mint)'};">点位：${s.normalCount} 正常${s.alertCount ? ` · ${s.alertCount} 异常` : ''}</span>
-                      <a class="c-btn c-btn-sm" href="results.html${s.runId ? '?run=' + s.runId : ''}" onclick="event.stopPropagation()">查看录像与结果 →</a>
+                      <a class="c-btn c-btn-sm" href="${resultUrl(s)}" onclick="event.stopPropagation()">查看录像与结果 →</a>
                     </div>
                   ` : s.state === 'paused' ? `
                     <div class="tl-card-foot">
-                      <span style="font-size:11px;color:var(--c-red);">设备离线，存在漏巡风险</span>
+                      <span style="font-size:11px;color:var(--c-red);">本轮中断，存在漏巡风险</span>
                       <button type="button" class="c-btn c-btn-sm c-btn-primary" data-quick-backup="${s.planId}" onclick="event.stopPropagation()">调派补巡</button>
                     </div>
                   ` : ''}
@@ -1098,16 +1018,25 @@
       });
     }
 
-    function nextSlotTime() {
-      const d = new Date(Date.now() + 15 * 60000);
-      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    function nextSlotTime(id='D2-05',date=todayStr) {
+      const occupied=D.getSlots(date).filter(s=>s.plan.robotId===id).map(s=>s.time);
+      for(let m=16*60+45;m<1440;m+=15){
+        const t=pad(Math.floor(m/60))+':'+pad(m%60);
+        if(!occupied.includes(t))return t;
+      }
+      return '';
     }
 
     function addAdHocSlot(basePlan, date, time, robotId, suffix = '（临时追加）') {
-      const robot = D.robots.find(r => r.id === robotId) || D.robots[4];
+      if(!date || !time || date+' '+time<=todayStr+' '+D.asOf){S.toast('请安排在演示时刻 16:30 之后或未来日期');return}
+      const robot=D.robots.find(r=>r.id===robotId);
+      if(!robot || robot.status==='offline'){S.toast('设备离线，请改用备勤设备');return}
+      if(D.getSlots(date).some(s=>s.time===time && s.plan.robotId===robotId)){
+        S.toast('该设备在此时刻已有安排，请更换时间或设备');return;
+      }
       const st = D.loadState();
       const newTask = {
-        id: 'AD-' + String(Date.now()).slice(-4),
+        id: 'AD-' + String(Date.now()),
         name: basePlan.name + suffix,
         zoneId: basePlan.zoneId,
         zoneName: basePlan.zoneName,
@@ -1123,6 +1052,9 @@
       };
       D.saveState({ adHocTasks: [newTask, ...(st.adHocTasks || [])] });
       S.toast(`已添加临时巡检「${newTask.name}」至 ${date} ${time}`);
+      modal.hidden=true;
+      if(filterRobot!==robotId)filterRobot=robotFilterEl.value='';
+      if(filterMap!==basePlan.mapName)filterMap=mapFilterEl.value='';
       openDrawer(date, `${newTask.id}|${time}`, '');
     }
 
@@ -1131,6 +1063,15 @@
       if (viewMode === 'week') renderWeekView();
       else renderMonthView();
       renderDrawer();
+      const paused=D.getPlans().filter(p=>!p.enabled);
+      const resume=document.getElementById('resumePlan');
+      resume.hidden=!paused.length;
+      resume.innerHTML='<option value="">已停排 '+paused.length+' 项 · 恢复排班</option>'+paused.map(p=>`<option value="${p.id}">恢复 · ${p.name}</option>`).join('');
+      resume.onchange=()=>{
+        if(!resume.value)return;
+        D.saveState({planEnabled:{[resume.value]:true}});
+        renderAll();S.toast('已恢复后续排班，历史记录保持不变');
+      };
     }
 
     document.querySelectorAll('#calViewTabs .c-tab').forEach(b => {
@@ -1170,20 +1111,20 @@
 
     const modal = document.getElementById('tempTaskModal');
     function openTempModal(dateStr) {
-      document.getElementById('ttDate').value = dateStr || selectedDate || todayStr;
-      document.getElementById('ttTime').value = nextSlotTime();
+      const input=document.getElementById('ttDate');
+      input.min=todayStr;input.value=(dateStr||selectedDate)>todayStr?(dateStr||selectedDate):todayStr;
+      document.getElementById('ttTime').value = nextSlotTime(ttRobot.value,input.value);
       modal.hidden = false;
     }
     document.getElementById('newTempTaskBtn').onclick = () => openTempModal();
     document.getElementById('closeTempModal').onclick = () => { modal.hidden = true; };
     document.getElementById('cancelTempBtn').onclick = () => { modal.hidden = true; };
     document.getElementById('submitTempBtn').onclick = () => {
-      const date = document.getElementById('ttDate').value || todayStr;
-      const time = document.getElementById('ttTime').value || '17:00';
+      const date = document.getElementById('ttDate').value;
+      const time = document.getElementById('ttTime').value;
       const base = D.getPlans().find(p => p.id === ttPlanBase.value) || D.getPlans()[0];
       const algos = Array.from(document.querySelectorAll('#ttAlgos input:checked'), x => x.parentNode.textContent.trim());
       if (!algos.length) { S.toast('请至少选择一项端侧 AI 算法'); return; }
-      modal.hidden = true;
       addAdHocSlot({ ...base, algos }, date, time, ttRobot.value, '（临时专项）');
     };
 

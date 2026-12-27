@@ -49,7 +49,7 @@ window.PORTAL_SHELL = (function () {
           <div class="cmd-brand-mark">${svg('logo')}</div>
           <div>
             <div class="cmd-brand-name">巡检智控平台</div>
-            <div class="cmd-brand-sub">INDUSTRIAL PATROL COMMAND</div>
+            <div class="cmd-brand-sub">演示快照 · 16:30</div>
           </div>
         </a>
         <nav class="cmd-nav" aria-label="业务前台主导航">
@@ -79,11 +79,11 @@ window.PORTAL_SHELL = (function () {
       const now = new Date();
       const c = document.getElementById('cmdClock');
       const d = document.getElementById('cmdDate');
-      if (c) c.textContent = now.toTimeString().slice(0, 8);
+      if (c) c.textContent = window.PORTAL_DATA.asOf;
       if (d) d.textContent = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     };
     tick();
-    setInterval(tick, 1000);
+    window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
     document.getElementById('cmdFullscreenBtn')?.addEventListener('click', () => {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();

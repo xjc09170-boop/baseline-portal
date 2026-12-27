@@ -86,7 +86,7 @@
       <div class="c-panel">
         <div class="c-panel-head">
           <div class="c-panel-title">异常告警队列 <span class="sub">AI 复核与设备异常</span></div>
-          <a class="c-btn c-btn-sm" href="results.html?quality=ok">查看正常巡检结果 →</a>
+          <a class="c-btn c-btn-sm" href="results.html?quality=ok">突出正常轮次 →</a>
         </div>
         <div class="c-panel-body" style="gap:10px;">
           <div class="al-filters">
@@ -129,10 +129,14 @@
     const D = window.PORTAL_DATA;
     const S = window.PORTAL_SHELL;
     let srcFilter = 'all', lvFilter = 'all', stFilter = 'all';
-    let selectedId = new URLSearchParams(location.search).get('id') || D.getAlerts()[0]?.id, spectrum = 'ir';
+    const targetDate=new URLSearchParams(location.search).get('date');
+    const date=targetDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate) && targetDate<=D.today && targetDate>=D.shiftDay(D.today,-89) && Number.isFinite(Date.parse(targetDate))?targetDate:D.today;
+    document.querySelector('a[href^="results.html"]').href='results.html?quality=ok&date='+date;
+    if(date!==D.today)document.querySelector('.al-workbench .c-panel-title').textContent=date+' · 历史告警';
+    let selectedId = new URLSearchParams(location.search).get('id') || D.getAlerts(date)[0]?.id, spectrum = 'ir';
 
     function renderKpis() {
-      const all = D.getAlerts().filter(a=>a.source==='AI 告警');
+      const all = D.getAlerts(date).filter(a=>a.source==='AI 告警');
       const pending = all.filter(a => a.status === 'pending');
       const u = pending.filter(a => a.level === '紧急').length;
       const w = pending.filter(a => a.level === '警告').length;
@@ -150,7 +154,7 @@
     }
 
     function renderList() {
-      const all = D.getAlerts();
+      const all = D.getAlerts(date);
       const list = all.filter(a => {
         if (srcFilter !== 'all' && a.source !== srcFilter) return false;
         if (lvFilter !== 'all' && a.level !== lvFilter) return false;
@@ -183,7 +187,7 @@
       document.querySelectorAll('[data-aid]').forEach(el => {
         el.onclick = () => {
           selectedId = el.dataset.aid;
-          const a = D.getAlerts().find(x => x.id === selectedId);
+          const a = D.getAlerts(date).find(x => x.id === selectedId);
           spectrum = a?.hasDualSpectrum ? 'ir' : 'visible';
           renderList(); renderDetail();
         };
@@ -191,7 +195,7 @@
     }
 
     function renderDetail() {
-      const a = D.getAlerts().find(x => x.id === selectedId);
+      const a = D.getAlerts(date).find(x => x.id === selectedId);
       document.getElementById('detailBody').innerHTML='';
       document.getElementById('detailHead').textContent='暂无告警';
       document.getElementById('detailId').textContent='';
@@ -251,6 +255,7 @@
                 <input class="c-input" id="disposeNote" maxlength="160" placeholder="复核备注（选填）">
                 <div style="display:flex;gap:8px"><button class="c-btn c-btn-primary" id="btnConfirm">确认正报</button><button class="c-btn" id="btnFalse">标为误报</button></div>`:
                 '<div id="reviewed" style="overflow-wrap:anywhere"></div>'}
+              ${a.runId?`<a class="c-btn" href="results.html?date=${a.date}&run=${a.runId}&evidence=${a.id}">定位本轮录像</a>`:''}
               <a class="c-btn" href="live-ops.html?robot=${a.robotId}">${device?'查看设备状态':'查看现场'}</a>
             </div>
           </div>

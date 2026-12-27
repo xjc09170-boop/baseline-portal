@@ -13,24 +13,7 @@ window.PORTAL_DATA = (function () {
       area: '86,400 m²',
       workshops: '6 大生产区 / 186 巡检点位',
       weather: '多云 16°C · 湿度 48%',
-      kpis: {
-        robotsOnline: 5,
-        robotsTotal: 6,
-        robotsPatrolling: 4,
-        robotsCharging: 1,
-        robotsAlert: 1,
-        patrolRate: 96.4,
-        roundsDone: 27,
-        roundsPlanned: 28,
-        pointsCovered: 186,
-        mttrSeconds: 18,
-        runHours30d: 412,
-        nightCoverage: '100%',
-        hazardsPrevented: 38,
-        positiveRate: 96.4,
-        autoClosureRate: 92.1,
-        mileageKm: 186.4
-      }
+      kpis: {pointsCovered:186}
     },
     {
       id: 'plant-2',
@@ -652,7 +635,7 @@ window.PORTAL_DATA = (function () {
     try {
       const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       return {
-        siteId: s.siteId || 'plant-1',
+        siteId: 'plant-1',
         jobs: s.jobs || [],
         adHocTasks: s.adHocTasks || [],
         verifiedRuns: s.verifiedRuns || {},
@@ -681,12 +664,167 @@ window.PORTAL_DATA = (function () {
     return next;
   }
 
-  function getAlerts() {
-    const st = loadState();
-    return (st.drill ? [st.drill,...defaultAlerts] : defaultAlerts).map(a => {
-      const ov = st.alertStatuses[a.id];
-      return ov ? { ...a, ...ov } : { ...a };
+  // A single local demo snapshot. Only recorded executions can contribute to completion.
+  const pad = n => String(n).padStart(2,'0');
+  const local = new Date();
+  const today = [local.getFullYear(),pad(local.getMonth()+1),pad(local.getDate())].join('-');
+  const asOf = '16:30';
+  const shiftDay = (date,n) => new Date(Date.parse(date+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+  const sec = t => t.split(':').reduce((v,x,i)=>v+Number(x)*[3600,60,1][i],0);
+  const clock = n => [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(pad).join(':');
+  const pct = (a,b) => b ? Number((100*a/b).toFixed(1)) : 0;
+  const runKey = (date,plan,time) => date+'|'+plan+'|'+time;
+  const byKey = new Map();
+  const archive = new Map();
+  const scene = ['substation','roadway','workshop','warehouse','assembly','warehouse'];
+  const dateCode = date => date.replaceAll('-','');
+  // Retain the authored evidence and create a unique link for each dated run.
+  const manual = executionRecords.find(r=>r.execType==='临时任务');
+  const samplePlans = [...patrolPlans, {
+    ...patrolPlans[4],id:'TEMP-A1',name:manual.planName,zoneName:manual.zoneName,
+    times:[manual.startTime],points:manual.totalPoints,loopCount:1,algos:manual.pointResults.map(p=>p.algo),
+    schedule:'单次临时巡检 · '+manual.startTime
+  }];
+  const dayAlerts = defaultAlerts.map(a=>({...a,date:today,id:a.id.replace('20261227',dateCode(today))}));
+  const alarmByPlan = ['01','02','04','03'];
+  const currentTimes = ['16:10','16:15','15:20','15:55'];
+  const lanes = samplePlans.map(p=>({...p,key:p.id}));
+  const authored = new Map(executionRecords.map(r=>[(r===manual?'TEMP-A1':r.planId)+r.startTime,r]));
+  function buildRun(date,p,time,index,seed){
+    const current=date===today;
+    const sample=current && authored.get(p.id+time);
+    const running=current && index<2 && time===currentTimes[index];
+    const interrupted=current ? index===5 && time==='16:00' : seed%53===0;
+    const total=p.points;
+    const done=running ? (index===0?21:11) : interrupted ? Math.floor(total*.42) : total;
+    const status=running?'进行中':interrupted?'已中断':'已完成';
+    const start=sec(time);
+    const seconds=running ? sec(asOf)-start : interrupted ? 908 : sample ? sec('00:'+sample.videoLen) : 1020+seed%510;
+    const id=sample ? sample.id.replace('20261227',dateCode(date)) : 'EX-'+dateCode(date)+'-'+p.id+'-'+time.replace(':','');
+    const alarm=index<4 && !interrupted && (current ? time===currentTimes[index] :
+      seed%17===0 && (seed%5!==0 || date>=shiftDay(today,-6)));
+    const source=alarm && dayAlerts.find(a=>a.id.endsWith('-'+alarmByPlan[index]));
+    const alarmId=alarm ? (current?source.id:'AL-'+id) : null;
+    const ref=sample || executionRecords.find(r=>r.planId===p.id && r.execType==='定时任务');
+    let points=(ref?.pointResults||[]).filter(pt=>pt.state==='done').map((pt,i)=>{
+      const hit=alarm && (index===1?pt.id==='PT-G104':!pt.ok);
+      const offset=hit && current ? sec(source.time)-start :
+        sample ? sec(pt.time)-start : Math.floor(seconds*(i+1)/(ref.pointResults.length+1));
+      const value=hit ? (index===1?'叉车占道':pt.value) : pt.ok ? pt.value : '巡检识别正常';
+      return {...pt,ok:!hit,alertId:hit?alarmId:null,time:clock(start+offset),offsetPct:100*offset/seconds,
+        value,shortVal:value,irLabel:value};
     });
+    if(!points.length)points=[{id:'PT-H102',point:'H1-02 西侧防爆门',algo:'明火烟雾',ok:true,
+      value:'未检出烟火',shortVal:'正常',state:'done',time:clock(start+180),offsetPct:18000/seconds,sceneType:'warehouse'}];
+    if(interrupted) points=points.slice(0,2);
+    const run={id,date,laneKey:p.id,planId:p.id,planName:p.name,execType:p.id==='TEMP-A1'?'临时任务':'定时任务',
+      robotId:p.robotId,robotName:p.robotName,mapName:p.mapName,zoneName:p.zoneName,zoneId:p.zoneId,
+      startTime:time,endTime:running?'进行中':clock(start+seconds).slice(0,5),seconds,
+      duration:Math.floor(seconds/60)+'分'+pad(seconds%60)+'秒',status,totalPoints:total,donePoints:done,
+      missedPoints:total-done,pointsDone:done+' / '+total,normalCount:done-Number(alarm),alertCount:Number(alarm),
+      videoLen:clock(seconds).slice(3),videoFile:p.robotId+'_'+dateCode(date)+'_'+time.replace(':','')+'.mp4',
+      videoSize:Math.round(seconds*.32)+' MB',videoScene:scene[index]||'assembly',pointResults:points,
+      km:Number((seconds*.00045).toFixed(2)),alertId:alarmId};
+    if(alarm){
+      const point=points.find(pt=>!pt.ok);
+      const a=current?source:{...source,id:alarmId,date,time:point.time,status:'confirmed',statusLabel:'正报',
+        timeline:[{time:point.time,text:'历史巡检已复核',done:true}],linkage:[]};
+      Object.assign(a,{runId:id,pointId:point.id,offsetPct:point.offsetPct});
+      archive.set(a.id,a);
+    }
+    return run;
+  }
+  const seededDays=new Map();
+  function seeded(date){
+    if(seededDays.has(date))return seededDays.get(date);
+    const records=[];
+    if(date<=today && date>=shiftDay(today,-89)){
+      samplePlans.forEach((p,i)=>{
+        if(i===6 && date!==today)return;
+        p.times.forEach((time,j)=>{
+          if(date===today && time>asOf)return;
+          const seed=Math.floor(Date.parse(date)/86400000)*7+i*31+j*13;
+          const r=buildRun(date,p,time,i,seed);
+          byKey.set(runKey(date,p.id,time),r);
+          records.push(r);
+        });
+      });
+    }
+    records.sort((a,b)=>a.startTime.localeCompare(b.startTime));
+    seededDays.set(date,records);
+    return records;
+  }
+  function runsFor(days=7,end=today){
+    return Array.from({length:days},(_,i)=>seeded(shiftDay(end,i-days+1))).flat();
+  }
+  function getSlots(date){
+    const st=loadState();
+    seeded(date);
+    const slots=[];
+    const add=(plan,time,kind)=>{
+      const r=byKey.get(runKey(date,plan.id,time));
+      const state=r ? ({'进行中':'running','已完成':'done','已中断':'paused'})[r.status] :
+        date+' '+time<=today+' '+asOf?'missed':'scheduled';
+      slots.push({key:plan.id+'|'+time,planId:plan.id,plan,kind,time,date,state,
+        progress:r?Math.round(100*r.donePoints/r.totalPoints):0,runId:r?.id,
+        alertCount:r?.alertCount||0,normalCount:r?.normalCount||0});
+    };
+    getPlans().forEach(p=>{
+      if(p.repeat==='weekly' && !p.weekDays.includes(new Date(date+'T00:00:00Z').getUTCDay()||7))return;
+      if(date<shiftDay(today,-89))return;
+      for(const time of p.times){
+        if(!p.enabled && date+' '+time>today+' '+asOf)continue;
+        add(p,time,'periodic');
+      }
+    });
+    if(date===today)add(samplePlans[6],manual.startTime,'single');
+    for(const p of st.adHocTasks)if(p.date===date)add(p,p.time,'single');
+    return slots.sort((a,b)=>a.time.localeCompare(b.time));
+  }
+  function summarize(records){
+    const done=records.filter(r=>r.status==='已完成').length;
+    const running=records.filter(r=>r.status==='进行中').length;
+    const sum=k=>records.reduce((n,r)=>n+r[k],0);
+    return {total:records.length,done,running,interrupted:records.length-done-running,
+      rate:pct(done,records.length),alerts:sum('alertCount'),points:sum('donePoints'),
+      hours:Number((sum('seconds')/3600).toFixed(1)),km:Number(sum('km').toFixed(1))};
+  }
+  const currentRuns=seeded(today);
+  robots.forEach(r=>{
+    const records=currentRuns.filter(x=>x.robotId===r.id);
+    const last=records.at(-1);
+    r.todayRounds=records.length;
+    r.todayKm=summarize(records).km;
+    if(last){
+      r.taskProgress=Math.round(100*last.donePoints/last.totalPoints);
+      if(r.status!=='charging')r.taskName=last.planName+' · '+last.status;
+      if(last.status==='已完成' && r.status!=='charging'){
+        r.status='idle';r.statusText='待命';r.speed='0.0 m/s';
+      }
+    }
+    if(r.activeAlertId)r.activeAlertId=r.activeAlertId.replace('20261227',dateCode(today));
+  });
+  // The dashboard and per-day drawer use the whole day's schedule as denominator.
+  function overviewStats(){
+    const day=summarize(currentRuns);
+    const total=getSlots(today).length;
+    const month=summarize(runsFor(30));
+    return {robotsTotal:robots.length,robotsOnline:robots.filter(r=>r.status!=='offline').length,
+      robotsCharging:robots.filter(r=>r.status==='charging').length,robotsPatrolling:day.running,
+      patrolRate:pct(day.done,total),roundsDone:day.done,roundsPlanned:total,runHours30d:month.hours,
+      inspectionAlerts:month.alerts,mileageKm:month.km};
+  }
+  Object.assign(sites[0].kpis,overviewStats());
+  function getAlerts(date=today){
+    seeded(date);
+    const st=loadState();
+    const list=date===today ? [...dayAlerts] : [...archive.values()].filter(a=>a.date===date);
+    if(date===today && st.drill && (!st.drill.date||st.drill.date===today))list.unshift(st.drill);
+    return list.map(a=>({...a,...st.alertStatuses[a.id]}));
+  }
+  function alarmsFor(records){
+    const st=loadState();
+    return records.filter(r=>r.alertId).map(r=>({...archive.get(r.alertId),...st.alertStatuses[r.alertId]}));
   }
 
   function getPlans() {
@@ -704,10 +842,10 @@ window.PORTAL_DATA = (function () {
   }
 
   return {
-    sites,
+    sites, overviewStats,
     zones,
     robots,
-    executionRecords,
+    executionRecords:currentRuns, today, asOf, shiftDay, runsFor, summarize, getSlots, lanes, alarmsFor, pct,
     pointHistories,
     weeklyTrend,
     thermalSeries,

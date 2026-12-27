@@ -142,7 +142,7 @@
       display: grid;
       grid-template-columns: 268px repeat(7, minmax(0, 1fr));
       border-bottom: 1px solid var(--c-line-soft);
-      min-height: 82px;
+      min-height: 79px;
     }
     .wl-row:last-child { border-bottom: 0; }
     .wl-row:hover { background: rgba(12, 42, 70, 0.28); }
@@ -238,7 +238,7 @@
     .run-chip.dim { opacity: 0.2; }
     .chip-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 
-    /* 模式 B：当日 24 小时精确时间轴泳道（06:00–24:00 比例定位） */
+    /* 模式 B：当日 24 小时精确时间轴泳道（00:00–24:00 比例定位） */
     .day-axis-head {
       flex: none;
       display: grid;
@@ -250,7 +250,7 @@
       position: relative;
       height: 40px;
       display: grid;
-      grid-template-columns: repeat(9, 1fr);
+      grid-template-columns: repeat(12, 1fr);
       align-items: center;
     }
     .axis-tick {
@@ -269,7 +269,7 @@
       display: grid;
       grid-template-columns: 268px minmax(0, 1fr);
       border-bottom: 1px solid var(--c-line-soft);
-      min-height: 82px;
+      min-height: 79px;
     }
     .day-row:last-child { border-bottom: 0; }
     .day-track {
@@ -277,9 +277,9 @@
       background-image: repeating-linear-gradient(
         to right,
         transparent,
-        transparent calc(11.111% - 1px),
-        rgba(84, 188, 255, 0.08) calc(11.111% - 1px),
-        rgba(84, 188, 255, 0.08) 11.111%
+        transparent calc(8.33333% - 1px),
+        rgba(84, 188, 255, 0.08) calc(8.33333% - 1px),
+        rgba(84, 188, 255, 0.08) 8.33333%
       );
       overflow: hidden;
     }
@@ -298,8 +298,8 @@
       top: 50%;
       transform: translateY(-50%);
       height: 44px;
-      min-width: 116px;
-      padding: 5px 10px;
+      min-width:0;width:8%;padding-inline:2px;
+      padding: 4px;
       border-radius: 8px;
       border: 1px solid rgba(52, 211, 153, 0.45);
       background: rgba(6, 78, 59, 0.44);
@@ -464,6 +464,12 @@
       .stat-ribbon { grid-template-columns: repeat(2, 1fr); }
       .res-drawer { width: 92vw; }
     }
+  .wl-body{grid-template-rows:repeat(var(--lane-count),minmax(79px,1fr))}
+    .wl-cell{padding:4px;gap:3px;overflow:auto}
+    .run-chip{padding:3px 5px;font-size:10.5px}
+    .track-pill .tp-top{font-size:10px;gap:2px}
+    .track-pill .tp-bot{font-size:10px}
+    @media(max-width:1360px){.track-pill .tp-top{flex-direction:column;align-items:flex-start}.track-pill{height:64px}.track-pill .tp-bot{display:none}}
   </style>
 </head>
 <body class="cmd-app-page">
@@ -472,17 +478,17 @@
     <section class="lane-toolbar">
       <div class="lt-left">
         <div class="c-tabs" id="axisModeTabs">
-          <button type="button" class="c-tab active" data-axis="7d">近 7 天全景泳道</button>
-          <button type="button" class="c-tab" data-axis="24h">当日 24h 时间轴</button>
+          <button type="button" class="c-tab active" data-axis="7d">近 7 天泳道</button>
+          <button type="button" class="c-tab" data-axis="24h">单日时间轴</button>
         </div>
         <div class="day-step-group" id="dayStepper" hidden>
           <button type="button" id="prevDayBtn" title="前一天">‹</button>
-          <span class="day-step-label" id="activeDayLabel">2026-12-27（今天）</span>
+          <span class="day-step-label" id="activeDayLabel">今天</span>
           <button type="button" id="nextDayBtn" title="后一天">›</button>
         </div>
         <div class="c-tabs" id="highlightTabs">
           <button type="button" class="c-tab active" data-hl="">全部轮次</button>
-          <button type="button" class="c-tab" data-hl="bad">突出异常</button>
+          <button type="button" class="c-tab" data-hl="ok">突出正常</button><button type="button" class="c-tab" data-hl="bad">突出异常</button>
           <button type="button" class="c-tab" data-hl="interrupted">突出中断</button>
         </div>
         <select class="c-select" id="robotSelect" style="height:32px;">
@@ -529,108 +535,20 @@
     S.mountTopbar('results');
 
     const pad = n => String(n).padStart(2, '0');
-    const DAYS_7 = Array.from({ length: 7 }, (_, i) => {
-      const dt = new Date(Date.UTC(2026, 11, 21 + i));
-      const str = dt.toISOString().slice(0, 10);
-      const w = '周' + '日一二三四五六'[dt.getUTCDay()];
-      return { dateStr: str, short: `${dt.getUTCMonth() + 1}-${pad(dt.getUTCDate())}`, week: w, isToday: i === 6 };
-    });
-
-    // 定义 6 条通用巡检任务泳道（基于基线数据模型，动态生成近 7 天共 108+ 轮执行结果）
-    const LANE_DEFS = [
-      { key: 'L1', planId: 'PL-01', name: '高压配电室红外测温专巡', robotId: 'D2-01', robotName: 'D2 Max-01', mapName: '110kV配电室_1F.pgm', videoScene: 'substation', totalPoints: 28, times: ['08:00', '12:00', '16:10', '20:00'], tplIdx: 0 },
-      { key: 'L2', planId: 'PL-04', name: '成品立体仓表计与卷帘门巡检', robotId: 'D2-04', robotName: 'D2 Max-04', mapName: '成品立体仓_高架区.pgm', videoScene: 'warehouse', totalPoints: 38, times: ['09:30', '13:30', '15:55', '21:30'], tplIdx: 1 },
-      { key: 'L3', planId: 'PL-03', name: '2# 冲压与焊装车间 EHS 巡查', robotId: 'D2-03', robotName: 'D2 Max-03', mapName: '2号冲压焊装车间_1F.pgm', videoScene: 'workshop', totalPoints: 36, times: ['09:00', '11:30', '15:20'], tplIdx: 2 },
-      { key: 'L4', planId: 'PL-02', name: '厂区主干道与消防环道巡逻', robotId: 'D2-02', robotName: 'D2 Max-02', mapName: '园区室外主干道_总图.pgm', videoScene: 'roadway', totalPoints: 18, times: ['08:30', '11:00', '14:00', '16:15'], tplIdx: 3 },
-      { key: 'L5', planId: 'PL-05', name: '1# 总装产线三色灯与气压表巡检', robotId: 'D2-05', robotName: 'D2 Max-05', mapName: '1号总装及周界_联图.pgm', videoScene: 'assembly', totalPoints: 42, times: ['10:00', '13:10', '18:00'], tplIdx: 4 },
-      { key: 'L6', planId: 'PL-06', name: '危化品库房防爆区烟火专巡', robotId: 'D2-06', robotName: 'D2 Max-06', mapName: '危化品防爆库_1F.pgm', videoScene: 'warehouse', totalPoints: 24, times: ['10:30', '16:00'], tplIdx: 1 }
-    ];
-
-    function buildSwimlaneRuns() {
-      const runs = [];
-      let seq = 1;
-      DAYS_7.forEach((day, dIdx) => {
-        LANE_DEFS.forEach((lane, lIdx) => {
-          const baseTpl = D.executionRecords[lane.tplIdx] || D.executionRecords[0];
-          lane.times.forEach((t, tIdx) => {
-            // 今日晚于 16:30 的尚未执行，不列入巡检结果
-            if (day.isToday && t > '16:30') return;
-
-            // 优先挂载真实核心记录（保证与告警中心/大屏 ID 100% 互通）
-            const realMatch = day.isToday && D.executionRecords.find(r => r.planId === lane.planId && r.startTime === t);
-            if (realMatch) {
-              runs.push({ ...realMatch, laneKey: lane.key, dayIdx: dIdx });
-              return;
-            }
-
-            const seed = (dIdx * 17 + lIdx * 11 + tIdx * 7) % 19;
-            // 危化品库房今天 16:00 模拟通信中断
-            const isInterrupted = (day.isToday && lane.key === 'L6' && t === '16:00') || seed === 17;
-            const hasAlert = !isInterrupted && (seed === 2 || seed === 9);
-            const donePts = isInterrupted ? Math.max(6, Math.floor(lane.totalPoints * 0.42)) : lane.totalPoints;
-            const alertCnt = hasAlert ? 1 : 0;
-            const normCnt = Math.max(0, donePts - alertCnt);
-            const mins = 17 + ((dIdx + lIdx * 3 + tIdx * 5) % 11);
-            const secs = (dIdx * 13 + tIdx * 19 + lIdx * 7) % 60;
-            const [sh, sm] = t.split(':').map(Number);
-            const endTot = sh * 60 + sm + mins;
-            const endStr = `${pad(Math.floor(endTot / 60) % 24)}:${pad(endTot % 60)}`;
-
-            runs.push({
-              ...baseTpl,
-              id: `EX-${day.dateStr.replace(/-/g, '')}-${String(seq++).padStart(3, '0')}`,
-              date: day.dateStr,
-              dayIdx: dIdx,
-              laneKey: lane.key,
-              planId: lane.planId,
-              planName: lane.name,
-              execType: (dIdx + tIdx) % 8 === 0 ? '临时任务' : '定时任务',
-              robotId: lane.robotId,
-              robotName: lane.robotName,
-              mapName: lane.mapName,
-              videoScene: lane.videoScene,
-              startTime: t,
-              endTime: isInterrupted ? `${endStr}(中断)` : endStr,
-              duration: `${mins}分${pad(secs)}秒`,
-              totalPoints: lane.totalPoints,
-              donePoints: donePts,
-              missedPoints: lane.totalPoints - donePts,
-              pointsDone: `${donePts} / ${lane.totalPoints}`,
-              normalCount: normCnt,
-              alertCount: alertCnt,
-              status: isInterrupted ? '已中断' : '已完成',
-              videoLen: `${pad(mins)}:${pad(secs)}`,
-              videoFile: `${lane.robotId}_${day.dateStr.replace(/-/g, '')}_${t.replace(':', '')}.mp4`,
-              videoSize: `${290 + ((seq * 23) % 220)} MB`,
-              alertId: hasAlert ? (baseTpl.alertId || 'AL-20261227-01') : null,
-              pointResults: baseTpl.pointResults.map((pt, pIdx) => {
-                const isPending = isInterrupted && pIdx >= 2;
-                const tplHasErr = baseTpl.pointResults.some(x => !x.ok);
-                const ptOk = hasAlert ? (tplHasErr ? pt.ok : pIdx !== 0) : true;
-                const val = isPending ? '未到达巡检点位' : ptOk && !pt.ok ? '巡检识别正常' : pt.value;
-                const sval = isPending ? '未巡' : ptOk && !pt.ok ? '正常' : pt.shortVal;
-                return {
-                  ...pt,
-                  state: isPending ? 'pending' : 'done',
-                  ok: ptOk,
-                  value: val,
-                  shortVal: sval,
-                  time: isPending ? '--:--' : `${pad(sh)}:${pad((sm + 3 + pIdx * 4) % 60)}:${pad((secs + pIdx * 9) % 60)}`
-                };
-              })
-            });
-          });
-        });
-      });
-      return runs;
-    }
-
-    const ALL_RUNS = buildSwimlaneRuns();
-
     const params = new URLSearchParams(location.search);
+    const requested=params.get('date');
+    const end=requested && requested<D.shiftDay(D.today,-6) && requested>=D.shiftDay(D.today,-89)
+      && /^\d{4}-\d{2}-\d{2}$/.test(requested) && Number.isFinite(Date.parse(requested))?requested:D.today;
+    const DAYS_7=Array.from({length:7},(_,i)=>{
+      const dateStr=D.shiftDay(end,i-6);
+      return {dateStr,short:dateStr.slice(5),week:'周'+'日一二三四五六'[new Date(dateStr).getUTCDay()],isToday:dateStr===D.today};
+    });
+    const ALL_RUNS=D.runsFor(7,end).map(r=>({...r,dayIdx:DAYS_7.findIndex(d=>d.dateStr===r.date)}));
+    const LANE_DEFS=D.lanes.filter(l=>ALL_RUNS.some(r=>r.laneKey===l.key));
+    if(end!==D.today) document.querySelector('[data-axis="7d"]').textContent='历史七天 · 截至 '+end.slice(5);
     let axisMode = '7d'; // '7d' | '24h'
-    let activeDayIdx = 6; // 默认今天 (12-27)
-    let highlight = params.get('quality') === 'bad' ? 'bad' : '';
+    let activeDayIdx = DAYS_7.some(d=>d.dateStr===requested)?DAYS_7.findIndex(d=>d.dateStr===requested):6; if(requested)axisMode='24h'; // 默认今天 (12-27)
+    let highlight = ['bad','ok'].includes(params.get('quality'))?params.get('quality'):'';
     let filterRobot = '';
     let filterMap = '';
 
@@ -681,38 +599,31 @@
 
     function isDimmed(r) {
       if (!highlight) return false;
+      if(highlight==='ok')return runClass(r)!=='ok';
       if (highlight === 'bad') return r.alertCount === 0;
       if (highlight === 'interrupted') return r.status !== '已中断';
       return false;
     }
 
     function renderStats(runs) {
-      const total = runs.length;
-      const done = runs.filter(r => r.status === '已完成').length;
-      const running = runs.filter(r => r.status === '进行中').length;
-      const inter = runs.filter(r => r.status === '已中断').length;
-      const errRuns = runs.filter(r => r.alertCount > 0).length;
-      const pts = runs.reduce((a, r) => a + r.donePoints, 0);
-      const alerts = runs.reduce((a, r) => a + r.alertCount, 0);
-      const hrs = (runs.reduce((a, r) => a + parseDurationSec(r.videoLen), 0) / 3600).toFixed(1);
-      const rate = total ? (((done + running) / total) * 100).toFixed(1) : '0.0';
-
+      const {total,done,running,interrupted:inter,alerts,points:pts,hours:hrs,rate}=D.summarize(runs);
+      const errRuns=runs.filter(r=>r.alertCount).length;
       document.getElementById('statRibbon').innerHTML = `
         <div class="sr-box">
-          <div><span>${axisMode === '7d' ? '近 7 天总巡检轮次' : `${DAYS_7[activeDayIdx].short} 当日轮次`}</span><b>${total} <small style="font-size:12px;color:var(--c-text-3);">轮</small></b></div>
-          <div class="sr-meta">全部浓缩于泳道图<br/>无需翻页一眼扫清</div>
+          <div><span>${axisMode === '7d' ? '七天已启动轮次' : `${DAYS_7[activeDayIdx].short} 已启动轮次`}</span><b>${total} <small style="font-size:12px;color:var(--c-text-3);">轮</small></b></div>
+          <div class="sr-meta">完成 ${done} · 在巡 ${running}<br/>中断 ${inter}</div>
         </div>
         <div class="sr-box">
           <div><span>异常与中断检出</span><b style="color:${(errRuns + inter) ? 'var(--c-red)' : 'var(--c-mint)'};">${errRuns} <small style="font-size:12px;color:var(--c-text-3);">异常</small> · ${inter} <small style="font-size:12px;color:var(--c-text-3);">中断</small></b></div>
-          <div class="sr-meta">红/橙胶囊高亮定位<br/>点击直接播当轮录像</div>
+          <div class="sr-meta">已完成 / 已启动<br/>${done} / ${total} 轮 · ${rate}%</div>
         </div>
         <div class="sr-box">
-          <div><span>累计点位识别</span><b style="color:var(--c-cyan);">${pts.toLocaleString()} <small style="font-size:12px;color:var(--c-text-3);">点次</small></b></div>
-          <div class="sr-meta">正常 ${(pts - alerts).toLocaleString()} · 异常 ${alerts}<br/>完成率 ${rate}%</div>
+          <div><span>已巡点位</span><b style="color:var(--c-cyan);">${pts.toLocaleString()} <small style="font-size:12px;color:var(--c-text-3);">点次</small></b></div>
+          <div class="sr-meta">正常 ${(pts - alerts).toLocaleString()}<br/>异常 ${alerts}</div>
         </div>
         <div class="sr-box">
-          <div><span>全程巡检录像归档</span><b>${total} <small style="font-size:12px;color:var(--c-text-3);">段</small></b></div>
-          <div class="sr-meta">累计 ${hrs} 小时<br/>每轮均配标准任务报告</div>
+          <div><span>巡检视频</span><b>${total} <small style="font-size:12px;color:var(--c-text-3);">段</small></b></div>
+          <div class="sr-meta">累计 ${hrs} 小时<br/>含进行中片段</div>
         </div>
       `;
     }
@@ -755,7 +666,7 @@
             </div>
             <div class="wl-day-sub">
               <span style="color:${errs ? 'var(--c-red)' : inters ? 'var(--c-amber)' : 'var(--c-mint)'};">
-                ${errs ? `${errs} 异常` : inters ? `${inters} 中断` : '全正常'}
+                ${[errs&&`${errs} 异常`,inters&&`${inters} 中断`].filter(Boolean).join(' · ') || (dayRuns.length?'无异常':'无记录')}
               </span>
               <span style="color:var(--c-cyan);">24h ›</span>
             </div>
@@ -776,7 +687,7 @@
                 const cls = runClass(r);
                 const dim = isDimmed(r) ? 'dim' : '';
                 const dotColor = cls === 'bad' ? '#FDA4AF' : cls === 'interrupted' ? '#FDE68A' : cls === 'running' ? '#7DD3FC' : '#6EE7B7';
-                const tag = cls === 'bad' ? '!' : cls === 'interrupted' ? '中断' : cls === 'running' ? '在巡' : '';
+                const tag = cls === 'bad' ? '!' : cls === 'interrupted' ? '中断' : cls === 'running' ? (r.alertCount?'在巡 !':'在巡') : '';
                 return `
                   <button type="button" class="run-chip ${cls} ${dim}" data-run-id="${r.id}">
                     <span class="chip-dot" style="background:${dotColor}"></span>
@@ -795,7 +706,7 @@
               <b title="${lane.name}">${lane.name}</b>
               <div class="wl-lane-meta">${lane.robotName} · ${lane.mapName}</div>
               <div class="wl-lane-stats">
-                <span>近7天 <b>${laneRuns.length}</b> 轮</span>
+                <span>七天 <b>${laneRuns.length}</b> 轮</span>
                 ${errCnt ? `<span style="color:var(--c-red);">异常 ${errCnt}</span>` : '<span style="color:var(--c-mint);">零异常</span>'}
                 ${interCnt ? `<span style="color:var(--c-amber);">中断 ${interCnt}</span>` : ''}
               </div>
@@ -826,8 +737,7 @@
 
     function timeToPct(hhmm) {
       const [h, m] = hhmm.split(':').map(Number);
-      const mins = Math.max(360, Math.min(1440, h * 60 + m)); // 06:00 (360) -> 24:00 (1440)
-      return ((mins - 360) / (1440 - 360)) * 90 + 2; // 2%..92% 避免右侧贴边溢出
+      return (h*60+m)/1440*100;
     }
 
     function render24hSwimlane() {
@@ -841,10 +751,10 @@
       document.getElementById('activeDayLabel').textContent = `${dayObj.dateStr} ${dayObj.week}${dayObj.isToday ? '（今天）' : ''}`;
       document.getElementById('prevDayBtn').disabled = activeDayIdx <= 0;
       document.getElementById('nextDayBtn').disabled = activeDayIdx >= DAYS_7.length - 1;
-      document.getElementById('hoverHint').textContent = '提示：当前展示 06:00–24:00 精确执行时刻，点击胶囊播全程录像';
+      document.getElementById('hoverHint').textContent = '提示：当前展示 00:00–24:00 精确执行时刻，点击胶囊播全程录像';
 
-      const ticks = ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
-      const nowLeftPct = timeToPct('16:30');
+      const ticks = ['00:00','02:00','04:00','06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
+      const nowLeftPct = timeToPct(D.asOf);
 
       const rowsHtml = lanes.map(lane => {
         const laneRuns = scopedRuns.filter(r => r.laneKey === lane.key);
@@ -857,7 +767,7 @@
               <div class="wl-lane-meta">${lane.robotName} · ${lane.mapName}</div>
               <div class="wl-lane-stats">
                 <span>当日 <b>${laneRuns.length}</b> 轮</span>
-                ${errCnt ? `<span style="color:var(--c-red);">异常 ${errCnt}</span>` : '<span style="color:var(--c-mint);">正常</span>'}
+                ${laneRuns.some(r=>r.status==='已中断')?'含中断':errCnt?`异常 ${errCnt}`:laneRuns.length?'无告警':'无记录'}
               </div>
             </div>
             <div class="day-track">
@@ -866,11 +776,11 @@
                 const cls = runClass(r);
                 const dim = isDimmed(r) ? 'dim' : '';
                 const leftPct = timeToPct(r.startTime);
-                const statusLabel = cls === 'bad' ? `异常 ${r.alertCount}` : cls === 'interrupted' ? '中断' : cls === 'running' ? '在巡' : '正常';
+                const statusLabel = cls === 'bad' ? `异常 ${r.alertCount}` : cls === 'interrupted' ? '中断' : cls === 'running' ? (r.alertCount?'在巡 !':'在巡') : '正常';
                 return `
                   <button type="button" class="track-pill ${cls} ${dim}" style="left:${leftPct}%;" data-run-id="${r.id}">
                     <div class="tp-top"><span>${r.startTime}</span><span>${statusLabel}</span></div>
-                    <div class="tp-bot">${r.pointsDone} 点位 · ${r.duration}</div>
+                    <div class="tp-bot">${r.pointsDone} 点</div>
                   </button>
                 `;
               }).join('')}
@@ -901,7 +811,7 @@
       stopVideo();
       drawerRunId = runId;
       drawerTab = tab;
-      recFilter = 'all';
+      recFilter = highlight==='ok'?'ok':'all';
       videoPct = 24;
       videoIR = false;
       videoSpeed = 1;
@@ -988,7 +898,7 @@
           <div class="route-panel">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
               <div>
-                <b style="font-size:13.5px;color:#F0F9FF;">本轮巡检路线与点位完成情况</b>
+                <b style="font-size:13.5px;color:#F0F9FF;">本轮关键点位（节选）</b>
                 <span style="font-size:11.5px;color:var(--c-text-3);margin-left:8px;">已巡 ${run.donePoints} / ${run.totalPoints}（${pct}%）· 点击已巡点位跳转录像时刻</span>
               </div>
               <span class="c-badge ${run.missedPoints ? 'warning' : 'success'}">${run.missedPoints ? `尚余 ${run.missedPoints} 点未巡` : '路线全部覆盖'}</span>
@@ -1041,7 +951,7 @@
                   <span>抓拍时间：${run.date} ${pt.time} · 执勤设备：${run.robotName}</span>
                   <div style="display:flex;gap:6px;">
                     <button type="button" class="c-btn c-btn-sm" data-jump-vid="${pt.offsetPct}">定位该时刻录像</button>
-                    ${pt.alertId ? `<a class="c-btn c-btn-sm c-btn-danger" href="alerts.html?id=${pt.alertId}">查看告警处置 →</a>` : ''}
+                    ${pt.alertId ? `<a class="c-btn c-btn-sm c-btn-danger" href="alerts.html?date=${run.date}&id=${pt.alertId}">查看告警处置 →</a>` : ''}
                   </div>
                 </div>
               </div>
@@ -1080,7 +990,7 @@
                 <tr><td>${run.totalPoints}</td><td>${run.donePoints}</td><td>${run.missedPoints}</td><td><b>${pct}%</b></td><td style="color:#059669;font-weight:700;">${run.normalCount}</td><td style="color:${run.alertCount ? '#DC2626' : '#059669'};font-weight:700;">${run.alertCount}</td></tr>
               </tbody>
             </table>
-            <h4>三、点位识别与异常明细</h4>
+            <h4>三、点位识别与异常明细（节选）</h4>
             <table>
               <thead><tr><th>巡检时间</th><th>关联点位</th><th>识别算法</th><th>实测读数 / 结果</th><th>判定状态</th></tr></thead>
               <tbody>
@@ -1121,10 +1031,10 @@
         <div class="drawer-subnav">
           <div class="c-tabs" id="drawerTabs">
             <button type="button" class="c-tab ${drawerTab === 'video' ? 'active' : ''}" data-dtab="video">全程巡检视频</button>
-            <button type="button" class="c-tab ${drawerTab === 'points' ? 'active' : ''}" data-dtab="points">点位识别记录（${run.pointResults.filter(x => x.state !== 'pending').length}）</button>
-            <button type="button" class="c-tab ${drawerTab === 'report' ? 'active' : ''}" data-dtab="report">标准任务报告</button>
+            <button type="button" class="c-tab ${drawerTab === 'points' ? 'active' : ''}" data-dtab="points">点位示例（${run.pointResults.filter(x => x.state !== 'pending').length}）</button>
+            <button type="button" class="c-tab ${drawerTab === 'report' ? 'active' : ''}" data-dtab="report">${run.status==='进行中'?'阶段报告':'任务报告'}</button>
           </div>
-          ${run.alertId ? `<a class="c-btn c-btn-sm c-btn-danger" href="alerts.html?id=${run.alertId}">查看本轮异常告警 →</a>` : `<span class="c-badge success">本轮无异常告警</span>`}
+          ${run.alertId ? `<a class="c-btn c-btn-sm c-btn-danger" href="alerts.html?date=${run.date}&id=${run.alertId}">查看本轮异常告警 →</a>` : `<span class="c-badge success">本轮无识别告警</span>`}
         </div>
         <div class="drawer-body">${bodyHtml}</div>
       `;
@@ -1210,6 +1120,10 @@
     const initRun = params.get('run');
     if (initRun && ALL_RUNS.some(r => r.id === initRun)) {
       openDrawer(initRun, 'video');
+      if(params.has('evidence')){
+        const hit=ALL_RUNS.find(r=>r.id===initRun).pointResults.find(pt=>pt.alertId===params.get('evidence'));
+        if(hit){videoPct=hit.offsetPct;renderDrawer()}
+      }
     }
   })();
   </script>

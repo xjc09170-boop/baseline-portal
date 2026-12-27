@@ -92,8 +92,8 @@
     <section class="ins-row-mid">
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">厂区安全隐患分类趋势与合规率 <span class="sub">持续自主巡查推动违章稳步下降</span></div>
-          <span class="c-badge success">违章环比 -28.4%</span>
+          <div class="c-panel-title">巡检告警分布与执行完成率 <span class="sub">按日期分组</span></div>
+          <span class="c-badge success">含今日</span>
         </div>
         <div class="c-panel-body">
           <div class="chart-wrap">
@@ -104,7 +104,7 @@
 
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">关键设备红外测温趋势 <span class="sub">±2°C 精度 · 预测性维护</span></div>
+          <div class="c-panel-title">关键设备红外测温趋势 <span class="sub">近十天 · 测温样例</span></div>
           <select class="c-select" id="thermalSelect" style="height:28px;">
             <option value="cabinet3">#3 高压配电柜母排（紧急超温）</option>
             <option value="compressor2">2# 螺杆空压机轴承</option>
@@ -123,21 +123,16 @@
     <section class="ins-row-bot">
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">AI 算法检出与复核效能统计 <span class="sub">按紧急 / 警告 / 提示及正报率客观核算</span></div>
-          <a class="c-btn c-btn-sm" href="alerts.html">查看告警记录 →</a>
+          <div class="c-panel-title">巡检告警与复核统计 <span class="sub">不含设备告警和演练</span></div>
+          <a class="c-btn c-btn-sm" href="alerts.html">今日告警记录 →</a>
         </div>
         <div class="c-panel-body" style="padding:0;">
           <div class="ins-table-wrap">
             <table class="c-table">
               <thead>
-                <tr><th>工业业务场景 / 算法组</th><th>有效检出</th><th>告警分级分布</th><th>复核正报率</th><th>自动联动率</th></tr>
+                <tr><th>工业业务场景 / 算法组</th><th>巡检告警</th><th>告警分级分布</th><th>复核正报率</th><th>待复核</th></tr>
               </thead>
-              <tbody>
-                <tr><td><b>人员防护</b>（安全帽/反光衣/工装/面具）</td><td>14 起</td><td>警告 6 · 提示 8</td><td><span class="c-badge success">96.4%</span></td><td>100%</td></tr>
-                <tr><td><b>设备状态</b>（红外测温/表计/三色灯/卷帘门）</td><td>8 起</td><td>紧急 3 · 警告 5</td><td><span class="c-badge success">98.8%</span></td><td>100%</td></tr>
-                <tr><td><b>通道治理</b>（电动叉车占道/消防违停）</td><td>11 起</td><td>警告 11</td><td><span class="c-badge info">94.5%</span></td><td>91.2%</td></tr>
-                <tr><td><b>烟火防控</b>（明火/烟雾/抽烟行为）</td><td>5 起</td><td>紧急 3 · 警告 2</td><td><span class="c-badge success">97.2%</span></td><td>100%</td></tr>
-              </tbody>
+              <tbody id="alarmStats">              </tbody>
             </table>
           </div>
         </div>
@@ -145,7 +140,7 @@
 
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">生产区域风险热力排行 TOP 5 <span class="sub">精准锁定高风险整改车间</span></div>
+          <div class="c-panel-title">当前区域风险排行 TOP 5 <span class="sub">独立风险评分</span></div>
           <span class="c-badge neutral">186 工业点位</span>
         </div>
         <div class="c-panel-body">
@@ -195,13 +190,13 @@
             <div>
               <div style="font-size:11px;color:#165DFF;font-weight:700;letter-spacing:0.06em;">AGIBOT · 巡检智控平台自动生成</div>
               <h2 style="font-size:20px;margin:4px 0;color:#111827;">智造一号工厂园区 · 自主巡检安全运行报告</h2>
-              <div style="font-size:12px;color:#6B7280;">统计周期：<span id="range"></span> ｜ 执行装备：6 台 AGIBOT D2 Max 四足巡检机器人 ｜ 覆盖 186 点位</div>
+              <div style="font-size:12px;color:#6B7280;">截至今日 16:30 · 统计周期：<span id="range"></span> ｜ 执行装备：6 台 AGIBOT D2 Max 四足巡检机器人 ｜ 纳管 186 点位</div>
             </div>
-            <span style="padding:5px 12px;border-radius:6px;background:#ECFDF3;border:1px solid #BBF7D0;color:#15803D;font-size:12px;font-weight:700;">巡检履约率：<span id="reportRate"></span></span>
+            <span style="padding:5px 12px;border-radius:6px;background:#ECFDF3;border:1px solid #BBF7D0;color:#15803D;font-size:12px;font-weight:700;">执行完成率：<span id="reportRate"></span></span>
           </div>
           <div class="a4-kpis" id="a4Kpis"></div>
           <div>
-            <h4 style="font-size:13.5px;margin-bottom:8px;color:#111827;">一、本期重点异常抓拍与处置证据</h4>
+            <h4 style="font-size:13.5px;margin-bottom:8px;color:#111827;">一、本期重点告警抓拍</h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
               <div>
                 <div class="capture-box" id="repImg1"></div>
@@ -216,9 +211,9 @@
           <div>
             <h4 style="font-size:13.5px;margin-bottom:8px;color:#111827;">二、管理改善建议（供厂长及安环例会使用）</h4>
             <ul style="margin:0;padding-left:18px;font-size:12.5px;color:#374151;line-height:1.8;">
-              <li><b>设备预防性维护</b>：110kV 配电室 #3 柜母排近 5 日持续升温至 84.6°C，建议本周停机窗口紧固接头螺栓。</li>
-              <li><b>主干道秩序治理</b>：B3 装卸口 14:00–16:30 占道集中，建议对该时段将机器狗巡逻频率由 1 小时加密至 30 分钟。</li>
-              <li><b>车间 EHS 防护</b>：2# 冲压与焊装车间启用现场语音提醒后，未戴安全帽提示类违规周环比下降 62%。</li>
+              <li>核对中断轮次的未巡点位，按需安排补巡。</li>
+              <li>复查高压柜测温记录与主干道占道告警，确认现场情况。</li>
+              <li>执行完成率按已完成轮次除以已启动轮次计算。正报率仅统计已复核的巡检告警。</li>
             </ul>
           </div>
         </div>
@@ -236,34 +231,45 @@
   (function () {
     const D = window.PORTAL_DATA;
     const S = window.PORTAL_SHELL;
-    const periods = {
-      '7d':  { rate: '97.0%', rounds: '192 / 198 轮', runHours: 98,  km: 44.8,  hazards: 11, lvText: '紧急 2 · 警告 6 · 提示 3', posRate: '96.8%' },
-      '30d': { rate: '96.4%', rounds: '812 / 842 轮', runHours: 412, km: 186.4, hazards: 38, lvText: '紧急 6 · 警告 24 · 提示 8', posRate: '96.4%' },
-      '90d': { rate: '96.9%', rounds: '2,430 / 2,508 轮', runHours: 1260, km: 562.0, hazards: 114, lvText: '紧急 17 · 警告 71 · 提示 26', posRate: '96.6%' }
-    };
+    const distribution=list=>['紧急','警告','提示'].map(l=>l+' '+list.filter(a=>a.level===l).length).join(' · ');
+    function positive(list){
+      const reviewed=list.filter(a=>a.status!=='pending');
+      return reviewed.length?D.pct(reviewed.filter(a=>a.status==='confirmed').length,reviewed.length)+'%':'—';
+    }
+    function period(days){
+      const records=D.runsFor(days), sum=D.summarize(records), alarms=D.alarmsFor(records);
+      return {records,alarms,rate:sum.rate+'%',rounds:sum.done+' / '+sum.total+' 轮',
+        runHours:sum.hours,km:sum.km,hazards:alarms.length,lvText:distribution(alarms),posRate:positive(alarms)};
+    }
+    const periods={'7d':period(7),'30d':period(30),'90d':period(90)};
     let curP = '30d';
 
     function renderRoi() {
       const p = periods[curP];
+      document.getElementById('alarmStats').innerHTML=['人员防护','通道占道','设备测温','卷帘门'].map((name,i)=>{
+        const list=p.alarms.filter(a=>a.robotId===['D2-03','D2-02','D2-01','D2-04'][i]);
+        return `<tr><td>${name}</td><td>${list.length} 起</td><td>${distribution(list)}</td><td>${positive(list)}</td><td>${list.filter(a=>a.status==='pending').length}</td></tr>`;
+      }).join('');
+      renderTrend();
       const cfg = D.loadState().roiConfig;
       const eqHours = Math.round(p.runHours * cfg.factor);
       const savedYuan = Math.round(eqHours * cfg.hourlyWage).toLocaleString('zh-CN');
 
       document.getElementById('roiRow').innerHTML = `
         <div class="roi-box">
-          <div class="roi-box-head"><span>巡检计划履约率</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
+          <div class="roi-box-head"><span>执行完成率</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
           <b>${p.rate}</b>
-          <em>完成 ${p.rounds} · 覆盖 186 点位</em>
+          <em>已完成 / 已启动　${p.rounds}</em>
         </div>
         <div class="roi-box">
-          <div class="roi-box-head"><span>AI 检出异常与正报率</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
+          <div class="roi-box-head"><span>巡检告警与复核正报率</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
           <b>${p.hazards}<small>起 · 正报率 ${p.posRate}</small></b>
           <em style="color:var(--c-text-2)">${p.lvText}</em>
         </div>
         <div class="roi-box">
           <div class="roi-box-head"><span>机器人自主运行与里程</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
           <b>${p.runHours}<small>小时</small></b>
-          <em>累计自主巡检 ${p.km} km · 夜班 100% 履约</em>
+          <em>累计自主巡检 ${p.km} km · 截至今日 16:30</em>
         </div>
         <div class="roi-box configurable">
           <div class="roi-box-head">
@@ -284,12 +290,20 @@
     }
 
     function renderTrend() {
-      const data = D.weeklyTrend;
+      const days=parseInt(curP), records=periods[curP].records;
+      const data=Array.from({length:7},(_,i)=>{
+        const from=D.shiftDay(D.today,1-days+Math.floor(i*days/7));
+        const to=D.shiftDay(D.today,Math.floor((i+1)*days/7)-days);
+        const subset=records.filter(r=>r.date>=from&&r.date<=to);
+        const count=lane=>subset.filter(r=>r.laneKey===lane&&r.alertId).length;
+        return {label:from.slice(5)+(from===to?'':'起'),rate:D.summarize(subset).rate,
+          ehs:count('PL-03'),channel:count('PL-02'),equipment:count('PL-01'),fire:count('PL-04')};
+      });
       const svg = document.getElementById('trendSvg');
       const left = 44, right = 648, top = 30, bottom = 198, h = bottom - top;
-      const step = (right - left) / data.length, maxV = 16;
+      const step = (right - left) / data.length, maxV = Math.max(4,4*Math.ceil(Math.max(...data.map(d=>d.ehs+d.channel+d.equipment+d.fire))/4));
 
-      const grids = [0, 4, 8, 12, 16].map(v => {
+      const grids = [0,maxV/4,maxV/2,maxV*.75,maxV].map(v => {
         const y = bottom - (v / maxV) * h;
         return `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="rgba(84,188,255,0.12)"/>
                 <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#6F91AA" font-size="11">${v}</text>`;
@@ -307,7 +321,7 @@
         return `${segs}<text x="${x + bw/2}" y="${bottom + 18}" text-anchor="middle" fill="#8AA8BE" font-size="11.5">${d.label}</text>`;
       }).join('');
 
-      const rateY = r => top + 46 - ((r - 92) / 8) * 36;
+      const rateY = r => top + 16 + (100-r)*2;
       const pts = data.map((d, i) => `${left + i * step + step * 0.49},${rateY(d.rate)}`).join(' ');
       const dots = data.map((d, i) => {
         const x = left + i * step + step * 0.49, y = rateY(d.rate);
@@ -320,13 +334,14 @@
           <rect width="9" height="9" rx="2" fill="#38BDF8"/><text x="14" y="9" fill="#A6C2D6" font-size="11">人员防护</text>
           <rect x="76" width="9" height="9" rx="2" fill="#FBBF24"/><text x="90" y="9" fill="#A6C2D6" font-size="11">通道占道</text>
           <rect x="152" width="9" height="9" rx="2" fill="#FB7185"/><text x="166" y="9" fill="#A6C2D6" font-size="11">设备测温</text>
-          <rect x="228" width="9" height="9" rx="2" fill="#A78BFA"/><text x="242" y="9" fill="#A6C2D6" font-size="11">烟火防控</text>
-          <line x1="306" y1="4.5" x2="324" y2="4.5" stroke="#34D399" stroke-width="2.4"/><text x="330" y="9" fill="#34D399" font-size="11">厂区综合合规率</text>
+          <rect x="228" width="9" height="9" rx="2" fill="#A78BFA"/><text x="242" y="9" fill="#A6C2D6" font-size="11">卷帘门</text>
+          <line x1="306" y1="4.5" x2="324" y2="4.5" stroke="#34D399" stroke-width="2.4"/><text x="330" y="9" fill="#34D399" font-size="11">执行完成率</text>
         </g>`;
     }
 
     function renderThermal(key) {
-      const item = D.thermalSeries[key];
+      const sample=D.thermalSeries[key];
+      const item={...sample,points:sample.points.map((p,i)=>({...p,d:D.shiftDay(D.today,i-sample.points.length+1).slice(5)}))};
       const svg = document.getElementById('thermalSvg');
       const left = 46, right = 650, top = 18, bottom = 152, h = bottom - top;
       const minT = 40, maxT = 95, step = (right - left) / (item.points.length - 1);
@@ -412,9 +427,9 @@
       const eqH = Math.round(p.runHours * cfg.factor);
       const savedY = Math.round(eqH * cfg.hourlyWage).toLocaleString('zh-CN');
       document.getElementById('a4Kpis').innerHTML = `
-        <div class="a4-kpi"><span>自主巡检履约率</span><b>${p.rate}</b></div>
+        <div class="a4-kpi"><span>执行完成率</span><b>${p.rate}</b><small>${p.rounds}</small></div>
         <div class="a4-kpi"><span>自主运行时长 / 里程</span><b>${p.runHours}h / ${p.km}km</b></div>
-        <div class="a4-kpi"><span>有效检出异常</span><b>${p.hazards} 起（正报 ${p.posRate}）</b></div>
+        <div class="a4-kpi"><span>巡检告警</span><b>${p.hazards} 起（正报 ${p.posRate}）</b></div>
         <div class="a4-kpi"><span>等效人工成本估算</span><b>约 ¥${savedY}</b></div>
       `;
       document.getElementById('repImg1').innerHTML = S.renderCameraSvg('thermal', 'ir', '110kV 配电室 #3 柜母排 · 84.6°C');
