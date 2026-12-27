@@ -13,12 +13,14 @@
     .roi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
     .roi-box {
       background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px;
-      padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 6px; position: relative;
     }
+    .roi-box.configurable { border-color: rgba(56, 189, 248, 0.55); background: linear-gradient(155deg, rgba(14, 52, 86, 0.94), rgba(5, 23, 41, 0.92)); }
+    .roi-box-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .roi-box span { font-size: 11.5px; color: var(--c-text-3); }
-    .roi-box b { font-size: 27px; color: #ECF7FF; line-height: 1.15; }
-    .roi-box b small { font-size: 12.5px; font-weight: 500; color: var(--c-text-2); margin-left: 4px; }
-    .roi-box em { font-style: normal; font-size: 11.5px; color: var(--c-mint); font-weight: 600; }
+    .roi-box b { font-size: 25px; color: #ECF7FF; line-height: 1.15; }
+    .roi-box b small { font-size: 12px; font-weight: 500; color: var(--c-text-2); margin-left: 4px; }
+    .roi-box em { font-style: normal; font-size: 11px; color: var(--c-mint); font-weight: 600; }
 
     .ins-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .thermal-note {
@@ -28,7 +30,7 @@
     .thermal-note.warn { background: rgba(120, 53, 15, 0.35); border-color: rgba(251, 191, 36, 0.4); color: #FDE68A; }
     .thermal-note.ok { background: rgba(6, 78, 59, 0.35); border-color: rgba(52, 211, 153, 0.4); color: #A7F3D0; }
 
-    /* 正式汇报用白底 A4 巡检报告纸张 */
+    /* 白底正式 A4 巡检报告 */
     .a4-paper {
       background: #FFFFFF; color: #111827; border-radius: 10px; padding: 26px 30px;
       display: flex; flex-direction: column; gap: 18px;
@@ -40,7 +42,7 @@
     .a4-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     .a4-kpi { padding: 12px; border-radius: 8px; background: #F8FAFC; border: 1px solid #E5E7EB; }
     .a4-kpi span { display: block; font-size: 11px; color: #6B7280; }
-    .a4-kpi b { display: block; font-size: 20px; margin-top: 3px; color: #111827; }
+    .a4-kpi b { display: block; font-size: 19px; margin-top: 3px; color: #111827; }
 
     @media (max-width: 1180px) { .roi-row { grid-template-columns: repeat(2, 1fr); } .ins-grid { grid-template-columns: 1fr; } }
     @media print {
@@ -57,7 +59,7 @@
     <section class="ins-top">
       <div>
         <h1>运营洞察与合规巡检报告</h1>
-        <p>面向厂长、安环（EHS）与设备动力负责人：量化机器狗降本增效 ROI、预测设备温升风险、一键导出标准汇报材料</p>
+        <p>面向厂长、安环（EHS）与设备部经理：以平台客观运行统计为主体 + 可配置 ROI 换算口径，一键输出标准汇报报告</p>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="c-tabs" id="periodTabs">
@@ -65,17 +67,18 @@
           <button class="c-tab active" data-p="30d">近 30 天</button>
           <button class="c-tab" data-p="90d">本季度</button>
         </div>
-        <a class="c-btn" href="../任务统计.html">后台统计明细</a>
+        <a class="c-btn" href="../任务统计.html">后台任务统计表</a>
         <button class="c-btn c-btn-primary" id="openReportBtn">一键生成可视化巡检报告</button>
       </div>
     </section>
 
+    <!-- 3 张客观运行统计卡 + 1 张透明可配 ROI 换算卡 -->
     <section class="roi-row" id="roiRow"></section>
 
     <section class="ins-grid">
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">厂区安全隐患分类趋势与合规率 <span class="sub">持续巡查推动违章稳步下降</span></div>
+          <div class="c-panel-title">厂区安全隐患分类趋势与合规率 <span class="sub">持续自主巡查推动违章稳步下降</span></div>
           <span class="c-badge success">违章环比 -28.4%</span>
         </div>
         <div class="c-panel-body">
@@ -87,7 +90,7 @@
         <div class="c-panel-head">
           <div class="c-panel-title">关键设备红外测温趋势 <span class="sub">±2°C 精度 · 预测性维护</span></div>
           <select class="c-select" id="thermalSelect" style="height:30px;">
-            <option value="cabinet3">#3 高压配电柜母排（超温预警）</option>
+            <option value="cabinet3">#3 高压配电柜母排（紧急超温）</option>
             <option value="compressor2">2# 螺杆空压机轴承</option>
             <option value="pump1">冲压线 1# 液压泵站</option>
           </select>
@@ -102,19 +105,19 @@
     <section class="ins-grid">
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">AI 识别算法业务效能与自动联动统计</div>
+          <div class="c-panel-title">AI 算法检出与复核效能统计 <span class="sub">按紧急 / 警告 / 提示及正报率客观核算</span></div>
           <a class="c-btn c-btn-sm" href="alerts.html">查看告警闭环 →</a>
         </div>
         <div class="c-panel-body" style="padding:0;">
           <table class="c-table">
             <thead>
-              <tr><th>工业业务场景 / 算法组</th><th>有效检出</th><th>复核正报率</th><th>自动联动率</th><th>平均响应</th></tr>
+              <tr><th>工业业务场景 / 算法组</th><th>有效检出</th><th>告警分级分布</th><th>复核正报率</th><th>自动联动率</th></tr>
             </thead>
             <tbody>
-              <tr><td><b>人员防护</b>（安全帽/反光衣/工装/面具）</td><td>14 起</td><td><span class="c-badge success">96.4%</span></td><td>100%（语音提醒）</td><td>12 秒</td></tr>
-              <tr><td><b>设备状态</b>（红外测温/表计/三色灯/卷帘门）</td><td>8 起</td><td><span class="c-badge success">98.8%</span></td><td>100%（飞书+复拍）</td><td>16 秒</td></tr>
-              <tr><td><b>通道治理</b>（电动叉车占道/消防违停）</td><td>11 起</td><td><span class="c-badge info">94.5%</span></td><td>91.2%（语音劝离）</td><td>19 秒</td></tr>
-              <tr><td><b>烟火防控</b>（明火/烟雾/抽烟行为）</td><td>5 起</td><td><span class="c-badge success">97.2%</span></td><td>100%（声光+飞书）</td><td>9 秒</td></tr>
+              <tr><td><b>人员防护</b>（安全帽/反光衣/工装/面具）</td><td>14 起</td><td>警告 6 · 提示 8</td><td><span class="c-badge success">96.4%</span></td><td>100%</td></tr>
+              <tr><td><b>设备状态</b>（红外测温/表计/三色灯/卷帘门）</td><td>8 起</td><td>紧急 3 · 警告 5</td><td><span class="c-badge success">98.8%</span></td><td>100%</td></tr>
+              <tr><td><b>通道治理</b>（电动叉车占道/消防违停）</td><td>11 起</td><td>警告 11</td><td><span class="c-badge info">94.5%</span></td><td>91.2%</td></tr>
+              <tr><td><b>烟火防控</b>（明火/烟雾/抽烟行为）</td><td>5 起</td><td>紧急 3 · 警告 2</td><td><span class="c-badge success">97.2%</span></td><td>100%</td></tr>
             </tbody>
           </table>
         </div>
@@ -122,13 +125,40 @@
 
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">生产区域风险热力排行 TOP 5</div>
+          <div class="c-panel-title">生产区域风险热力排行 TOP 5 <span class="sub">助力厂长精准锁定整改重点</span></div>
           <span class="c-badge neutral">186 工业点位</span>
         </div>
         <div class="c-panel-body" id="zoneRankBox" style="display:flex;flex-direction:column;gap:14px;"></div>
       </div>
     </section>
   </main>
+
+  <!-- ROI 换算口径配置弹窗 -->
+  <div class="c-modal-mask" id="roiConfigModal" hidden>
+    <div class="c-modal" style="width:min(460px,100%);">
+      <div class="c-modal-head">
+        <h3>自定义 ROI 换算口径（透明可审计）</h3>
+        <button class="c-modal-close" id="closeRoiCfg">×</button>
+      </div>
+      <div class="c-modal-body" style="display:flex;flex-direction:column;gap:14px;">
+        <p style="font-size:12px;color:var(--c-text-2);line-height:1.6;">
+          等效替代人工工时与节省成本，严格基于平台真实记录的<b>机器狗自主巡检运行时长</b>，按厂区实际人力口径折算：
+        </p>
+        <div>
+          <label style="display:block;font-size:11.5px;color:var(--c-text-2);margin-bottom:5px;">人工步巡效率折算系数（1 小时机器巡检 ≈ 多少小时人工巡检）</label>
+          <input class="c-input" id="cfgFactor" type="number" step="0.1" min="0.5" max="3.0" style="width:100%;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;color:var(--c-text-2);margin-bottom:5px;">厂区巡检人员综合人工时薪（元 / 小时，含夜班津贴）</label>
+          <input class="c-input" id="cfgWage" type="number" step="5" min="20" max="300" style="width:100%;" />
+        </div>
+      </div>
+      <div class="c-modal-foot">
+        <button class="c-btn" id="cancelRoiCfg">取消</button>
+        <button class="c-btn c-btn-primary" id="saveRoiCfg">保存并重算</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 白底正式 A4 巡检报告弹窗 -->
   <div class="c-modal-mask" id="reportModal" hidden>
@@ -145,24 +175,19 @@
               <h2 style="font-size:20px;margin:4px 0;color:#111827;">智造一号工厂园区 · 自主巡检安全运行月报</h2>
               <div style="font-size:12px;color:#6B7280;">统计周期：近 30 天 ｜ 执行装备：6 台 AGIBOT D2 Max 四足巡检机器人 ｜ 覆盖 186 点位</div>
             </div>
-            <span style="padding:5px 12px;border-radius:6px;background:#ECFDF3;border:1px solid #BBF7D0;color:#15803D;font-size:12px;font-weight:700;">综合安全评级：A-（受控）</span>
+            <span style="padding:5px 12px;border-radius:6px;background:#ECFDF3;border:1px solid #BBF7D0;color:#15803D;font-size:12px;font-weight:700;">巡检履约率：96.4%</span>
           </div>
-          <div class="a4-kpis">
-            <div class="a4-kpi"><span>自主巡检履约率</span><b>96.4%</b></div>
-            <div class="a4-kpi"><span>等效替代人工工时</span><b>412 小时</b></div>
-            <div class="a4-kpi"><span>累计拦截隐患</span><b>38 起</b></div>
-            <div class="a4-kpi"><span>自动联动闭环率</span><b>92.1%</b></div>
-          </div>
+          <div class="a4-kpis" id="a4Kpis"></div>
           <div>
-            <h4 style="font-size:13.5px;margin-bottom:8px;color:#111827;">一、本期重点隐患抓拍与处置证据</h4>
+            <h4 style="font-size:13.5px;margin-bottom:8px;color:#111827;">一、本期重点异常抓拍与处置证据</h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
               <div>
                 <div class="capture-box" id="repImg1"></div>
-                <div style="font-size:11.5px;color:#4B5563;margin-top:6px;"><b>【紧急 L3】110kV 配电室 #3 柜母排超温 84.6°C</b> — 红外测温提前发现过热隐患，已推电气班组安排检修。</div>
+                <div style="font-size:11.5px;color:#4B5563;margin-top:6px;"><b>【紧急】110kV 配电室 #3 柜母排超温 84.6°C</b> — 红外测温提前发现过热隐患，已推电气班组安排检修。</div>
               </div>
               <div>
                 <div class="capture-box" id="repImg2"></div>
-                <div style="font-size:11.5px;color:#4B5563;margin-top:6px;"><b>【警告 L2】厂区中央主干道 B3 口电动叉车占道</b> — 机器狗现场语音劝离并通知物流班长。</div>
+                <div style="font-size:11.5px;color:#4B5563;margin-top:6px;"><b>【警告】厂区中央主干道 B3 口电动叉车占道</b> — 四合一载荷语音劝离并通知物流班长。</div>
               </div>
             </div>
           </div>
@@ -171,7 +196,7 @@
             <ul style="margin:0;padding-left:18px;font-size:12.5px;color:#374151;line-height:1.8;">
               <li><b>设备预防性维护</b>：110kV 配电室 #3 柜母排近 5 日持续升温至 84.6°C，建议本周停机窗口紧固接头螺栓。</li>
               <li><b>主干道秩序治理</b>：B3 装卸口 14:00–16:30 占道集中，建议对该时段将机器狗巡逻频率由 1 小时加密至 30 分钟。</li>
-              <li><b>车间 EHS 防护</b>：2# 冲压与焊装车间启用车载语音实时提醒后，未戴安全帽违规率周环比下降 62%。</li>
+              <li><b>车间 EHS 防护</b>：2# 冲压与焊装车间启用现场语音提醒后，未戴安全帽提示类违规周环比下降 62%。</li>
             </ul>
           </div>
         </div>
@@ -190,20 +215,50 @@
     const D = window.PORTAL_DATA;
     const S = window.PORTAL_SHELL;
     const periods = {
-      '7d':  { hours: 98,  staff: '≈ 2.1 人/班', km: 44.8,  mttr: 17, rounds: '192 轮', hazards: 11 },
-      '30d': { hours: 412, staff: '≈ 2.4 人/班', km: 186.4, mttr: 18, rounds: '812 轮', hazards: 38 },
-      '90d': { hours: 1260,staff: '≈ 2.5 人/班', km: 562.0, mttr: 19, rounds: '2,430 轮', hazards: 114 }
+      '7d':  { rate: '97.0%', rounds: '192 / 198 轮', runHours: 98,  km: 44.8,  hazards: 11, lvText: '紧急 2 · 警告 6 · 提示 3', posRate: '96.8%' },
+      '30d': { rate: '96.4%', rounds: '812 / 842 轮', runHours: 412, km: 186.4, hazards: 38, lvText: '紧急 6 · 警告 24 · 提示 8', posRate: '96.4%' },
+      '90d': { rate: '96.9%', rounds: '2,430 / 2,508 轮', runHours: 1260, km: 562.0, hazards: 114, lvText: '紧急 17 · 警告 71 · 提示 26', posRate: '96.6%' }
     };
     let curP = '30d';
 
     function renderRoi() {
       const p = periods[curP];
+      const cfg = D.loadState().roiConfig;
+      const eqHours = Math.round(p.runHours * cfg.factor);
+      const savedYuan = Math.round(eqHours * cfg.hourlyWage).toLocaleString('zh-CN');
+
       document.getElementById('roiRow').innerHTML = `
-        <div class="roi-box"><span>等效替代人工巡检工时</span><b>${p.hours}<small>小时</small></b><em>${p.staff} 重复巡检人力释放</em></div>
-        <div class="roi-box"><span>机器狗自主巡检总里程</span><b>${p.km}<small>km</small></b><em>累计完成 ${p.rounds} 计划巡检</em></div>
-        <div class="roi-box"><span>隐患平均响应时长 (MTTR)</span><b>${p.mttr}<small>秒</small></b><em>较人工步巡提速 91%</em></div>
-        <div class="roi-box"><span>夜班及高危配电区覆盖率</span><b>100%</b><em>共拦截 ${p.hazards} 起安全与设备隐患</em></div>
+        <div class="roi-box">
+          <div class="roi-box-head"><span>巡检计划履约率</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
+          <b>${p.rate}</b>
+          <em>完成 ${p.rounds} · 覆盖 186 点位</em>
+        </div>
+        <div class="roi-box">
+          <div class="roi-box-head"><span>AI 检出异常与正报率</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
+          <b>${p.hazards}<small>起 · 正报率 ${p.posRate}</small></b>
+          <em style="color:var(--c-text-2)">${p.lvText}</em>
+        </div>
+        <div class="roi-box">
+          <div class="roi-box-head"><span>机器人自主运行与里程</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
+          <b>${p.runHours}<small>小时</small></b>
+          <em>累计自主巡检 ${p.km} km · 夜班 100% 履约</em>
+        </div>
+        <div class="roi-box configurable">
+          <div class="roi-box-head">
+            <span style="color:#BAE6FD;">ROI 换算：等效替代人工</span>
+            <button class="c-btn c-btn-sm" id="openRoiCfgBtn" style="height:21px;padding:0 7px;font-size:10px;">⚙ 换算口径</button>
+          </div>
+          <b style="color:#38BDF8;">${eqHours}<small>工时 · 约 ¥${savedYuan}</small></b>
+          <em>按 ${cfg.factor}x 效率系数 × ¥${cfg.hourlyWage}/h 透明折算</em>
+        </div>
       `;
+
+      document.getElementById('openRoiCfgBtn').onclick = () => {
+        const c = D.loadState().roiConfig;
+        document.getElementById('cfgFactor').value = c.factor;
+        document.getElementById('cfgWage').value = c.hourlyWage;
+        document.getElementById('roiConfigModal').hidden = false;
+      };
     }
 
     function renderTrend() {
@@ -313,8 +368,32 @@
     });
     document.getElementById('thermalSelect').onchange = e => renderThermal(e.target.value);
 
+    // ROI 换算配置
+    const cfgModal = document.getElementById('roiConfigModal');
+    document.getElementById('closeRoiCfg').onclick = () => { cfgModal.hidden = true; };
+    document.getElementById('cancelRoiCfg').onclick = () => { cfgModal.hidden = true; };
+    document.getElementById('saveRoiCfg').onclick = () => {
+      const factor = Math.max(0.5, Math.min(3.0, Number(document.getElementById('cfgFactor').value) || 1.0));
+      const hourlyWage = Math.max(20, Math.min(300, Number(document.getElementById('cfgWage').value) || 65));
+      D.saveState({ roiConfig: { factor, hourlyWage } });
+      cfgModal.hidden = true;
+      renderRoi();
+      S.toast(`已按 ${factor}x 效率系数 × ¥${hourlyWage}/h 更新 ROI 换算结果`);
+    };
+
+    // 正式报告弹窗
     const rModal = document.getElementById('reportModal');
     function openReport() {
+      const p = periods['30d'];
+      const cfg = D.loadState().roiConfig;
+      const eqH = Math.round(p.runHours * cfg.factor);
+      const savedY = Math.round(eqH * cfg.hourlyWage).toLocaleString('zh-CN');
+      document.getElementById('a4Kpis').innerHTML = `
+        <div class="a4-kpi"><span>自主巡检履约率</span><b>${p.rate}</b></div>
+        <div class="a4-kpi"><span>自主运行时长 / 里程</span><b>${p.runHours}h / ${p.km}km</b></div>
+        <div class="a4-kpi"><span>有效检出异常</span><b>${p.hazards} 起（正报 ${p.posRate}）</b></div>
+        <div class="a4-kpi"><span>ROI 折算节省成本</span><b>约 ¥${savedY}</b></div>
+      `;
       document.getElementById('repImg1').innerHTML = S.renderCameraSvg('thermal', 'ir', '110kV 配电室 #3 柜母排 · 84.6°C');
       document.getElementById('repImg2').innerHTML = S.renderCameraSvg('forklift', 'visible', '主干道 B3 口电动叉车占道抓拍');
       rModal.hidden = false;
