@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>运营总览 · 巡检智控平台（业务前台）</title>
+  <link rel="stylesheet" href="portal-shell.css" />
+  <style>
+    /* 首屏运行态势横幅 */
+    .ov-hero {
+      background: linear-gradient(135deg, #0D1728 0%, #152847 58%, #163C73 100%);
+      color: #F8FAFC;
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+    .ov-hero::after {
+      content: "";
+      position: absolute;
+      right: -40px;
+      top: -60px;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 70%);
+      pointer-events: none;
+    }
+    .ov-hero-left { display: flex; flex-direction: column; gap: 8px; z-index: 1; }
+    .ov-hero-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ov-hero-title { font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
+    .ov-hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #FDE68A;
+    }
+    .ov-hero-pill.ok {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(74, 222, 128, 0.45);
+      color: #BBF7D0;
+    }
+    .ov-hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #CBD5E1;
+    }
+    .ov-hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+    .ov-hero-actions { display: flex; align-items: center; gap: 10px; z-index: 1; flex-wrap: wrap; }
+    .ov-hero-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #F8FAFC;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .ov-hero-btn:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.4); }
+    .ov-hero-btn.primary {
+      background: #165DFF;
+      border-color: #3B82F6;
+      box-shadow: 0 6px 18px rgba(22, 93, 255, 0.35);
+    }
+    .ov-hero-btn.primary:hover { background: #2563EB; }
+
+    /* 5 大价值 KPI 卡片 */
+    .ov-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .ov-kpi {
+      background: #fff;
+      border: 1px solid var(--p-border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: var(--p-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .ov-kpi:hover { transform: translateY(-2px); border-color: #BFDBFE; }
+    .ov-kpi-top { display: flex; align-items: center; justify-content: space-between; color: var(--p-text-3); font-size: 12px; font-weight: 500; }
+    .ov-kpi-val { display: flex; align-items: baseline; gap: 6px; }
+    .ov-kpi-val strong { font-size: 26px; font-weight: 700; color: var(--p-text); line-height: 1.15; letter-spacing: -0.5px; }
+    .ov-kpi-val span { font-size: 12px; color: var(--p-text-3); }
+    .ov-kpi-foot { font-size: 11px; color: var(--p-text-3); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ov-kpi-foot b { color: var(--p-text-2); font-weight: 600; }
+    .ov-kpi.highlight { border-color: #FECACA; background: linear-gradient(180deg, #FFFBFB 0%, #FFFFFF 100%); }
+    .ov-kpi.roi { border-color: #BFDBFE; background: linear-gradient(180deg, #F5F9FF 0%, #FFFFFF 100%); }
+
+    /* 主双栏区 */
+    .ov-main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .ov-left-col, .ov-right-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+    /* 厂区态势微缩图 */
+    .ov-map-stage {
+      position: relative;
+      height: 312px;
+      border-radius: 10px;
+      background: #0B1628;
+      border: 1px solid #1E293B;
+      overflow: hidden;
+    }
+    .ov-map-stage svg { width: 100%; height: 100%; display: block; }
+    .ov-map-zone { cursor: pointer; transition: opacity 0.16s ease; }
+    .ov-map-zone:hover { opacity: 0.92; }
+    .ov-map-toolbar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .ov-map-toolbar > * { pointer-events: auto; }
+    .ov-map-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #CBD5E1;
+      font-size: 11px;
+    }
+    .ov-map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .ov-map-inspector {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--p-surface-subtle);
+      border: 1px solid var(--p-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .ov-insp-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ov-insp-code {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: var(--p-primary-soft);
+      border: 1px solid var(--p-primary-border);
+      color: var(--p-primary);
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .ov-insp-title { font-size: 13px; font-weight: 600; color: var(--p-text); }
+    .ov-insp-sub { font-size: 11px; color: var(--p-text-3); margin-top: 2px; }
+    .ov-insp-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* 在途任务列表 */
+    .ov-task-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .ov-task-item {
+      padding: 13px 14px;
+      border: 1px solid var(--p-border);
+      border-radius: 10px;
+      background: #FAFBFD;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .ov-task-item:hover { border-color: #93C5FD; background: #fff; }
+    .ov-task-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ov-task-name { font-size: 13px; font-weight: 600; color: var(--p-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ov-task-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--p-text-3); }
+
+    /* 右侧待办告警箱 */
+    .ov-alert-list { display: flex; flex-direction: column; gap: 12px; }
+    .ov-alert-card {
+      border: 1px solid var(--p-border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ov-alert-card.urgent { border-left: 3px solid #EF4444; background: linear-gradient(90deg, rgba(254, 242, 242, 0.5), #fff 28%); }
+    .ov-alert-card.warning { border-left: 3px solid #F59E0B; }
+    .ov-alert-card.done { opacity: 0.78; background: #FAFBFD; }
+    .ov-alert-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .ov-alert-time { margin-left: auto; font-size: 11px; color: var(--p-text-muted); }
+    .ov-alert-title { font-size: 13px; font-weight: 600; color: var(--p-text); }
+    .ov-alert-desc { font-size: 12px; color: var(--p-text-2); line-height: 1.5; }
+    .ov-alert-linkage {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 4px;
+    }
+    .ov-link-chip {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      color: #15803D;
+    }
+    .ov-link-chip.running { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
+    .ov-alert-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #E5E7EB;
+    }
+
+    /* 4 大 AI 业务场景运行矩阵 */
+    .ov-scene-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .ov-scene-card {
+      background: #fff;
+      border: 1px solid var(--p-border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--p-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .ov-scene-card:hover { transform: translateY(-2px); border-color: #93C5FD; }
+    .ov-scene-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ov-scene-name { font-size: 14px; font-weight: 700; color: var(--p-text); }
+    .ov-scene-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .ov-scene-tag { font-size: 11px; padding: 2px 7px; border-radius: 5px; background: #F3F4F6; color: #4B5563; }
+    .ov-scene-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; border-radius: 8px; background: #F8FAFC; }
+    .ov-scene-stats div span { display: block; font-size: 10px; color: var(--p-text-3); }
+    .ov-scene-stats div b { display: block; font-size: 15px; color: var(--p-text); margin-top: 2px; }
+
+    /* 底部趋势 + 区域排行 */
+    .ov-bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+      gap: 18px;
+    }
+    .ov-zone-rank { display: flex; flex-direction: column; gap: 12px; }
+    .ov-rank-row { display: flex; flex-direction: column; gap: 5px; }
+    .ov-rank-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+    .ov-rank-top b { color: var(--p-text); }
+    .ov-rank-top span { color: var(--p-text-3); font-size: 11px; }
+
+    /* 复核弹窗双栏 */
+    .review-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: start; }
+    .review-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+    .review-dl dt { font-size: 11px; color: var(--p-text-3); margin-bottom: 2px; }
+    .review-dl dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--p-text); }
+
+    @media (max-width: 1280px) {
+      .ov-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .ov-scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ov-main-grid, .ov-bottom-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="portal-main">
+    <!-- 顶部工业运行态势横幅 -->
+    <section class="ov-hero">
+      <div class="ov-hero-left">
+        <div class="ov-hero-top">
+          <h1 class="ov-hero-title" id="heroSiteName">智造一号工厂园区（华东基地）</h1>
+          <span class="ov-hero-pill" id="heroSafetyPill"><span class="p-dot warning"></span><span id="heroSafetyText">关注（2 项待复核）</span></span>
+        </div>
+        <div class="ov-hero-meta">
+          <span id="heroWorkshops">6 大生产区 / 186 巡检点位</span>
+          <span>·</span>
+          <span id="heroWeather">多云 16°C · 湿度 48%</span>
+          <span>·</span>
+          <span>端侧 11 项工业 AI 算法运行正常（±2°C 红外测温 + 30x 光学变焦）</span>
+        </div>
+      </div>
+      <div class="ov-hero-actions">
+        <button class="ov-hero-btn" id="openDispatchModalBtn">+ 发起临时巡检</button>
+        <a class="ov-hero-btn" href="insights.html?openReport=1">导出今日巡检简报</a>
+        <a class="ov-hero-btn primary" href="command-center.html">进入全域指挥大屏 →</a>
+      </div>
+    </section>
+
+    <!-- 5 大核心业务价值 KPI -->
+    <section class="ov-kpi-grid" id="kpiGrid"></section>
+
+    <!-- 核心双栏：厂区运行态势 + 待办隐患处置 -->
+    <section class="ov-main-grid">
+      <div class="ov-left-col">
+        <div class="p-card">
+          <div class="p-card-head">
+            <div class="p-card-title">厂区实时巡逻态势 <span class="sub">点击车间或机器狗查看实时状态</span></div>
+            <div style="display:flex;gap:8px;">
+              <a class="p-btn p-btn-sm" href="live-ops.html">多路双光监看</a>
+              <a class="p-btn p-btn-sm p-btn-primary" href="command-center.html">全屏 3D/2D 大屏</a>
+            </div>
+          </div>
+          <div class="p-card-body">
+            <div class="ov-map-stage">
+              <div class="ov-map-toolbar">
+                <div class="ov-map-legend">
+                  <span><i class="p-dot online"></i>巡检中 (4)</span>
+                  <span><i class="p-dot" style="background:#38BDF8"></i>充电待命 (1)</span>
+                  <span><i class="p-dot danger"></i>告警/异常 (2)</span>
+                </div>
+                <span class="p-badge info" style="background:rgba(15,23,42,0.82);color:#93C5FD;border-color:rgba(59,130,246,0.4);">实时坐标同步 · 2D 厂区平面</span>
+              </div>
+              <svg id="factoryMiniMap" viewBox="0 0 800 320" aria-label="厂区实时态势平面图"></svg>
+            </div>
+            <div class="ov-map-inspector" id="mapInspector"></div>
+          </div>
+        </div>
+
+        <div class="p-card">
+          <div class="p-card-head">
+            <div class="p-card-title">在途巡检与应急联动任务 <span class="sub">自动按计划出发 · 异常自动派狗复核</span></div>
+            <a class="p-btn p-btn-sm" href="../任务结果.html?view=records">全部执行记录 →</a>
+          </div>
+          <div class="p-card-body">
+            <div class="ov-task-list" id="taskList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ov-right-col">
+        <div class="p-card">
+          <div class="p-card-head">
+            <div class="p-card-title">待办隐患快速处置 <span class="sub">发现 → 联动 → 复核闭环</span></div>
+            <div class="p-tabs" id="alertFilterTabs">
+              <button class="p-tab active" data-filter="pending">待复核</button>
+              <button class="p-tab" data-filter="all">今日全部</button>
+            </div>
+          </div>
+          <div class="p-card-body">
+            <div class="ov-alert-list" id="alertInbox"></div>
+            <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:11px;color:var(--p-text-3);">数据实时同步至「识别中心」与飞书值班群</span>
+              <a class="p-btn p-btn-sm" href="../识别中心.html">进入识别中心 →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 四大工业 AI 业务场景运行矩阵 -->
+    <section>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <h2 style="font-size:15px;font-weight:700;color:var(--p-text);">工业 AI 业务场景运行矩阵</h2>
+          <p style="font-size:12px;color:var(--p-text-3);margin-top:2px;">将 11 项端侧识别算法转化为四大开箱即用的工厂安全与设备运维场景</p>
+        </div>
+        <a class="p-btn p-btn-sm" href="scenes.html">管理全部 5 大场景方案 →</a>
+      </div>
+      <div class="ov-scene-grid" id="sceneMatrix"></div>
+    </section>
+
+    <!-- 近 7 日趋势与高风险区域 -->
+    <section class="ov-bottom-grid">
+      <div class="p-card">
+        <div class="p-card-head">
+          <div class="p-card-title">近 7 日隐患拦截趋势与合规率提升 <span class="sub">机器人持续巡查推动违章率稳步下降</span></div>
+          <a class="p-btn p-btn-sm" href="insights.html">深度 ROI 与温升分析 →</a>
+        </div>
+        <div class="p-card-body">
+          <svg id="weeklyChart" viewBox="0 0 640 210" style="width:100%;height:210px;display:block;"></svg>
+        </div>
+      </div>
+      <div class="p-card">
+        <div class="p-card-head">
+          <div class="p-card-title">厂区重点风险区域画像 <span class="sub">按风险指数排序</span></div>
+          <span class="p-badge neutral">186 个巡检点位</span>
+        </div>
+        <div class="p-card-body">
+          <div class="ov-zone-rank" id="zoneRank"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 双光告警复核弹窗 -->
+  <div class="p-modal-mask" id="reviewModal" hidden>
+    <div class="p-modal">
+      <div class="p-modal-head">
+        <div>
+          <h3 id="reviewTitle">告警详情复核</h3>
+          <p id="reviewSub" style="font-size:12px;color:var(--p-text-3);margin-top:3px;"></p>
+        </div>
+        <button class="p-modal-close" id="closeReviewModal" aria-label="关闭">×</button>
+      </div>
+      <div class="p-modal-body" id="reviewBody"></div>
+      <div class="p-modal-foot" id="reviewFoot"></div>
+    </div>
+  </div>
+
+  <!-- 一键发起临时巡检弹窗 -->
+  <div class="p-modal-mask" id="dispatchModal" hidden>
+    <div class="p-modal" style="width:min(520px,100%);">
+      <div class="p-modal-head">
+        <h3>一键发起临时核查 / 应急巡检</h3>
+        <button class="p-modal-close" id="closeDispatchModal" aria-label="关闭">×</button>
+      </div>
+      <div class="p-modal-body" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">目标生产区域</label>
+          <select id="dispZone" style="width:100%;height:36px;padding:0 10px;border:1px solid var(--p-border);border-radius:8px;">
+            <option value="110kV 高压配电室">110kV 高压配电室（红外测温复查）</option>
+            <option value="厂区中央主干道">厂区中央主干道（叉车与消防通道核查）</option>
+            <option value="2# 冲压与焊装车间">2# 冲压与焊装车间（人员防护抽查）</option>
+            <option value="危化品与辅料库房">危化品与辅料库房（烟火与禁烟核查）</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">指派执行机器狗</label>
+          <select id="dispRobot" style="width:100%;height:36px;padding:0 10px;border:1px solid var(--p-border);border-radius:8px;">
+            <option value="D2 Max-05（机动备勤犬 · 电量94%）">D2 Max-05（机动备勤犬 · 电量94% · 推荐）</option>
+            <option value="D2 Max-01（动力巡检犬 · 电量82%）">D2 Max-01（动力巡检犬 · 电量82%）</option>
+            <option value="D2 Max-04（仓储夜巡犬 · 电量91%）">D2 Max-04（仓储夜巡犬 · 电量91%）</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">同步启用 AI 算法包</label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;"><input type="checkbox" checked /> 红外测温 (±2°C)</label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;"><input type="checkbox" checked /> 烟火与抽烟</label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;"><input type="checkbox" checked /> 人员安全帽/反光衣</label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;"><input type="checkbox" /> 叉车占道</label>
+          </div>
+        </div>
+      </div>
+      <div class="p-modal-foot">
+        <button class="p-btn" id="cancelDispatchBtn">取消</button>
+        <button class="p-btn p-btn-primary" id="confirmDispatchBtn">立即下发并出舱执行</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="portal-data.js"></script>
+  <script src="portal-shell.js"></script>
+  <script>
+    (function () {
+      const D = window.PORTAL_DATA;
+      const S = window.PORTAL_SHELL;
+      let currentFilter = 'pending';
+      let selectedTarget = { type: 'robot', id: 'D2-01' };
+      let customTasks = [...D.tasks];
+
+      function getCurrentSite() {
+        const st = D.loadState();
+        return D.sites.find(s => s.id === st.siteId) || D.sites[0];
+      }
+
+      function renderHeroAndKpis() {
+        const site = getCurrentSite();
+        const alerts = D.getAlerts();
+        const pending = alerts.filter(a => a.status === 'pending');
+        const urgentCount = pending.filter(a => a.level === 'urgent').length;
+
+        document.getElementById('heroSiteName').textContent = site.name;
+        document.getElementById('heroWorkshops').textContent = `${site.area} · ${site.workshops}`;
+        document.getElementById('heroWeather').textContent = site.weather;
+
+        const pill = document.getElementById('heroSafetyPill');
+        const pillText = document.getElementById('heroSafetyText');
+        if (site.id === 'plant-2' || pending.length === 0) {
+          pill.className = 'ov-hero-pill ok';
+          pill.querySelector('.p-dot').className = 'p-dot online';
+          pillText.textContent = '运行平稳 · 全部告警已闭环';
+        } else {
+          pill.className = 'ov-hero-pill';
+          pill.querySelector('.p-dot').className = urgentCount ? 'p-dot danger' : 'p-dot warning';
+          pillText.textContent = `关注（${pending.length} 项待复核${urgentCount ? ' · 含 1 项紧急超温' : ''}）`;
+        }
+
+        const k = site.kpis;
+        const activePending = site.id === 'plant-2' ? 0 : pending.length;
+        const cards = [
+          {
+            label: '在勤巡检机器狗',
+            val: `${k.robotsOnline}`,
+            unit: `/ ${k.robotsTotal} 台在线`,
+            footLeft: `巡检中 <b>${k.robotsPatrolling}</b> · 充电 <b>${k.robotsCharging}</b>`,
+            footRight: k.robotsAlert ? `<span style="color:#DC2626;font-weight:600;">${k.robotsAlert} 台通信异常</span>` : '<span style="color:#16A34A;font-weight:600;">全部健康</span>',
+            cls: ''
+          },
+          {
+            label: '今日巡检计划履约率',
+            val: `${k.patrolRate}%`,
+            unit: '',
+            footLeft: `已完成 <b>${k.roundsDone}/${k.roundsPlanned}</b> 轮`,
+            footRight: `覆盖 <b>${k.pointsCovered}</b> 点位`,
+            cls: ''
+          },
+          {
+            label: '待复核风险告警',
+            val: `${activePending}`,
+            unit: '项',
+            footLeft: activePending ? `平均响应 <b>${k.mttrSeconds} 秒</b>` : '今日零积压',
+            footRight: activePending ? `<span style="color:#DC2626;font-weight:600;">${urgentCount} 项 L3 紧急</span>` : '<span style="color:#16A34A;">已全部闭环</span>',
+            cls: activePending > 0 ? 'highlight' : ''
+          },
+          {
+            label: '本月等效替代人工工时',
+            val: `${k.manHoursSaved}`,
+            unit: '小时',
+            footLeft: `夜班/高危区覆盖 <b>${k.nightCoverage}</b>`,
+            footRight: `巡检里程 <b>${k.mileageKm}km</b>`,
+            cls: 'roi'
+          },
+          {
+            label: '本月累计拦截安全隐患',
+            val: `${k.hazardsPrevented}`,
+            unit: '起',
+            footLeft: `自动语音劝离闭环 <b>${k.autoClosureRate}%</b>`,
+            footRight: '<span style="color:#16A34A;font-weight:600;">违章环比 -28%</span>',
+            cls: 'roi'
+          }
+        ];
+
+        document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+          <article class="ov-kpi ${c.cls}">
+            <div class="ov-kpi-top"><span>${c.label}</span></div>
+            <div class="ov-kpi-val"><strong>${c.val}</strong><span>${c.unit}</span></div>
+            <div class="ov-kpi-foot"><span>${c.footLeft}</span><span>${c.footRight}</span></div>
+          </article>
+        `).join('');
+      }
+
+      function renderMiniMap() {
+        const svgEl = document.getElementById('factoryMiniMap');
+        const zoneSvg = D.zones.map(z => {
+          const x = z.x * 7.6, y = z.y * 3.0, w = z.w * 7.6, h = z.h * 3.0;
+          const isSel = selectedTarget.type === 'zone' && selectedTarget.id === z.id;
+          const fill = z.id === 'Z06' ? 'rgba(30, 58, 95, 0.55)' :
+            z.status === 'danger' ? 'rgba(220, 38, 38, 0.22)' :
+            z.status === 'warning' ? 'rgba(245, 158, 11, 0.16)' : 'rgba(37, 99, 235, 0.16)';
+          const stroke = isSel ? '#38BDF8' :
+            z.status === 'danger' ? '#EF4444' :
+            z.status === 'warning' ? '#F59E0B' : 'rgba(96, 165, 250, 0.45)';
+          return `
+            <g class="ov-map-zone" data-zone="${z.id}">
+              <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${isSel ? 2.5 : 1.3}"/>
+              <text x="${x + 10}" y="${y + 20}" fill="#E2E8F0" font-size="11" font-weight="600">${z.code} · ${z.name}</text>
+              ${z.id !== 'Z06' ? `<text x="${x + 10}" y="${y + 36}" fill="#94A3B8" font-size="10">${z.points}点位 · 最高${z.tempMax}</text>` : ''}
+            </g>
+          `;
+        }).join('');
+
+        // 巡检主路径虚线
+        const routePath = `<path d="M 160 110 L 420 110 L 640 105 L 640 166 L 260 166 L 260 226 L 520 226" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.55"/>`;
+
+        // 机器狗点位
+        const robotSvg = D.robots.map(r => {
+          const cx = r.x * 7.6, cy = r.y * 3.0;
+          const isSel = selectedTarget.type === 'robot' && selectedTarget.id === r.id;
+          const color = r.status === 'offline' ? '#EF4444' : r.status === 'charging' ? '#38BDF8' : '#22C55E';
+          return `
+            <g class="ov-map-zone" data-robot="${r.id}">
+              ${r.status === 'patrolling' ? `<circle cx="${cx}" cy="${cy}" r="14" fill="${color}" opacity="0.18"><animate attributeName="r" values="9;17;9" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.3;0.04;0.3" dur="2.2s" repeatCount="indefinite"/></circle>` : ''}
+              <circle cx="${cx}" cy="${cy}" r="${isSel ? 9 : 7}" fill="${color}" stroke="#fff" stroke-width="2"/>
+              <rect x="${cx - 34}" y="${cy + 10}" width="68" height="17" rx="4" fill="rgba(15,23,42,0.88)" stroke="${isSel ? '#38BDF8' : 'rgba(148,163,184,0.3)'}"/>
+              <text x="${cx}" y="${cy + 22}" text-anchor="middle" fill="#F8FAFC" font-size="9.5" font-weight="600">${r.shortName}</text>
+            </g>
+          `;
+        }).join('');
+
+        // 紧急告警脉搏
+        const alertPin = `
+          <g class="ov-map-zone" data-zone="Z03">
+            <circle cx="658" cy="96" r="16" fill="rgba(239,68,68,0.28)"><animate attributeName="r" values="8;20;8" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0.05;0.6" dur="1.6s" repeatCount="indefinite"/></circle>
+            <circle cx="658" cy="96" r="5" fill="#EF4444" stroke="#FEF2F2" stroke-width="1.5"/>
+          </g>
+        `;
+
+        svgEl.innerHTML = `
+          <defs>
+            <pattern id="ovGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+              <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(148,163,184,0.09)" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="800" height="320" fill="url(#ovGrid)"/>
+          ${zoneSvg}
+          ${routePath}
+          ${alertPin}
+          ${robotSvg}
+        `;
+
+        svgEl.querySelectorAll('[data-zone]').forEach(el => {
+          el.addEventListener('click', () => {
+            selectedTarget = { type: 'zone', id: el.dataset.zone };
+            renderMiniMap();
+            renderInspector();
+          });
+        });
+        svgEl.querySelectorAll('[data-robot]').forEach(el => {
+          el.addEventListener('click', e => {
+            e.stopPropagation();
+            selectedTarget = { type: 'robot', id: el.dataset.robot };
+            renderMiniMap();
+            renderInspector();
+          });
+        });
+      }
+
+      function renderInspector() {
+        const host = document.getElementById('mapInspector');
+        if (selectedTarget.type === 'robot') {
+          const r = D.robots.find(x => x.id === selectedTarget.id) || D.robots[0];
+          const badgeCls = r.status === 'offline' ? 'danger' : r.status === 'charging' ? 'info' : 'success';
+          host.innerHTML = `
+            <div class="ov-insp-info">
+              <div class="ov-insp-code">${r.id.replace('D2-', '#')}</div>
+              <div>
+                <div class="ov-insp-title">${r.name} <span class="p-badge ${badgeCls}" style="margin-left:6px;">${r.statusText}</span></div>
+                <div class="ov-insp-sub">位置：${r.zoneName} · ${r.checkpoint} ｜ 电量 ${r.battery}% ｜ 当前识别：${r.aiTag}</div>
+              </div>
+            </div>
+            <div class="ov-insp-actions">
+              <a class="p-btn p-btn-sm" href="live-ops.html">查看双光实时画面</a>
+              <a class="p-btn p-btn-sm p-btn-primary" href="../遥操页面（D2MAX）.html">进入遥操接管</a>
+            </div>
+          `;
+        } else {
+          const z = D.zones.find(x => x.id === selectedTarget.id) || D.zones[0];
+          const badgeCls = z.status === 'danger' ? 'danger' : z.status === 'warning' ? 'warning' : 'success';
+          const statusTxt = z.status === 'danger' ? '超温告警' : z.status === 'warning' ? '重点关注' : '运行正常';
+          host.innerHTML = `
+            <div class="ov-insp-info">
+              <div class="ov-insp-code">${z.code}</div>
+              <div>
+                <div class="ov-insp-title">${z.name} <span class="p-badge ${badgeCls}" style="margin-left:6px;">${statusTxt}</span></div>
+                <div class="ov-insp-sub">${z.type} · 面积 ${z.area} · ${z.points} 个巡检点位 · 最近巡检 ${z.lastPatrol} · 最高测温 ${z.tempMax}</div>
+              </div>
+            </div>
+            <div class="ov-insp-actions">
+              <button class="p-btn p-btn-sm" id="quickCheckZoneBtn">派狗前往复查</button>
+              <a class="p-btn p-btn-sm p-btn-primary" href="command-center.html">在大屏中聚焦</a>
+            </div>
+          `;
+          document.getElementById('quickCheckZoneBtn').addEventListener('click', () => {
+            S.toast(`已调度备勤犬 D2 Max-05 前往「${z.name}」执行专项复查`);
+          });
+        }
+      }
+
+      function renderTasks() {
+        document.getElementById('taskList').innerHTML = customTasks.map(t => `
+          <article class="ov-task-item">
+            <div class="ov-task-top">
+              <div class="ov-task-name" title="${t.name}">${t.name}</div>
+              <span class="p-badge ${t.status === 'urgent' ? 'danger' : 'info'}">${t.type}</span>
+            </div>
+            <div class="ov-task-meta">
+              <span>${t.robotName} · ${t.zoneName}</span>
+              <span style="color:var(--p-primary);font-weight:600;">${t.progress}%</span>
+            </div>
+            <div class="p-progress ${t.status === 'urgent' ? 'warning' : ''}"><i style="width:${t.progress}%"></i></div>
+            <div class="ov-task-meta">
+              <span>已巡 ${t.donePoints}/${t.totalPoints} 点位 · ${t.eta}</span>
+              <a href="../任务监控详情.html" style="color:var(--p-primary);font-weight:600;">监控详情 →</a>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function renderAlertInbox() {
+        const all = D.getAlerts();
+        const list = currentFilter === 'pending' ? all.filter(a => a.status === 'pending') : all;
+        const host = document.getElementById('alertInbox');
+        if (!list.length) {
+          host.innerHTML = `<div style="padding:36px 16px;text-align:center;color:var(--p-text-3);">
+            <div style="font-size:14px;font-weight:600;color:#16A34A;margin-bottom:4px;">当前无待复核告警</div>
+            <div>全部 AI 识别事件已完成自动联动与人工复核闭环。</div>
+          </div>`;
+          return;
+        }
+        host.innerHTML = list.map(a => {
+          const levelBadge = a.level === 'urgent' ? 'danger' : a.level === 'warning' ? 'warning' : 'neutral';
+          const statusBadge = a.status === 'pending' ? 'warning' : a.status === 'false' ? 'neutral' : 'success';
+          return `
+            <article class="ov-alert-card ${a.level} ${a.status !== 'pending' ? 'done' : ''}">
+              <div class="ov-alert-head">
+                <span class="p-badge ${levelBadge}">${a.levelLabel}</span>
+                <span class="p-badge info">${a.algorithm}</span>
+                <span class="p-badge ${statusBadge}">${a.statusLabel}</span>
+                <span class="ov-alert-time">${a.time}</span>
+              </div>
+              <div class="ov-alert-title">${a.title}</div>
+              <div class="ov-alert-desc">${a.desc}</div>
+              <div class="ov-alert-linkage">
+                ${a.linkage.map(l => `<span class="ov-link-chip ${l.status === 'running' ? 'running' : ''}">✓ ${l.name}</span>`).join('')}
+              </div>
+              <div class="ov-alert-foot">
+                <span style="font-size:11px;color:var(--p-text-3);">${a.robotName} · ${a.pointName}</span>
+                <div style="display:flex;gap:6px;">
+                  <button class="p-btn p-btn-sm p-btn-primary" data-review="${a.id}">${a.hasDualSpectrum ? '双光复核' : '查看复核'}</button>
+                  ${a.status === 'pending' ? `<button class="p-btn p-btn-sm" data-quick-ok="${a.id}">确认正报</button>` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        host.querySelectorAll('[data-review]').forEach(btn => {
+          btn.addEventListener('click', () => openReviewModal(btn.dataset.review));
+        });
+        host.querySelectorAll('[data-quick-ok]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            D.saveState({ alertStatuses: { [btn.dataset.quickOk]: { status: 'confirmed', statusLabel: '正报已闭环' } } });
+            S.toast('已确认正报并归档至安全台账');
+            S.updatePendingBadges();
+            renderHeroAndKpis();
+            renderAlertInbox();
+          });
+        });
+      }
+
+      function openReviewModal(alertId) {
+        const a = D.getAlerts().find(x => x.id === alertId);
+        if (!a) return;
+        let camMode = a.hasDualSpectrum ? 'ir' : 'visible';
+        const modal = document.getElementById('reviewModal');
+        document.getElementById('reviewTitle').textContent = a.title;
+        document.getElementById('reviewSub').textContent = `${a.id} · ${a.zoneName} · ${a.pointName} · 置信度 ${a.confidence}`;
+
+        function paintBody() {
+          document.getElementById('reviewBody').innerHTML = `
+            <div class="review-grid">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                  <span style="font-size:12px;font-weight:600;">现场抓拍取证</span>
+                  ${a.hasDualSpectrum ? `
+                    <div class="p-tabs">
+                      <button class="p-tab ${camMode === 'ir' ? 'active' : ''}" id="modeIrBtn">红外热成像</button>
+                      <button class="p-tab ${camMode === 'visible' ? 'active' : ''}" id="modeVisBtn">可见光 30x</button>
+                    </div>` : `<span class="p-badge info">可见光抓拍</span>`}
+                </div>
+                <div class="capture-box">${S.renderCameraSvg(a.sceneType, camMode, `${a.robotName} · ${a.pointName} · ${a.time}`)}</div>
+              </div>
+              <div>
+                <div style="display:flex;gap:8px;margin-bottom:8px;">
+                  <span class="p-badge ${a.level === 'urgent' ? 'danger' : 'warning'}">${a.levelLabel}</span>
+                  <span class="p-badge info">${a.category}</span>
+                  <span class="p-badge ${a.status === 'pending' ? 'warning' : 'success'}">${a.statusLabel}</span>
+                </div>
+                <p style="font-size:12px;color:var(--p-text-2);line-height:1.6;">${a.desc}</p>
+                <dl class="review-dl">
+                  <div><dt>识别读数/状态</dt><dd>${a.reading}</dd></div>
+                  <div><dt>发现机器狗</dt><dd>${a.robotName}</dd></div>
+                  <div><dt>发生时间</dt><dd>${a.time}</dd></div>
+                  <div><dt>算法置信度</dt><dd>${a.confidence}</dd></div>
+                </dl>
+                <div style="border-top:1px solid var(--p-border);padding-top:12px;">
+                  <div style="font-size:12px;font-weight:600;margin-bottom:8px;">自动联动执行记录</div>
+                  ${a.linkage.map(l => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;">
+                      <span>${l.name}</span>
+                      <span class="p-badge ${l.status === 'running' ? 'info' : 'success'}">${l.status === 'running' ? '执行中' : '成功 ' + l.time}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+          if (a.hasDualSpectrum) {
+            document.getElementById('modeIrBtn').addEventListener('click', () => { camMode = 'ir'; paintBody(); });
+            document.getElementById('modeVisBtn').addEventListener('click', () => { camMode = 'visible'; paintBody(); });
+          }
+        }
+        paintBody();
+
+        document.getElementById('reviewFoot').innerHTML = `
+          <a class="p-btn" href="../遥操页面（D2MAX）.html" style="margin-right:auto;">切入 ${a.robotName} 实时遥操</a>
+          <button class="p-btn" id="markFalseBtn">标为误报关闭</button>
+          <button class="p-btn" id="recheckDogBtn">派狗现场复核</button>
+          <button class="p-btn p-btn-primary" id="markConfirmBtn">确认正报并闭环</button>
+        `;
+
+        document.getElementById('markFalseBtn').onclick = () => {
+          D.saveState({ alertStatuses: { [a.id]: { status: 'false', statusLabel: '误报已关闭' } } });
+          modal.hidden = true;
+          S.toast('已标为误报并回流算法优化样本库');
+          S.updatePendingBadges();
+          renderHeroAndKpis();
+          renderAlertInbox();
+        };
+        document.getElementById('recheckDogBtn').onclick = () => {
+          modal.hidden = true;
+          S.toast(`已指派 ${a.robotName} 对「${a.pointName}」进行 30x 变焦二次复核`);
+        };
+        document.getElementById('markConfirmBtn').onclick = () => {
+          D.saveState({ alertStatuses: { [a.id]: { status: 'confirmed', statusLabel: '正报已闭环' } } });
+          modal.hidden = true;
+          S.toast('已确认正报并同步工单至责任班组');
+          S.updatePendingBadges();
+          renderHeroAndKpis();
+          renderAlertInbox();
+        };
+        modal.hidden = false;
+      }
+
+      function renderSceneMatrix() {
+        const list = D.getScenarios().slice(0, 4);
+        document.getElementById('sceneMatrix').innerHTML = list.map(sc => `
+          <article class="ov-scene-card">
+            <div class="ov-scene-top">
+              <div class="ov-scene-name">${sc.shortName}</div>
+              <span class="p-badge" style="background:${sc.bg};color:${sc.color};border-color:${sc.color}33;">${sc.badge}</span>
+            </div>
+            <div class="ov-scene-tags">${sc.algorithms.slice(0, 3).map(t => `<span class="ov-scene-tag">${t}</span>`).join('')}</div>
+            <div class="ov-scene-stats">
+              <div><span>今日巡查</span><b>${sc.todayChecks}</b></div>
+              <div><span>今日异常</span><b style="color:${sc.todayAnomalies ? '#DC2626' : '#16A34A'}">${sc.todayAnomalies}</b></div>
+              <div><span>合规率</span><b style="color:${sc.color}">${sc.complianceRate}%</b></div>
+            </div>
+            <div class="p-progress ${sc.complianceRate >= 98 ? 'success' : ''}"><i style="width:${sc.complianceRate}%"></i></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--p-text-3);">
+              <span>覆盖 ${sc.routesCount} 条路线 · ${sc.pointsCount} 点位</span>
+              <a href="scenes.html" style="color:var(--p-primary);font-weight:600;">详情 →</a>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function renderWeeklyChart() {
+        const data = D.weeklyTrend;
+        const svgEl = document.getElementById('weeklyChart');
+        const maxTotal = 12;
+        const left = 44, right = 596, top = 22, bottom = 176, chartH = bottom - top;
+        const step = (right - left) / data.length;
+
+        const gridLines = [0, 4, 8, 12].map(v => {
+          const y = bottom - (v / maxTotal) * chartH;
+          return `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#EDF2F7" stroke-width="1"/>
+                  <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#9CA3AF" font-size="10">${v}</text>`;
+        }).join('');
+
+        const bars = data.map((d, i) => {
+          const x = left + i * step + step * 0.25;
+          const bw = step * 0.48;
+          let curY = bottom;
+          const segs = [
+            { val: d.ehs, color: '#3B82F6' },
+            { val: d.channel, color: '#F59E0B' },
+            { val: d.equipment, color: '#EF4444' },
+            { val: d.fire, color: '#8B5CF6' }
+          ];
+          const rects = segs.map(s => {
+            if (!s.val) return '';
+            const h = (s.val / maxTotal) * chartH;
+            curY -= h;
+            return `<rect x="${x}" y="${curY}" width="${bw}" height="${h}" rx="2" fill="${s.color}"/>`;
+          }).join('');
+          return `${rects}<text x="${x + bw / 2}" y="${bottom + 18}" text-anchor="middle" fill="#6B7280" font-size="11">${d.label}</text>`;
+        }).join('');
+
+        const linePts = data.map((d, i) => {
+          const x = left + i * step + step * 0.49;
+          const y = bottom - ((d.rate - 90) / 10) * chartH;
+          return `${x},${y}`;
+        }).join(' ');
+        const dots = data.map((d, i) => {
+          const x = left + i * step + step * 0.49;
+          const y = bottom - ((d.rate - 90) / 10) * chartH;
+          return `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/>
+                  <text x="${x}" y="${y - 8}" text-anchor="middle" fill="#16A34A" font-size="10" font-weight="600">${d.rate}%</text>`;
+        }).join('');
+
+        svgEl.innerHTML = `
+          ${gridLines}
+          ${bars}
+          <polyline fill="none" stroke="#16A34A" stroke-width="2.2" points="${linePts}"/>
+          ${dots}
+          <g transform="translate(46,8)">
+            <rect width="8" height="8" rx="2" fill="#3B82F6"/><text x="12" y="8" fill="#4B5563" font-size="10">人员防护</text>
+            <rect x="68" width="8" height="8" rx="2" fill="#F59E0B"/><text x="80" y="8" fill="#4B5563" font-size="10">通道占道</text>
+            <rect x="136" width="8" height="8" rx="2" fill="#EF4444"/><text x="148" y="8" fill="#4B5563" font-size="10">设备测温</text>
+            <line x1="208" y1="4" x2="224" y2="4" stroke="#16A34A" stroke-width="2.2"/><text x="228" y="8" fill="#16A34A" font-size="10">厂区综合合规率</text>
+          </g>
+        `;
+      }
+
+      function renderZoneRank() {
+        const sorted = [...D.zones].sort((a, b) => b.riskScore - a.riskScore).slice(0, 4);
+        document.getElementById('zoneRank').innerHTML = sorted.map(z => {
+          const cls = z.riskScore >= 75 ? 'danger' : z.riskScore >= 55 ? 'warning' : 'success';
+          const barColor = z.riskScore >= 75 ? '#EF4444' : z.riskScore >= 55 ? '#F59E0B' : '#22C55E';
+          return `
+            <div class="ov-rank-row">
+              <div class="ov-rank-top">
+                <b>${z.name}</b>
+                <span>最高温 ${z.tempMax} · <strong style="color:${barColor}">风险指数 ${z.riskScore}</strong></span>
+              </div>
+              <div class="p-progress"><i style="width:${z.riskScore}%;background:${barColor}"></i></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 初始化
+      S.mountTopbar('overview', () => { renderHeroAndKpis(); });
+      renderHeroAndKpis();
+      renderMiniMap();
+      renderInspector();
+      renderTasks();
+      renderAlertInbox();
+      renderSceneMatrix();
+      renderWeeklyChart();
+      renderZoneRank();
+
+      document.getElementById('alertFilterTabs').addEventListener('click', e => {
+        const btn = e.target.closest('.p-tab');
+        if (!btn) return;
+        document.querySelectorAll('#alertFilterTabs .p-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderAlertInbox();
+      });
+
+      document.getElementById('closeReviewModal').onclick = () => { document.getElementById('reviewModal').hidden = true; };
+      document.getElementById('reviewModal').addEventListener('click', e => { if (e.target.id === 'reviewModal') e.currentTarget.hidden = true; });
+
+      const dModal = document.getElementById('dispatchModal');
+      document.getElementById('openDispatchModalBtn').onclick = () => { dModal.hidden = false; };
+      document.getElementById('closeDispatchModal').onclick = () => { dModal.hidden = true; };
+      document.getElementById('cancelDispatchBtn').onclick = () => { dModal.hidden = true; };
+      document.getElementById('confirmDispatchBtn').onclick = () => {
+        const zone = document.getElementById('dispZone').value;
+        const robot = document.getElementById('dispRobot').value.split('（')[0];
+        customTasks.unshift({
+          id: 'TK-' + Date.now(),
+          name: `${zone}临时专项核查`,
+          type: '人工临时下发',
+          robotId: 'D2-05',
+          robotName: robot,
+          zoneName: zone,
+          progress: 12,
+          donePoints: 1,
+          totalPoints: 6,
+          eta: '刚刚出发 · 剩余 05 分钟',
+          status: 'urgent',
+          alertCount: 0
+        });
+        renderTasks();
+        dModal.hidden = true;
+        S.toast(`已向 ${robot} 下发「${zone}临时专项核查」任务，正在自主出舱`);
+      };
+    })();
+  </script>
+</body>
+</html>

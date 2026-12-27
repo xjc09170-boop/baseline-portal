@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全域指挥大屏 · 巡检智控平台</title>
+  <style>
+    :root {
+      --bg: #041322;
+      --panel: rgba(6, 23, 40, 0.88);
+      --line: rgba(84, 188, 255, 0.28);
+      --cyan: #54BCFF;
+      --mint: #4ADE80;
+      --text: #EEF8FF;
+      --muted: #8AA8BE;
+      --red: #FF6B78;
+      --orange: #FFAD42;
+      --shadow: 0 12px 36px rgba(0, 8, 18, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    button, select, a { font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+    [hidden] { display: none !important; }
+    #app {
+      position: relative; width: 100%; height: 100%; min-width: 1100px;
+      background: radial-gradient(circle at 50% 24%, #0F3150 0%, #07192B 52%, #030F1B 100%);
+    }
+
+    /* 顶栏 */
+    .topbar {
+      position: absolute; inset: 0 0 auto; height: 68px; z-index: 30;
+      display: flex; align-items: center; padding: 0 22px; gap: 16px;
+      background: linear-gradient(180deg, #041423, #072035);
+      border-bottom: 1px solid rgba(84, 188, 255, 0.24);
+      box-shadow: 0 8px 26px rgba(0, 8, 18, 0.4);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #2563EB, #38BDF8); font-weight: 800; font-size: 13px;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+    .brand b { display: block; font-size: 14px; }
+    .brand small { display: block; font-size: 10px; color: var(--muted); letter-spacing: 0.08em; }
+    .title {
+      position: absolute; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none;
+    }
+    .title h1 {
+      margin: 0; font-size: clamp(19px, 1.5vw, 28px); letter-spacing: 3px; font-weight: 700;
+      text-shadow: 0 2px 16px rgba(56, 189, 248, 0.45);
+    }
+    .title p { margin: 3px 0 0; font-size: 10px; color: #7AA7C7; letter-spacing: 2.5px; }
+    .head-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .clock { text-align: right; margin-right: 4px; }
+    .clock b { display: block; font-size: 17px; letter-spacing: 0.8px; }
+    .clock small { font-size: 10px; color: var(--muted); }
+    .top-link {
+      height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line);
+      background: rgba(14, 44, 71, 0.78); color: #CFEFFF; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.16s;
+    }
+    .top-link:hover { background: #14446B; border-color: var(--cyan); color: #fff; }
+
+    /* 二级态势控制条 */
+    .navbar {
+      position: absolute; top: 68px; left: 0; right: 0; height: 44px; z-index: 29;
+      display: flex; align-items: center; gap: 10px; padding: 0 22px;
+      background: rgba(6, 24, 41, 0.92); border-bottom: 1px solid rgba(84, 188, 255, 0.14);
+    }
+    .live { display: flex; align-items: center; gap: 7px; color: var(--mint); font-size: 12px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+    .nav-sep { width: 1px; height: 18px; background: rgba(120, 170, 200, 0.22); margin: 0 4px; }
+    .mode-pill {
+      display: inline-flex; padding: 3px; border-radius: 7px; background: #041524; border: 1px solid rgba(84, 188, 255, 0.25);
+    }
+    .mode-pill button {
+      height: 26px; padding: 0 12px; border: 0; border-radius: 5px; background: transparent;
+      color: #8FB0C6; font-size: 11px; font-weight: 600; transition: 0.15s;
+    }
+    .mode-pill button.active { background: #165DFF; color: #fff; box-shadow: 0 2px 10px rgba(22, 93, 255, 0.4); }
+    .nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .tag {
+      padding: 4px 9px; border: 1px solid rgba(84, 188, 255, 0.24); border-radius: 5px;
+      background: #0A2740; color: #8ED7FF; font-size: 11px;
+    }
+    .drill-btn {
+      height: 30px; padding: 0 12px; border-radius: 6px;
+      border: 1px solid rgba(255, 107, 120, 0.55); background: rgba(127, 29, 29, 0.55);
+      color: #FECACA; font-size: 11px; font-weight: 600; transition: 0.16s;
+    }
+    .drill-btn:hover { background: rgba(185, 28, 28, 0.78); color: #fff; }
+
+    /* 中央画布舞台 */
+    #viewport { position: absolute; top: 112px; left: 0; right: 0; bottom: 46px; overflow: hidden; }
+    #sceneCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #sceneCanvas:active { cursor: grabbing; }
+
+    /* 悬浮面板通用 */
+    .panel {
+      background: linear-gradient(145deg, rgba(10, 34, 56, 0.92), rgba(4, 19, 34, 0.9));
+      border: 1px solid var(--line); border-radius: 10px;
+      box-shadow: var(--shadow); backdrop-filter: blur(10px); overflow: hidden;
+    }
+    .panel::before {
+      content: ""; display: block; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.8;
+    }
+    .panel-head {
+      height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid rgba(84, 188, 255, 0.14);
+    }
+    .panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+    .panel-head .sub { font-size: 10px; color: var(--muted); }
+    .panel-head .count {
+      margin-left: auto; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px;
+      display: grid; place-items: center; background: #4B2130; color: #FFB3BA; font-size: 10px; font-weight: 700;
+    }
+    .panel-body { padding: 10px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #285577 transparent; }
+
+    #leftPanels {
+      position: absolute; left: 18px; top: 128px; bottom: 62px; width: 324px;
+      display: flex; flex-direction: column; gap: 12px; z-index: 12;
+    }
+    .alert-panel { flex: 1.15; min-height: 0; display: flex; flex-direction: column; }
+    .task-panel { flex: 0.85; min-height: 0; display: flex; flex-direction: column; }
+    .alert-panel .panel-body, .task-panel .panel-body { flex: 1; min-height: 0; }
+
+    .mini-tabs { display: flex; gap: 5px; margin-bottom: 8px; }
+    .mini-tabs button {
+      flex: 1; height: 26px; border: 1px solid rgba(84, 188, 255, 0.2); border-radius: 5px;
+      background: #082338; color: #8EADBF; font-size: 10px; font-weight: 600;
+    }
+    .mini-tabs button.active { background: #144A68; border-color: #3EBDE6; color: #E8F8FF; }
+
+    .alert-card {
+      padding: 9px 10px; margin-bottom: 8px; border-radius: 7px; cursor: pointer;
+      border: 1px solid rgba(255, 107, 120, 0.3);
+      background: linear-gradient(120deg, rgba(84, 24, 38, 0.52), rgba(22, 18, 34, 0.45));
+      transition: transform 0.14s, border-color 0.14s;
+    }
+    .alert-card:hover { transform: translateX(2px); border-color: var(--cyan); }
+    .alert-card.warn { border-color: rgba(255, 173, 66, 0.3); background: linear-gradient(120deg, rgba(76, 48, 18, 0.44), rgba(20, 26, 36, 0.4)); }
+    .alert-card.info { border-color: rgba(84, 188, 255, 0.26); background: rgba(9, 32, 52, 0.65); }
+    .alert-top { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .lvl { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid currentColor; }
+    .lvl.l3 { color: #FF7B88; }
+    .lvl.l2 { color: #FFBD69; }
+    .lvl.l1 { color: #7DD3FC; }
+    .alert-top time { margin-left: auto; font-size: 10px; color: #7E9CB2; }
+    .alert-card p { margin: 5px 0 0; font-size: 10.5px; color: #B4CDDF; line-height: 1.48; }
+    .alert-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: #7AA2BC; }
+
+    .task-row {
+      padding: 9px 10px; margin-bottom: 8px; border-radius: 7px;
+      border: 1px solid rgba(84, 188, 255, 0.16); background: rgba(7, 29, 48, 0.68);
+    }
+    .task-title { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .task-title .st { margin-left: auto; font-size: 10px; color: var(--mint); }
+    .task-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: #7E9FB6; }
+    .prog { height: 4px; margin-top: 7px; border-radius: 4px; background: #13344D; overflow: hidden; }
+    .prog i { display: block; height: 100%; background: linear-gradient(90deg, #3B82F6, #38BDF8); box-shadow: 0 0 8px #38BDF8; }
+
+    /* 右侧面板：双光小窗 + 对象详情与图层 */
+    #rightPanels {
+      position: absolute; right: 18px; top: 128px; bottom: 62px; width: 332px;
+      display: flex; flex-direction: column; gap: 12px; z-index: 12;
+    }
+    .cam-panel { flex: none; }
+    .cam-frame { position: relative; border-radius: 7px; overflow: hidden; border: 1px solid rgba(84, 188, 255, 0.25); background: #05111E; aspect-ratio: 16 / 9.5; }
+    .cam-frame svg { width: 100%; height: 100%; display: block; }
+    .cam-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .cam-actions button, .cam-actions a {
+      flex: 1; height: 28px; border-radius: 6px; border: 1px solid rgba(84, 188, 255, 0.28);
+      background: #0E3754; color: #CBEFFF; font-size: 10.5px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .cam-actions button:hover, .cam-actions a:hover { background: #165178; color: #fff; }
+
+    .detail-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .detail-panel .panel-body { flex: 1; min-height: 0; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+    .metric { padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(84, 188, 255, 0.14); background: rgba(7, 29, 48, 0.65); }
+    .metric span { display: block; font-size: 10px; color: #7C9DB3; }
+    .metric b { display: block; margin-top: 3px; font-size: 15px; color: #E2F6FF; }
+    .zone-row {
+      width: 100%; height: 32px; padding: 0 9px; margin-bottom: 5px; border-radius: 6px;
+      border: 1px solid rgba(84, 188, 255, 0.12); background: rgba(8, 30, 49, 0.6);
+      display: flex; align-items: center; gap: 8px; font-size: 11px; text-align: left;
+    }
+    .zone-row:hover, .zone-row.active { border-color: #38BDF8; background: #124563; color: #fff; }
+    .layer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .layer-btn {
+      height: 28px; padding: 0 8px; border-radius: 5px; border: 1px solid rgba(84, 188, 255, 0.22);
+      background: #0A2840; color: #CBE9FA; font-size: 10.5px; display: flex; align-items: center; gap: 6px;
+    }
+    .layer-btn.off { opacity: 0.45; }
+    .layer-btn i { width: 7px; height: 7px; border-radius: 2px; background: var(--c, #38BDF8); display: inline-block; }
+
+    /* 中央下方视角与图例 */
+    .view-controls {
+      position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); z-index: 10;
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+      border-radius: 9px; border: 1px solid rgba(84, 188, 255, 0.26);
+      background: rgba(5, 22, 38, 0.9); backdrop-filter: blur(8px);
+    }
+    .vc-btn {
+      height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(84, 188, 255, 0.22);
+      background: #0B2A43; color: #A8CBE0; font-size: 11px; font-weight: 500;
+    }
+    .vc-btn:hover, .vc-btn.active { background: #165DFF; border-color: #60A5FA; color: #fff; }
+
+    /* 底部状态栏 */
+    .statusbar {
+      position: absolute; inset: auto 0 0; height: 46px; z-index: 30;
+      display: flex; align-items: center; gap: 18px; padding: 0 22px;
+      background: #051626; border-top: 1px solid rgba(84, 188, 255, 0.22); font-size: 11px; color: #88A8BD;
+    }
+    .statusbar b { color: #E2F5FF; font-weight: 600; }
+    .status-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+    #ccToast {
+      position: absolute; left: 50%; top: 126px; transform: translate(-50%, -10px); z-index: 50;
+      padding: 10px 18px; border-radius: 8px; border: 1px solid rgba(84, 188, 255, 0.5);
+      background: rgba(8, 34, 56, 0.96); color: #E6F7FF; font-size: 12px; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: 0.22s;
+    }
+    #ccToast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">AI</div>
+      <div><b>巡检智控平台</b><small>INDUSTRIAL ROBOT COMMAND</small></div>
+    </div>
+    <div class="title">
+      <h1 id="ccTitle">智造一号工厂园区指挥中心</h1>
+      <p>SMART FACTORY AUTONOMOUS PATROL &amp; SAFETY DIGITAL TWIN</p>
+    </div>
+    <div class="head-right">
+      <div class="clock"><b id="ccClock">--:--:--</b><small id="ccDate">----</small></div>
+      <a class="top-link" href="overview.html">← 业务前台</a>
+      <a class="top-link" href="../设备管理-侧边导航统一版.html">管理后台</a>
+      <button class="top-link" id="fullscreenBtn" title="全屏切换">全屏</button>
+    </div>
+  </header>
+
+  <nav class="navbar">
+    <span class="live"><i class="dot"></i>端云链路正常 · 100 TOPS 端侧识别运行中</span>
+    <span class="nav-sep"></span>
+    <div class="mode-pill" role="group" aria-label="底图模式切换">
+      <button class="active" data-mapmode="3d">3D 工厂孪生（标杆版）</button>
+      <button data-mapmode="2d">2D 平面/SLAM底图（基线开箱版）</button>
+    </div>
+    <div class="nav-right">
+      <span class="tag">6 大工业生产区</span>
+      <span class="tag">186 巡检点位</span>
+      <span class="tag">11 项工业 AI 算法</span>
+      <button class="drill-btn" id="triggerDrillBtn">● L3 紧急事件演练触发</button>
+    </div>
+  </nav>
+
+  <main id="viewport"><canvas id="sceneCanvas"></canvas></main>
+
+  <aside id="leftPanels">
+    <section class="panel alert-panel">
+      <div class="panel-head">
+        <h2>实时告警流</h2>
+        <span class="sub">AI 识别 · 设备本体</span>
+        <span class="count" id="ccAlertCount">4</span>
+      </div>
+      <div class="panel-body">
+        <div class="mini-tabs" id="ccAlertTabs">
+          <button class="active" data-af="all">全部告警</button>
+          <button data-af="ai">AI 视觉/测温</button>
+          <button data-af="device">设备本体</button>
+        </div>
+        <div id="ccAlertList"></div>
+      </div>
+    </section>
+    <section class="panel task-panel">
+      <div class="panel-head">
+        <h2>在途与自动应急任务</h2>
+        <span class="sub">定时 / L3联动</span>
+        <span class="count" id="ccTaskCount" style="background:#123E5A;color:#8ED7FF;">4</span>
+      </div>
+      <div class="panel-body" id="ccTaskList"></div>
+    </section>
+  </aside>
+
+  <aside id="rightPanels">
+    <section class="panel cam-panel">
+      <div class="panel-head">
+        <h2 id="camTitle">D2 Max-01 双光实况</h2>
+        <span class="sub" id="camZone">110kV 高压配电室</span>
+      </div>
+      <div class="panel-body">
+        <div class="cam-frame" id="ccCamFrame"></div>
+        <div class="cam-actions">
+          <button id="toggleSpectrumBtn">切换可见光 / 红外</button>
+          <button id="ccVoiceBtn">现场语音喊话</button>
+          <a href="../遥操页面（D2MAX）.html">接管遥操</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel detail-panel">
+      <div class="panel-head">
+        <h2>厂区对象与图层</h2>
+        <span class="sub">车间 / 机器狗 / 视图</span>
+      </div>
+      <div class="panel-body">
+        <div class="mini-tabs" id="ccRightTabs">
+          <button class="active" data-rt="detail">选中详情</button>
+          <button data-rt="zones">生产区清单</button>
+          <button data-rt="layers">图层控制</button>
+        </div>
+        <div id="ccRightBody"></div>
+      </div>
+    </section>
+  </aside>
+
+  <div class="view-controls">
+    <button class="vc-btn active" id="vcAutoBtn">自动巡航</button>
+    <button class="vc-btn" id="vcTopBtn">正交俯视</button>
+    <button class="vc-btn" id="vcResetBtn">复位视角</button>
+    <button class="vc-btn" id="vcZoomIn">放大 +</button>
+    <button class="vc-btn" id="vcZoomOut">缩小 −</button>
+  </div>
+
+  <footer class="statusbar">
+    <span><i class="dot" style="display:inline-block;margin-right:6px;"></i><b>RMS LIVE</b></span>
+    <span>在线机器狗 <b>5 / 6</b></span>
+    <span>今日巡检 <b>27 / 28 轮</b></span>
+    <span>红外测温点 <b>42 正常 / <span style="color:var(--red)">1 超温</span></b></span>
+    <span>本月等效替代人工 <b>412 小时</b></span>
+    <span>告警闭环率 <b>92.1%</b></span>
+    <div class="status-right">
+      <span>拖拽画布可旋转视角 · 点击车间或告警可联动聚焦</span>
+      <a class="vc-btn" href="insights.html?openReport=1">生成巡检简报</a>
+    </div>
+  </footer>
+
+  <div id="ccToast"></div>
+</div>
+
+<script src="portal-data.js"></script>
+<script src="portal-shell.js"></script>
+<script>
+(function () {
+  const D = window.PORTAL_DATA;
+  const S = window.PORTAL_SHELL;
+
+  let mapMode = '3d'; // '3d' | '2d'
+  let alertTab = 'all';
+  let rightTab = 'detail';
+  let spectrumMode = 'ir';
+  let selectedZoneId = 'Z03';
+  let selectedRobotId = 'D2-01';
+  let drillTriggered = false;
+  let ccAlerts = D.getAlerts();
+  let ccTasks = [...D.tasks];
+
+  const layers = {
+    buildings: true,
+    routes: true,
+    firelane: true,
+    heatmap: true,
+    robots: true,
+    labels: true
+  };
+
+  // 3D 场景相机状态
+  let yaw = -0.58;
+  let pitch = 0.62;
+  let zoom = 1.05;
+  let autoRotate = true;
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+
+  // 工业厂区 3D 模型坐标系（-180..180, -110..110）
+  const buildings = [
+    { id: 'Z01', code: 'A1', name: '1# 总装车间', cx: -102, cz: -46, w: 96, d: 62, h: 30, color: '#1E4E79', top: '#2A6EA6', status: 'normal' },
+    { id: 'Z02', code: 'A2', name: '2# 冲压与焊装车间', cx: 10, cz: -52, w: 98, d: 58, h: 36, color: '#5A4320', top: '#855F24', status: 'warning' },
+    { id: 'Z03', code: 'P1', name: '110kV 高压配电室', cx: 112, cz: -48, w: 62, d: 54, h: 24, color: '#6E2230', top: '#9B2C3E', status: 'danger' },
+    { id: 'Z04', code: 'W1', name: '成品立体仓与装卸区', cx: -86, cz: 56, w: 118, d: 64, h: 34, color: '#164E63', top: '#1E6F8C', status: 'warning' },
+    { id: 'Z05', code: 'H1', name: '危化品与辅料库房', cx: 48, cz: 58, w: 78, d: 54, h: 20, color: '#3B2868', top: '#533891', status: 'normal' },
+    { id: 'Z06', code: 'G1', name: '主干道与消防环道', cx: 0, cz: 4, w: 320, d: 28, h: 1, color: '#1A3448', top: '#244761', status: 'warning', isRoad: true }
+  ];
+
+  // 机器狗巡检路径点（世界坐标）
+  const robotTracks = [
+    { id: 'D2-01', path: [[82,-22],[142,-22],[142,-76],[82,-76]], t: 0.15, speed: 0.0022 },
+    { id: 'D2-02', path: [[-150,4],[145,4],[145,12],[-150,12]], t: 0.42, speed: 0.0028 },
+    { id: 'D2-03', path: [[-42,-20],[62,-20],[62,-82],[-42,-82]], t: 0.65, speed: 0.0019 },
+    { id: 'D2-04', path: [[-145,24],[-25,24],[-25,90],[-145,90]], t: 0.30, speed: 0.0021 },
+    { id: 'D2-05', path: [[-102,-14],[-102,-14]], t: 0, speed: 0 }
+  ];
+
+  function ccToast(msg) {
+    const el = document.getElementById('ccToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function tickClock() {
+    const now = new Date();
+    document.getElementById('ccClock').textContent = now.toTimeString().slice(0, 8);
+    document.getElementById('ccDate').textContent = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} 工业态势实时同步`;
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  function renderLeft() {
+    const filtered = ccAlerts.filter(a => {
+      if (alertTab === 'ai') return a.category !== '设备运维告警';
+      if (alertTab === 'device') return a.category === '设备运维告警';
+      return true;
+    });
+    document.getElementById('ccAlertCount').textContent = ccAlerts.length;
+    document.getElementById('ccAlertList').innerHTML = filtered.map(a => {
+      const cls = a.level === 'urgent' ? '' : a.level === 'warning' ? 'warn' : 'info';
+      const lvlCls = a.level === 'urgent' ? 'l3' : a.level === 'warning' ? 'l2' : 'l1';
+      return `
+        <article class="alert-card ${cls}" data-focus-zone="${a.zoneId}" data-focus-robot="${a.robotId}">
+          <div class="alert-top">
+            <span class="lvl ${lvlCls}">${a.levelLabel}</span>
+            <b>${a.algorithm}</b>
+            <time>${a.time}</time>
+          </div>
+          <p>${a.title}</p>
+          <div class="alert-meta"><span>${a.robotName} · ${a.zoneName}</span><span>${a.statusLabel}</span></div>
+        </article>
+      `;
+    }).join('');
+
+    document.querySelectorAll('#ccAlertList .alert-card').forEach(card => {
+      card.addEventListener('click', () => {
+        selectedZoneId = card.dataset.focusZone;
+        selectedRobotId = card.dataset.focusRobot;
+        autoRotate = false;
+        document.getElementById('vcAutoBtn').classList.remove('active');
+        renderCamera();
+        renderRight();
+        ccToast(`已聚焦至「${D.zones.find(z => z.id === selectedZoneId)?.name || ''}」并联动 ${selectedRobotId} 实时画面`);
+      });
+    });
+
+    document.getElementById('ccTaskCount').textContent = ccTasks.length;
+    document.getElementById('ccTaskList').innerHTML = ccTasks.map(t => `
+      <div class="task-row">
+        <div class="task-title">
+          <span class="lvl ${t.status === 'urgent' ? 'l3' : 'l1'}">${t.type}</span>
+          <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.name}</b>
+          <span class="st">${t.progress}%</span>
+        </div>
+        <div class="task-meta"><span>${t.robotName} · ${t.zoneName}</span><span>${t.eta}</span></div>
+        <div class="prog"><i style="width:${t.progress}%"></i></div>
+      </div>
+    `).join('');
+  }
+
+  function renderCamera() {
+    const r = D.robots.find(x => x.id === selectedRobotId) || D.robots[0];
+    document.getElementById('camTitle').textContent = `${r.shortName} · ${spectrumMode === 'ir' ? '红外热成像' : '可见光 30x'}`;
+    document.getElementById('camZone').textContent = r.zoneName;
+    document.getElementById('ccCamFrame').innerHTML = S.renderCameraSvg(r.sceneType, spectrumMode, `${r.shortName} · ${r.checkpoint} · 电量 ${r.battery}%`);
+  }
+
+  function renderRight() {
+    const host = document.getElementById('ccRightBody');
+    if (rightTab === 'detail') {
+      const z = D.zones.find(x => x.id === selectedZoneId) || D.zones[0];
+      const badgeColor = z.status === 'danger' ? '#FF7B88' : z.status === 'warning' ? '#FFBD69' : '#4ADE80';
+      host.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <div style="width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#114663;border:1px solid #3AA7CF;color:#AEEFFF;font-weight:800;">${z.code}</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;">${z.name}</div>
+            <div style="font-size:10.5px;color:${badgeColor};">${z.type} · 风险指数 ${z.riskScore}</div>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><span>区域面积</span><b>${z.area}</b></div>
+          <div class="metric"><span>巡检点位</span><b>${z.points} 个</b></div>
+          <div class="metric"><span>最高测温</span><b style="color:${z.status === 'danger' ? '#FF7B88' : '#E2F6FF'}">${z.tempMax}</b></div>
+          <div class="metric"><span>最近巡检</span><b>${z.lastPatrol}</b></div>
+        </div>
+        <div class="cam-actions" style="margin-top:10px;">
+          <button id="ccDispatchZoneBtn">指派机器狗复查</button>
+          <a href="../识别中心.html">查看历史告警</a>
+        </div>
+      `;
+      document.getElementById('ccDispatchZoneBtn').onclick = () => {
+        ccToast(`已指派备勤犬 D2 Max-05 前往「${z.name}」执行临时复查`);
+      };
+    } else if (rightTab === 'zones') {
+      host.innerHTML = D.zones.map(z => `
+        <button class="zone-row ${z.id === selectedZoneId ? 'active' : ''}" data-pickzone="${z.id}">
+          <span style="color:#5DBBDD;font-weight:700;">${z.code}</span>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${z.name}</span>
+          <span style="font-size:10px;color:${z.status==='danger'?'#FF7B88':z.status==='warning'?'#FFBD69':'#4ADE80'}">${z.tempMax}</span>
+        </button>
+      `).join('');
+      host.querySelectorAll('[data-pickzone]').forEach(b => {
+        b.onclick = () => { selectedZoneId = b.dataset.pickzone; rightTab = 'detail'; updateRightTabUI(); renderRight(); };
+      });
+    } else {
+      const items = [
+        { k: 'buildings', label: '厂房建筑体块', c: '#54BCFF' },
+        { k: 'routes', label: '巡检路线网格', c: '#4ADE80' },
+        { k: 'firelane', label: '消防通道红线', c: '#FF6B78' },
+        { k: 'heatmap', label: '区域风险热力', c: '#FFAD42' },
+        { k: 'robots', label: '实时机器狗点位', c: '#38BDF8' },
+        { k: 'labels', label: '车间与点位标注', c: '#E2E8F0' }
+      ];
+      host.innerHTML = `<p style="font-size:11px;color:#89A7BD;margin:0 0 8px;">自由组合业务图层，适配 3D 孪生与 2D 平面双模式：</p>
+        <div class="layer-grid">${items.map(it => `
+          <button class="layer-btn ${layers[it.k] ? '' : 'off'}" data-layer="${it.k}" style="--c:${it.c}"><i></i>${it.label}</button>
+        `).join('')}</div>`;
+      host.querySelectorAll('[data-layer]').forEach(b => {
+        b.onclick = () => { layers[b.dataset.layer] = !layers[b.dataset.layer]; renderRight(); };
+      });
+    }
+  }
+
+  function updateRightTabUI() {
+    document.querySelectorAll('#ccRightTabs button').forEach(b => b.classList.toggle('active', b.dataset.rt === rightTab));
+  }
+
+  // Canvas 3D/2D 渲染引擎
+  const canvas = document.getElementById('sceneCanvas');
+  const ctx = canvas.getContext('2d');
+  let screenHitZones = [];
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function project(x, y, z) {
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (mapMode === '2d') {
+      const s = 2.05 * zoom;
+      return { sx: W / 2 + x * s, sy: H / 2 + z * s, depth: 0 };
+    }
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const rx = x * cy - z * sy;
+    const rz = x * sy + z * cy;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const ry = y * cp - rz * sp;
+    const rz2 = y * sp + rz * cp;
+    const persp = 740 / (740 + rz2) * zoom * 1.85;
+    return { sx: W / 2 + rx * persp, sy: H / 2 - ry * persp + 18, depth: rz2 };
+  }
+
+  function poly(pts, fill, stroke, lw = 1) {
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  function sampleTrack(track) {
+    const pts = track.path;
+    if (pts.length < 2) return { x: pts[0][0], z: pts[0][1] };
+    const total = pts.length;
+    const f = (track.t % 1) * total;
+    const idx = Math.floor(f);
+    const frac = f - idx;
+    const p0 = pts[idx % total], p1 = pts[(idx + 1) % total];
+    return { x: p0[0] + (p1[0] - p0[0]) * frac, z: p0[1] + (p1[1] - p0[1]) * frac };
+  }
+
+  let frame = 0;
+  function draw() {
+    frame++;
+    if (autoRotate && mapMode === '3d' && !dragging) yaw += 0.0018;
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+
+    // 地面网格底板
+    const groundCorners = [project(-195, 0, -115), project(195, 0, -115), project(195, 0, 115), project(-195, 0, 115)];
+    poly(groundCorners, mapMode === '2d' ? 'rgba(6, 26, 44, 0.92)' : 'rgba(8, 30, 50, 0.72)', 'rgba(84, 188, 255, 0.25)', 1.2);
+
+    ctx.strokeStyle = 'rgba(84, 188, 255, 0.09)';
+    ctx.lineWidth = 1;
+    for (let gx = -180; gx <= 180; gx += 30) {
+      const a = project(gx, 0, -110), b = project(gx, 0, 110);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+    }
+    for (let gz = -90; gz <= 90; gz += 30) {
+      const a = project(-180, 0, gz), b = project(180, 0, gz);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+    }
+
+    // 消防车道红线
+    if (layers.firelane) {
+      const fl = [project(-175, 0.5, -100), project(175, 0.5, -100), project(175, 0.5, 102), project(-175, 0.5, 102)];
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      poly(fl, null, 'rgba(255, 107, 120, 0.55)', 1.8);
+      ctx.restore();
+    }
+
+    // 主干道
+    const road = [project(-170, 0.6, -9), project(170, 0.6, -9), project(170, 0.6, 17), project(-170, 0.6, 17)];
+    poly(road, 'rgba(25, 58, 84, 0.85)', 'rgba(245, 158, 11, 0.45)', 1.4);
+
+    // 巡检路线
+    if (layers.routes) {
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.6)';
+      ctx.lineWidth = 1.6;
+      robotTracks.forEach(tr => {
+        if (tr.path.length < 2) return;
+        ctx.beginPath();
+        tr.path.forEach((pt, idx) => {
+          const p = project(pt[0], 1, pt[1]);
+          idx ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 按深度排序绘制工业厂房建筑
+    screenHitZones = [];
+    if (layers.buildings) {
+      const sorted = buildings.filter(b => !b.isRoad).map(b => ({ b, d: project(b.cx, b.h / 2, b.cz).depth })).sort((a, c) => c.d - a.d);
+      sorted.forEach(({ b }) => {
+        const x1 = b.cx - b.w / 2, x2 = b.cx + b.w / 2;
+        const z1 = b.cz - b.d / 2, z2 = b.cz + b.d / 2;
+        const isSel = b.id === selectedZoneId;
+        const isHot = b.status === 'danger' || (drillTriggered && b.id === 'Z05');
+        const h = mapMode === '2d' ? 0 : b.h;
+
+        const b0 = project(x1, 0, z1), b1 = project(x2, 0, z1), b2 = project(x2, 0, z2), b3 = project(x1, 0, z2);
+        const t0 = project(x1, h, z1), t1 = project(x2, h, z1), t2 = project(x2, h, z2), t3 = project(x1, h, z2);
+
+        const topFill = isHot ? 'rgba(220, 38, 38, 0.48)' : isSel ? 'rgba(37, 99, 235, 0.62)' : b.top;
+        const sideFill = isHot ? 'rgba(153, 27, 27, 0.62)' : b.color;
+        const edge = isSel ? '#7DD3FC' : isHot ? '#FF6B78' : 'rgba(84, 188, 255, 0.48)';
+
+        if (mapMode === '3d') {
+          poly([b0, b1, t1, t0], sideFill, edge, 1);
+          poly([b1, b2, t2, t1], sideFill, edge, 1);
+          poly([b2, b3, t3, t2], sideFill, edge, 1);
+          poly([b3, b0, t0, t3], sideFill, edge, 1);
+        }
+        poly([t0, t1, t2, t3], topFill, edge, isSel ? 2.2 : 1.2);
+
+        // 风险热力光晕
+        if (layers.heatmap && (isHot || b.status === 'warning')) {
+          const c = project(b.cx, h + 1, b.cz);
+          const pulse = 18 + Math.sin(frame * 0.08) * 6;
+          const grad = ctx.createRadialGradient(c.sx, c.sy, 2, c.sx, c.sy, pulse * 1.9);
+          grad.addColorStop(0, isHot ? 'rgba(255, 90, 103, 0.55)' : 'rgba(255, 173, 66, 0.35)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(c.sx, c.sy, pulse * 1.9, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const center = project(b.cx, h + 6, b.cz);
+        screenHitZones.push({ id: b.id, x: center.sx, y: center.sy, r: 44 });
+
+        if (layers.labels) {
+          ctx.font = '600 11px "PingFang SC", sans-serif';
+          const txt = `${b.code} ${b.name}`;
+          const tw = ctx.measureText(txt).width + 14;
+          ctx.fillStyle = isSel ? 'rgba(22, 93, 255, 0.92)' : 'rgba(5, 22, 38, 0.85)';
+          ctx.strokeStyle = isHot ? '#FF6B78' : 'rgba(84, 188, 255, 0.4)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(center.sx - tw / 2, center.sy - 12, tw, 22, 5);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#EEF8FF';
+          ctx.textAlign = 'center';
+          ctx.fillText(txt, center.sx, center.sy + 3);
+        }
+      });
+    }
+
+    // 实时移动的机器狗图标
+    if (layers.robots) {
+      robotTracks.forEach(tr => {
+        tr.t += tr.speed;
+        const pos = sampleTrack(tr);
+        const p = project(pos.x, 4, pos.z);
+        const isSel = tr.id === selectedRobotId;
+        const pulse = 8 + Math.sin(frame * 0.1 + tr.t * 10) * 3;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, pulse + 4, 0, Math.PI * 2);
+        ctx.fillStyle = isSel ? 'rgba(56, 189, 248, 0.28)' : 'rgba(74, 222, 128, 0.2)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, isSel ? 7 : 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = tr.id === 'D2-05' && !drillTriggered ? '#38BDF8' : '#4ADE80';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.font = '700 10px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#E0F2FE';
+        ctx.textAlign = 'center';
+        ctx.fillText(tr.id, p.sx, p.sy - 11);
+      });
+    }
+
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  // 画布交互
+  canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  window.addEventListener('mousemove', e => {
+    if (!dragging || mapMode === '2d') return;
+    autoRotate = false;
+    document.getElementById('vcAutoBtn').classList.remove('active');
+    yaw += (e.clientX - lastX) * 0.006;
+    pitch = Math.max(0.25, Math.min(1.25, pitch + (e.clientY - lastY) * 0.005));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = Math.max(0.65, Math.min(1.75, zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
+  }, { passive: false });
+  canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const hit = screenHitZones.find(z => Math.hypot(z.x - mx, z.y - my) < z.r);
+    if (hit) {
+      selectedZoneId = hit.id;
+      rightTab = 'detail';
+      updateRightTabUI();
+      renderRight();
+    }
+  });
+
+  // 按钮绑定
+  document.querySelectorAll('[data-mapmode]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-mapmode]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mapMode = btn.dataset.mapmode;
+      ccToast(mapMode === '2d' ? '已切换至「2D 平面/SLAM底图模式」—— 零三维建模开箱即用' : '已切换至「3D 工厂孪生模式」—— 拖拽画布可自由旋转');
+    };
+  });
+
+  document.querySelectorAll('#ccAlertTabs button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#ccAlertTabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      alertTab = btn.dataset.af;
+      renderLeft();
+    };
+  });
+
+  document.querySelectorAll('#ccRightTabs button').forEach(btn => {
+    btn.onclick = () => {
+      rightTab = btn.dataset.rt;
+      updateRightTabUI();
+      renderRight();
+    };
+  });
+
+  document.getElementById('toggleSpectrumBtn').onclick = () => {
+    spectrumMode = spectrumMode === 'ir' ? 'visible' : 'ir';
+    renderCamera();
+  };
+  document.getElementById('ccVoiceBtn').onclick = () => {
+    ccToast(`已通过 ${selectedRobotId} 车载扩音器播报现场安全警示语音`);
+  };
+
+  document.getElementById('vcAutoBtn').onclick = e => {
+    autoRotate = !autoRotate;
+    e.currentTarget.classList.toggle('active', autoRotate);
+  };
+  document.getElementById('vcTopBtn').onclick = () => {
+    autoRotate = false;
+    document.getElementById('vcAutoBtn').classList.remove('active');
+    pitch = 1.24;
+  };
+  document.getElementById('vcResetBtn').onclick = () => {
+    yaw = -0.58; pitch = 0.62; zoom = 1.05;
+  };
+  document.getElementById('vcZoomIn').onclick = () => { zoom = Math.min(1.75, zoom + 0.14); };
+  document.getElementById('vcZoomOut').onclick = () => { zoom = Math.max(0.65, zoom - 0.14); };
+  document.getElementById('fullscreenBtn').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  };
+
+  // L3 紧急事件演练触发（售前演示核心闭环！）
+  document.getElementById('triggerDrillBtn').onclick = () => {
+    if (drillTriggered) {
+      ccToast('演练事件正在执行闭环中，备勤犬 D2 Max-05 已抵近危化品库房');
+      return;
+    }
+    drillTriggered = true;
+    selectedZoneId = 'Z05';
+    selectedRobotId = 'D2-05';
+    const d5 = robotTracks.find(r => r.id === 'D2-05');
+    if (d5) {
+      d5.path = [[-102,-14],[-102,4],[48,4],[48,30]];
+      d5.t = 0;
+      d5.speed = 0.0055;
+    }
+    ccAlerts.unshift({
+      id: 'AL-DRILL-L3',
+      level: 'urgent',
+      levelLabel: '紧急 L3',
+      category: '消防与烟火防控',
+      algorithm: '烟雾与高温异常（演练）',
+      title: '危化品库房东侧检测到烟雾扩散，已联动 D2 Max-05 抵近核查',
+      zoneId: 'Z05',
+      zoneName: '危化品与辅料库房',
+      robotId: 'D2-05',
+      robotName: 'D2 Max-05',
+      time: new Date().toTimeString().slice(0, 8),
+      statusLabel: '自动应急联动中'
+    });
+    ccTasks.unshift({
+      id: 'TK-DRILL',
+      name: '危化品库房烟雾 L3 应急抵近核查',
+      type: 'L3 自动联动',
+      robotId: 'D2-05',
+      robotName: 'D2 Max-05',
+      zoneName: '危化品与辅料库房',
+      progress: 35,
+      eta: '自动加速前往中 · 剩余 01:15',
+      status: 'urgent'
+    });
+    spectrumMode = 'ir';
+    renderLeft();
+    renderCamera();
+    renderRight();
+    ccToast('【L3 演练触发】危化品库房烟雾预警 → 自动声光告警 → 已派 D2 Max-05 抵近核查！');
+  };
+
+  renderLeft();
+  renderCamera();
+  renderRight();
+})();
+</script>
+</body>
+</html>
