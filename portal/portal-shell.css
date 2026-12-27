@@ -20,7 +20,7 @@
   --c-text: #ECF7FF;
   --c-text-2: #A6C2D6;
   --c-text-3: #6F91AA;
-  --c-topbar-h: 64px;
+  --c-topbar-h: 58px;
   --c-radius: 10px;
   --c-shadow: 0 12px 36px rgba(0, 8, 18, 0.45);
 }
@@ -29,14 +29,19 @@
 html, body {
   margin: 0;
   padding: 0;
-  min-height: 100%;
+  width: 100%;
+  height: 100%;
   background: radial-gradient(circle at 50% 14%, #0E2F4D 0%, #061829 52%, #030E1A 100%) fixed;
   color: var(--c-text);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Inter", sans-serif;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.48;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1280px) {
+  html, body { overflow: hidden; }
+  body.cmd-app-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, a { cursor: pointer; }
@@ -214,14 +219,21 @@ h1, h2, h3, h4, p { margin: 0; }
   box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42);
 }
 
-/* 页面内容容器（用于第2~5板块） */
+/* 页面内容容器（用于第2~5板块，1920x1080 满屏匀称无滚动条） */
 .cmd-main {
-  max-width: 1520px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1920px;
   margin: 0 auto;
-  padding: 18px 22px 34px;
+  padding: 14px 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  overflow: hidden;
+}
+@media (max-width: 1279px) {
+  .cmd-main { overflow: visible; height: auto; }
 }
 
 /* 玻璃态指挥面板 */
@@ -232,16 +244,21 @@ h1, h2, h3, h4, p { margin: 0; }
   box-shadow: var(--c-shadow);
   backdrop-filter: blur(10px);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .c-panel::before {
   content: "";
   display: block;
   height: 2px;
+  flex: none;
   background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
 }
 .c-panel-head {
-  min-height: 44px;
-  padding: 10px 16px;
+  min-height: 40px;
+  padding: 8px 15px;
+  flex: none;
   border-bottom: 1px solid var(--c-line-soft);
   display: flex;
   align-items: center;
@@ -250,7 +267,7 @@ h1, h2, h3, h4, p { margin: 0; }
   flex-wrap: wrap;
 }
 .c-panel-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: #ECF7FF;
   display: flex;
@@ -258,7 +275,7 @@ h1, h2, h3, h4, p { margin: 0; }
   gap: 8px;
 }
 .c-panel-title .sub { font-size: 11.5px; font-weight: 400; color: var(--c-text-3); }
-.c-panel-body { padding: 14px 16px; }
+.c-panel-body { padding: 12px 15px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* 按钮体系 */
 .c-btn {
