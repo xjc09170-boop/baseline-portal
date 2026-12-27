@@ -6,137 +6,347 @@
   <title>巡检结果 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
-    /* 1. 顶部 4 格业务成果概览带（随筛选动态统计） */
-    .res-kpi-strip {
+    /* 顶部紧凑控制条 */
+    .lane-toolbar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .lt-left, .lt-right {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .day-step-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--c-line);
+      border-radius: 7px;
+      overflow: hidden;
+      background: rgba(6, 26, 44, 0.85);
+    }
+    .day-step-group button {
+      width: 28px;
+      height: 30px;
+      border: 0;
+      background: transparent;
+      color: #CBE7FA;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+    }
+    .day-step-group button:hover:not(:disabled) { background: rgba(56, 189, 248, 0.22); color: #fff; }
+    .day-step-group button:disabled { opacity: 0.3; cursor: not-allowed; }
+    .day-step-label {
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #F0F9FF;
+      border-left: 1px solid var(--c-line-soft);
+      border-right: 1px solid var(--c-line-soft);
+      white-space: nowrap;
+    }
+
+    .lane-legend {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 11px;
+      color: var(--c-text-2);
+    }
+    .lane-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .lane-legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+    /* 轻量统计条 */
+    .stat-ribbon {
       flex: none;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
     }
-    .rk-card {
-      padding: 11px 16px;
+    .sr-box {
+      padding: 10px 15px;
       border-radius: 10px;
       background: var(--c-panel);
       border: 1px solid var(--c-line);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
-    .rk-card span { display: block; font-size: 11.5px; color: var(--c-text-3); }
-    .rk-card b { display: block; font-size: 21px; font-weight: 700; color: #F0F9FF; margin-top: 2px; line-height: 1.15; }
-    .rk-sub { font-size: 11px; color: var(--c-text-2); text-align: right; line-height: 1.45; }
+    .sr-box span { display: block; font-size: 11px; color: var(--c-text-3); }
+    .sr-box b { display: block; font-size: 20px; font-weight: 700; color: #F0F9FF; margin-top: 1px; line-height: 1.15; }
+    .sr-meta { font-size: 11px; color: var(--c-text-2); text-align: right; line-height: 1.4; }
 
-    /* 2. 强检索过滤工具条（专为 100+ 轮任务快速定位设计） */
-    .res-filter-bar {
+    /* 主泳道舞台面板（零表格、零分页，一屏扫清 100+ 轮） */
+    .swimlane-panel {
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* 模式 A：近 7 天全景泳道矩阵（任务 × 7天） */
+    .week-lanes-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(3, 15, 28, 0.62);
+    }
+    .wl-head {
       flex: none;
+      display: grid;
+      grid-template-columns: 268px repeat(7, minmax(0, 1fr));
+      background: rgba(7, 29, 49, 0.94);
+      border-bottom: 1px solid var(--c-line);
+    }
+    .wl-corner {
+      padding: 10px 14px;
+      border-right: 1px solid var(--c-line);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--c-text-2);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
     }
-    .rf-left, .rf-right {
+    .wl-day-col-head {
+      padding: 8px 10px;
+      border-right: 1px solid var(--c-line-soft);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background 0.14s;
+    }
+    .wl-day-col-head:last-child { border-right: 0; }
+    .wl-day-col-head:hover { background: rgba(16, 58, 94, 0.85); }
+    .wl-day-col-head.today {
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.34), rgba(14, 116, 144, 0.34));
+    }
+    .wl-day-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .wl-day-top b { font-size: 13px; color: #F0F9FF; }
+    .wl-day-sub { font-size: 10.5px; color: var(--c-text-3); display: flex; justify-content: space-between; }
+
+    .wl-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: repeat(var(--lane-count, 6), minmax(0, 1fr));
+      overflow-y: auto;
+    }
+    .wl-row {
+      display: grid;
+      grid-template-columns: 268px repeat(7, minmax(0, 1fr));
+      border-bottom: 1px solid var(--c-line-soft);
+      min-height: 82px;
+    }
+    .wl-row:last-child { border-bottom: 0; }
+    .wl-row:hover { background: rgba(12, 42, 70, 0.28); }
+
+    .wl-lane-title {
+      padding: 10px 14px;
+      border-right: 1px solid var(--c-line);
+      background: rgba(6, 25, 43, 0.78);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .wl-lane-title b {
+      font-size: 13px;
+      color: #F0F9FF;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wl-lane-meta {
+      font-size: 11px;
+      color: var(--c-text-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wl-lane-stats {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* 3. 主舞台：高密度可视化执行结果清单 + 独立固定底部分页条 */
-    .res-list-panel {
-      flex: 1;
-      min-height: 0;
-    }
-    .res-table-scroll {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-    }
-    .res-table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-    }
-    .res-table thead th {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      padding: 10px 12px;
-      background: rgba(6, 26, 44, 0.96);
-      border-bottom: 1px solid var(--c-line);
-      font-size: 11.5px;
-      font-weight: 600;
+      font-size: 10.5px;
       color: var(--c-text-2);
-      text-align: left;
-      white-space: nowrap;
     }
-    .res-table tbody tr {
-      border-bottom: 1px solid rgba(84, 188, 255, 0.09);
+
+    .wl-cell {
+      padding: 8px 9px;
+      border-right: 1px solid var(--c-line-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-content: center;
+      gap: 6px;
+      min-height: 0;
+    }
+    .wl-cell:last-child { border-right: 0; }
+    .wl-cell.today { background: rgba(14, 74, 117, 0.14); }
+
+    /* 7天矩阵内的直观执行胶囊块（正常绿 / 异常红 / 中断橙 / 在巡蓝） */
+    .run-chip {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      background: rgba(6, 78, 59, 0.34);
+      color: #C5F6E3;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       cursor: pointer;
-      transition: background 0.13s;
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+      line-height: 1.2;
     }
-    .res-table tbody tr:hover { background: rgba(16, 56, 88, 0.45); }
-    .res-table tbody tr.has-err { background: rgba(127, 29, 29, 0.1); }
-    .res-table tbody tr.has-err:hover { background: rgba(127, 29, 29, 0.22); }
-    .res-table tbody td {
-      padding: 8px 12px;
-      vertical-align: middle;
-      font-size: 12.5px;
-      color: #DCEEFB;
+    .run-chip:hover {
+      transform: translateY(-1px) scale(1.04);
+      border-color: #6EE7B7;
+      background: rgba(16, 185, 129, 0.42);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
-
-    /* 行内微型巡检录像封面 */
-    .mini-vid {
-      width: 72px;
-      height: 41px;
-      border-radius: 5px;
-      border: 1px solid rgba(84, 188, 255, 0.28);
-      overflow: hidden;
-      position: relative;
-      background: #04101C;
+    .run-chip.bad {
+      border-color: rgba(251, 113, 133, 0.8);
+      background: linear-gradient(135deg, rgba(190, 18, 60, 0.52), rgba(127, 29, 29, 0.6));
+      color: #FFE4E6;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.32);
     }
-    .mini-vid svg { width: 100%; height: 100%; display: block; }
-    .mini-vid-play {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      background: rgba(2, 12, 24, 0.25);
+    .run-chip.bad:hover { border-color: #FDA4AF; background: rgba(225, 29, 72, 0.72); color: #fff; }
+    .run-chip.interrupted {
+      border-style: dashed;
+      border-color: rgba(251, 191, 36, 0.72);
+      background: rgba(146, 64, 14, 0.38);
+      color: #FEF3C7;
+    }
+    .run-chip.interrupted:hover { border-color: #FDE68A; background: rgba(180, 83, 9, 0.56); }
+    .run-chip.running {
+      border-color: rgba(56, 189, 248, 0.85);
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.58), rgba(37, 99, 235, 0.48));
       color: #E0F2FE;
-      font-size: 12px;
-      transition: background 0.14s;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.38);
     }
-    .res-table tbody tr:hover .mini-vid-play { background: rgba(37, 99, 235, 0.42); color: #fff; }
-    .mini-vid-len {
-      position: absolute;
-      right: 3px;
-      bottom: 2px;
-      padding: 0 3px;
-      border-radius: 3px;
-      background: rgba(2, 10, 20, 0.85);
-      font-size: 9px;
-      font-family: monospace;
-      color: #BAE6FD;
-      line-height: 1.3;
-    }
+    .run-chip.dim { opacity: 0.2; }
+    .chip-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 
-    .cell-main { font-weight: 600; color: #F0F9FF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-    .cell-sub { font-size: 11px; color: var(--c-text-3); margin-top: 2px; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .prog-wrap { display: flex; flex-direction: column; gap: 4px; }
-    .prog-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--c-text-2); }
-    .prog-bar { height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.2); overflow: hidden; }
-    .prog-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563EB, #38BDF8); }
-    .prog-bar.warn i { background: linear-gradient(90deg, #D97706, #FBBF24); }
-    .prog-bar.ok i { background: linear-gradient(90deg, #059669, #34D399); }
-
-    /* 固定底部分页条（适配 100~1000+ 轮任务） */
-    .pager-bar {
+    /* 模式 B：当日 24 小时精确时间轴泳道（06:00–24:00 比例定位） */
+    .day-axis-head {
       flex: none;
-      padding: 9px 14px;
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+      background: rgba(7, 29, 49, 0.94);
+      border-bottom: 1px solid var(--c-line);
+    }
+    .axis-ticks {
+      position: relative;
+      height: 40px;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      align-items: center;
+    }
+    .axis-tick {
+      padding-left: 8px;
+      border-left: 1px dashed rgba(84, 188, 255, 0.18);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      color: var(--c-text-3);
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .axis-tick:first-child { border-left: 0; }
+
+    .day-row {
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+      border-bottom: 1px solid var(--c-line-soft);
+      min-height: 82px;
+    }
+    .day-row:last-child { border-bottom: 0; }
+    .day-track {
+      position: relative;
+      background-image: repeating-linear-gradient(
+        to right,
+        transparent,
+        transparent calc(11.111% - 1px),
+        rgba(84, 188, 255, 0.08) calc(11.111% - 1px),
+        rgba(84, 188, 255, 0.08) 11.111%
+      );
+      overflow: hidden;
+    }
+    .now-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .track-pill {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 44px;
+      min-width: 116px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(6, 78, 59, 0.44);
+      color: #D1FAE5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      text-align: left;
+      z-index: 2;
+      transition: transform 0.13s, box-shadow 0.13s;
+    }
+    .track-pill:hover {
+      transform: translateY(-54%) scale(1.03);
+      z-index: 5;
+      box-shadow: 0 8px 20px rgba(0, 8, 20, 0.55);
+    }
+    .track-pill.bad {
+      border-color: rgba(251, 113, 133, 0.85);
+      background: linear-gradient(135deg, rgba(190, 18, 60, 0.58), rgba(127, 29, 29, 0.65));
+      color: #FFE4E6;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
+    }
+    .track-pill.interrupted {
+      border-style: dashed;
+      border-color: rgba(251, 191, 36, 0.78);
+      background: rgba(146, 64, 14, 0.48);
+      color: #FEF3C7;
+    }
+    .track-pill.running {
+      border-color: rgba(56, 189, 248, 0.9);
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.65), rgba(37, 99, 235, 0.55));
+      color: #E0F2FE;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.42);
+    }
+    .track-pill.dim { opacity: 0.18; }
+    .tp-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-family: monospace; font-weight: 700; }
+    .tp-bot { font-size: 10.5px; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* 底部悬停即时预览带 */
+    .hover-bar {
+      flex: none;
+      height: 38px;
+      padding: 0 15px;
       border-top: 1px solid var(--c-line);
-      background: rgba(4, 19, 34, 0.92);
+      background: rgba(4, 19, 34, 0.94);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -144,30 +354,9 @@
       font-size: 12px;
       color: var(--c-text-2);
     }
-    .pager-btns {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .pg-btn {
-      min-width: 28px;
-      height: 28px;
-      padding: 0 8px;
-      border-radius: 6px;
-      border: 1px solid var(--c-line-soft);
-      background: rgba(8, 32, 54, 0.72);
-      color: #CBE7FA;
-      font-size: 12px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: 0.13s;
-    }
-    .pg-btn:hover:not(:disabled) { border-color: var(--c-cyan); background: rgba(16, 62, 100, 0.85); color: #fff; }
-    .pg-btn.active { background: linear-gradient(135deg, #2563EB, #0EA5E9); border-color: transparent; color: #fff; font-weight: 700; }
-    .pg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .hover-bar b { color: #F0F9FF; }
 
-    /* 右侧滑出详情抽屉（与巡检任务页抽屉完全统一） */
+    /* 右侧滑出详情抽屉（全程巡检视频 / 点位识别记录 / 标准任务报告） */
     .drawer-scrim {
       position: fixed;
       inset: var(--c-topbar-h) 0 0 0;
@@ -222,30 +411,15 @@
       gap: 14px;
     }
 
-    /* 抽屉内：真实巡检视频播放器 */
     .video-stage {
-      border-radius: 10px;
-      border: 1px solid var(--c-line);
-      overflow: hidden;
-      background: #030D17;
-      display: flex;
-      flex-direction: column;
+      border-radius: 10px; border: 1px solid var(--c-line); overflow: hidden;
+      background: #030D17; display: flex; flex-direction: column;
     }
-    .video-viewport {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #030D17;
-      position: relative;
-      overflow: hidden;
-    }
+    .video-viewport { width: 100%; aspect-ratio: 16 / 9; background: #030D17; position: relative; overflow: hidden; }
     .video-viewport svg { width: 100%; height: 100%; display: block; }
     .video-controls {
-      padding: 10px 14px;
-      background: rgba(4, 18, 32, 0.96);
-      border-top: 1px solid var(--c-line-soft);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      padding: 10px 14px; background: rgba(4, 18, 32, 0.96); border-top: 1px solid var(--c-line-soft);
+      display: flex; flex-direction: column; gap: 8px;
     }
     .vid-scrub-row { display: flex; align-items: center; gap: 10px; }
     .vid-track { position: relative; flex: 1; height: 18px; display: flex; align-items: center; cursor: pointer; }
@@ -260,18 +434,8 @@
     .vid-marker.pending { background: #64748B; }
     .vid-btn-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--c-text-2); }
 
-    .route-panel {
-      padding: 12px 14px;
-      border-radius: 9px;
-      background: rgba(5, 22, 38, 0.72);
-      border: 1px solid var(--c-line-soft);
-    }
-    .route-nodes {
-      margin-top: 10px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-      gap: 8px;
-    }
+    .route-panel { padding: 12px 14px; border-radius: 9px; background: rgba(5, 22, 38, 0.72); border: 1px solid var(--c-line-soft); }
+    .route-nodes { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; }
     .r-node {
       padding: 9px 10px; border-radius: 8px; border: 1px solid var(--c-line-soft);
       background: rgba(8, 32, 54, 0.78); cursor: pointer; display: flex; flex-direction: column;
@@ -287,100 +451,72 @@
       background: rgba(6, 26, 44, 0.8); align-items: center;
     }
     .rec-item.bad { border-color: rgba(251, 113, 133, 0.5); background: rgba(100, 22, 34, 0.22); }
-    .rec-thumb {
-      width: 168px; aspect-ratio: 16 / 10; border-radius: 6px; overflow: hidden;
-      border: 1px solid var(--c-line-soft); background: #04101C;
-    }
+    .rec-thumb { width: 168px; aspect-ratio: 16 / 10; border-radius: 6px; overflow: hidden; border: 1px solid var(--c-line-soft); background: #04101C; }
     .rec-thumb svg { width: 100%; height: 100%; display: block; }
 
-    .std-report {
-      background: #FFFFFF; color: #0F172A; border-radius: 8px;
-      padding: 22px 26px; font-size: 12.5px; line-height: 1.55;
-    }
+    .std-report { background: #FFFFFF; color: #0F172A; border-radius: 8px; padding: 22px 26px; font-size: 12.5px; line-height: 1.55; }
     .std-report h4 { font-size: 13.5px; color: #0F172A; margin: 14px 0 8px; padding-left: 8px; border-left: 3px solid #2563EB; }
     .std-report table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .std-report th, .std-report td { border: 1px solid #CBD5E1; padding: 6px 9px; text-align: left; }
     .std-report th { background: #F1F5F9; color: #334155; font-weight: 600; }
 
     @media (max-width: 1279px) {
-      .res-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .stat-ribbon { grid-template-columns: repeat(2, 1fr); }
       .res-drawer { width: 92vw; }
     }
   </style>
 </head>
 <body class="cmd-app-page">
   <main class="cmd-main">
-    <!-- 1. 顶部业务成果概览带（随下方筛选实时汇总） -->
-    <section class="res-kpi-strip" id="kpiStrip"></section>
-
-    <!-- 2. 多维检索栏（轻松应对 100+ 轮巡检任务快速定位） -->
-    <section class="res-filter-bar">
-      <div class="rf-left">
-        <div class="c-tabs" id="rangeTabs">
-          <button type="button" class="c-tab" data-days="1">今日</button>
-          <button type="button" class="c-tab active" data-days="7">近 7 天</button>
-          <button type="button" class="c-tab" data-days="30">近 30 天</button>
+    <!-- 顶部时间轴模式切换 + 高亮筛选 + 图例 -->
+    <section class="lane-toolbar">
+      <div class="lt-left">
+        <div class="c-tabs" id="axisModeTabs">
+          <button type="button" class="c-tab active" data-axis="7d">近 7 天全景泳道</button>
+          <button type="button" class="c-tab" data-axis="24h">当日 24h 时间轴</button>
         </div>
-        <div class="c-tabs" id="qualityTabs">
-          <button type="button" class="c-tab active" data-q="">全部结果</button>
-          <button type="button" class="c-tab" data-q="bad">仅看异常</button>
-          <button type="button" class="c-tab" data-q="ok">全部正常</button>
-          <button type="button" class="c-tab" data-q="incomplete">未完成/中断</button>
+        <div class="day-step-group" id="dayStepper" hidden>
+          <button type="button" id="prevDayBtn" title="前一天">‹</button>
+          <span class="day-step-label" id="activeDayLabel">2026-12-27（今天）</span>
+          <button type="button" id="nextDayBtn" title="后一天">›</button>
         </div>
-        <select class="c-select" id="planSelect" style="height:32px;max-width:190px;">
-          <option value="">全部巡检任务</option>
-        </select>
+        <div class="c-tabs" id="highlightTabs">
+          <button type="button" class="c-tab active" data-hl="">全部轮次</button>
+          <button type="button" class="c-tab" data-hl="bad">突出异常</button>
+          <button type="button" class="c-tab" data-hl="interrupted">突出中断</button>
+        </div>
         <select class="c-select" id="robotSelect" style="height:32px;">
           <option value="">全部机器狗</option>
         </select>
-        <select class="c-select" id="mapSelect" style="height:32px;max-width:175px;">
+        <select class="c-select" id="mapSelect" style="height:32px;max-width:180px;">
           <option value="">全部关联地图</option>
         </select>
-        <input class="c-input" id="kwInput" placeholder="搜索编号 / 任务名 / 设备 / 地图" style="width:205px;height:32px;" />
       </div>
-      <div class="rf-right">
-        <button type="button" class="c-btn c-btn-sm" id="resetFilterBtn">重置</button>
+      <div class="lt-right">
+        <div class="lane-legend">
+          <span><i style="background:#34D399"></i>正常完成</span>
+          <span><i style="background:#FB7185"></i>检出异常</span>
+          <span><i style="background:#FBBF24"></i>任务中断</span>
+          <span><i style="background:#38BDF8"></i>执行中</span>
+        </div>
         <a class="c-btn c-btn-sm" href="../视频存储.html">视频存储（后台）→</a>
       </div>
     </section>
 
-    <!-- 3. 高密度可视化巡检结果清单 + 独立固定分页条（零外层滚动条） -->
-    <section class="c-panel res-list-panel">
-      <div class="res-table-scroll">
-        <table class="res-table">
-          <thead>
-            <tr>
-              <th style="width:94px;">全程录像</th>
-              <th style="width:23%;">巡检任务 / 执行编号</th>
-              <th style="width:17%;">执勤设备 / 关联地图</th>
-              <th style="width:14%;">执行时段 / 耗时</th>
-              <th style="width:14%;">点位完成进度</th>
-              <th style="width:12%;">识别结果</th>
-              <th style="width:8%;">状态</th>
-              <th style="width:176px;text-align:right;">快捷查验</th>
-            </tr>
-          </thead>
-          <tbody id="resultTbody"></tbody>
-        </table>
-      </div>
-      <div class="pager-bar">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span id="pagerInfo">共 0 轮巡检结果</span>
-          <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--c-text-3);">
-            每页
-            <select class="c-select" id="pageSizeSel" style="height:26px;padding:0 22px 0 8px;font-size:11.5px;">
-              <option value="10">10 条</option>
-              <option value="12" selected>12 条</option>
-              <option value="20">20 条</option>
-            </select>
-          </label>
-        </div>
-        <div class="pager-btns" id="pagerBtns"></div>
+    <!-- 顶部 4 格轻量成果指标带 -->
+    <section class="stat-ribbon" id="statRibbon"></section>
+
+    <!-- 主舞台：巡检时间轴泳道图（一屏装下 100+ 轮，零表格、零分页） -->
+    <section class="c-panel swimlane-panel">
+      <div class="week-lanes-wrap" id="swimlaneStage"></div>
+      <div class="hover-bar">
+        <div id="hoverPreview">将鼠标悬停在任意时间胶囊上查看单轮摘要，<b>点击胶囊</b>直接滑出录像回放、点位记录与标准任务报告</div>
+        <span style="font-size:11px;color:var(--c-text-3);flex:none;" id="hoverHint">提示：点击上方任意日期列头可放大至该日 24h 时间轴</span>
       </div>
     </section>
   </main>
 
-  <!-- 右侧滑出详情抽屉（全程巡检视频 / 点位识别记录 / 标准任务报告） -->
+  <!-- 右侧滑出详情抽屉（支持同任务上一轮/下一轮切换 + 视频/点位/标准报告） -->
   <div class="drawer-scrim" id="drawerScrim" hidden></div>
   <aside class="res-drawer" id="resDrawer" role="region" aria-label="巡检任务结果详情" hidden></aside>
 
@@ -392,93 +528,102 @@
     const S = window.PORTAL_SHELL;
     S.mountTopbar('results');
 
-    // 基于 6 条核心实时记录，生成覆盖近 7 天共 108 轮的逼真全量数据集（用于真实验证百轮级检索与分页体验）
     const pad = n => String(n).padStart(2, '0');
-    function buildFullDataset() {
-      const base = D.executionRecords.map(r => ({ ...r, dayOffset: 0 }));
-      const extra = [];
-      const templates = D.executionRecords;
-      const slots = ['08:00', '09:30', '11:00', '13:30', '15:00', '16:30', '18:00', '20:00', '22:00'];
-      let seq = 20;
+    const DAYS_7 = Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(Date.UTC(2026, 11, 21 + i));
+      const str = dt.toISOString().slice(0, 10);
+      const w = '周' + '日一二三四五六'[dt.getUTCDay()];
+      return { dateStr: str, short: `${dt.getUTCMonth() + 1}-${pad(dt.getUTCDate())}`, week: w, isToday: i === 6 };
+    });
 
-      // 补充今日较早轮次（使今日达 16 轮）+ 过去 6 天每日 15~16 轮，总计 108 轮
-      for (let dOff = 0; dOff < 7; dOff++) {
-        const dt = new Date(Date.UTC(2026, 11, 27 - dOff));
-        const dateStr = dt.toISOString().slice(0, 10);
-        const daySlots = dOff === 0 ? slots.slice(0, 5) : slots;
-        const perDayRuns = dOff === 0 ? 10 : 16;
+    // 定义 6 条通用巡检任务泳道（基于基线数据模型，动态生成近 7 天共 108+ 轮执行结果）
+    const LANE_DEFS = [
+      { key: 'L1', planId: 'PL-01', name: '高压配电室红外测温专巡', robotId: 'D2-01', robotName: 'D2 Max-01', mapName: '110kV配电室_1F.pgm', videoScene: 'substation', totalPoints: 28, times: ['08:00', '12:00', '16:10', '20:00'], tplIdx: 0 },
+      { key: 'L2', planId: 'PL-04', name: '成品立体仓表计与卷帘门巡检', robotId: 'D2-04', robotName: 'D2 Max-04', mapName: '成品立体仓_高架区.pgm', videoScene: 'warehouse', totalPoints: 38, times: ['09:30', '13:30', '15:55', '21:30'], tplIdx: 1 },
+      { key: 'L3', planId: 'PL-03', name: '2# 冲压与焊装车间 EHS 巡查', robotId: 'D2-03', robotName: 'D2 Max-03', mapName: '2号冲压焊装车间_1F.pgm', videoScene: 'workshop', totalPoints: 36, times: ['09:00', '11:30', '15:20'], tplIdx: 2 },
+      { key: 'L4', planId: 'PL-02', name: '厂区主干道与消防环道巡逻', robotId: 'D2-02', robotName: 'D2 Max-02', mapName: '园区室外主干道_总图.pgm', videoScene: 'roadway', totalPoints: 18, times: ['08:30', '11:00', '14:00', '16:15'], tplIdx: 3 },
+      { key: 'L5', planId: 'PL-05', name: '1# 总装产线三色灯与气压表巡检', robotId: 'D2-05', robotName: 'D2 Max-05', mapName: '1号总装及周界_联图.pgm', videoScene: 'assembly', totalPoints: 42, times: ['10:00', '13:10', '18:00'], tplIdx: 4 },
+      { key: 'L6', planId: 'PL-06', name: '危化品库房防爆区烟火专巡', robotId: 'D2-06', robotName: 'D2 Max-06', mapName: '危化品防爆库_1F.pgm', videoScene: 'warehouse', totalPoints: 24, times: ['10:30', '16:00'], tplIdx: 1 }
+    ];
 
-        for (let i = 0; i < perDayRuns; i++) {
-          const tpl = templates[(i + dOff * 2) % templates.length];
-          const st = daySlots[i % daySlots.length];
-          const mins = 18 + ((i * 3 + dOff) % 12);
-          const secs = (i * 17 + dOff * 9) % 60;
-          const [sh, sm] = st.split(':').map(Number);
-          const endTotal = sh * 60 + sm + mins;
-          const endStr = `${pad(Math.floor(endTotal / 60) % 24)}:${pad(endTotal % 60)}`;
+    function buildSwimlaneRuns() {
+      const runs = [];
+      let seq = 1;
+      DAYS_7.forEach((day, dIdx) => {
+        LANE_DEFS.forEach((lane, lIdx) => {
+          const baseTpl = D.executionRecords[lane.tplIdx] || D.executionRecords[0];
+          lane.times.forEach((t, tIdx) => {
+            // 今日晚于 16:30 的尚未执行，不列入巡检结果
+            if (day.isToday && t > '16:30') return;
 
-          const seed = (dOff * 19 + i * 7 + tpl.totalPoints) % 17;
-          const isInterrupted = seed === 15;
-          const hasAlert = !isInterrupted && seed <= 1;
-          const donePts = isInterrupted ? Math.max(4, Math.floor(tpl.totalPoints * 0.46)) : tpl.totalPoints;
-          const alertCnt = hasAlert ? 1 : 0;
-          const normCnt = Math.max(0, donePts - alertCnt);
-          const idNum = String(1000 - (dOff * 20 + i + 1)).padStart(3, '0');
+            // 优先挂载真实核心记录（保证与告警中心/大屏 ID 100% 互通）
+            const realMatch = day.isToday && D.executionRecords.find(r => r.planId === lane.planId && r.startTime === t);
+            if (realMatch) {
+              runs.push({ ...realMatch, laneKey: lane.key, dayIdx: dIdx });
+              return;
+            }
 
-          extra.push({
-            ...tpl,
-            id: `EX-${dateStr.replace(/-/g, '')}-${idNum}`,
-            date: dateStr,
-            dayOffset: dOff,
-            execType: (i + dOff) % 7 === 0 ? '临时任务' : '定时任务',
-            startTime: st,
-            endTime: isInterrupted ? `${endStr}(中断)` : endStr,
-            duration: `${mins}分${pad(secs)}秒`,
-            donePoints: donePts,
-            missedPoints: tpl.totalPoints - donePts,
-            pointsDone: `${donePts} / ${tpl.totalPoints}`,
-            normalCount: normCnt,
-            alertCount: alertCnt,
-            status: isInterrupted ? '已中断' : '已完成',
-            videoLen: `${pad(mins)}:${pad(secs)}`,
-            videoFile: `${tpl.robotId}_${dateStr.replace(/-/g, '')}_${st.replace(':', '')}.mp4`,
-            videoSize: `${280 + ((i * 37 + dOff * 19) % 240)} MB`,
-            alertId: hasAlert ? (tpl.alertId || 'AL-20261227-01') : null,
-            pointResults: tpl.pointResults.map((pt, pIdx) => ({
-              ...pt,
-              state: isInterrupted && pIdx >= 2 ? 'pending' : 'done',
-              ok: hasAlert ? (pIdx === 0 ? false : true) : true,
-              time: isInterrupted && pIdx >= 2 ? '--:--' : `${pad(sh)}:${pad((sm + 3 + pIdx * 4) % 60)}:${pad((secs + pIdx * 11) % 60)}`
-            }))
+            const seed = (dIdx * 17 + lIdx * 11 + tIdx * 7) % 19;
+            // 危化品库房今天 16:00 模拟通信中断
+            const isInterrupted = (day.isToday && lane.key === 'L6' && t === '16:00') || seed === 17;
+            const hasAlert = !isInterrupted && (seed === 2 || seed === 9);
+            const donePts = isInterrupted ? Math.max(6, Math.floor(lane.totalPoints * 0.42)) : lane.totalPoints;
+            const alertCnt = hasAlert ? 1 : 0;
+            const normCnt = Math.max(0, donePts - alertCnt);
+            const mins = 17 + ((dIdx + lIdx * 3 + tIdx * 5) % 11);
+            const secs = (dIdx * 13 + tIdx * 19 + lIdx * 7) % 60;
+            const [sh, sm] = t.split(':').map(Number);
+            const endTot = sh * 60 + sm + mins;
+            const endStr = `${pad(Math.floor(endTot / 60) % 24)}:${pad(endTot % 60)}`;
+
+            runs.push({
+              ...baseTpl,
+              id: `EX-${day.dateStr.replace(/-/g, '')}-${String(seq++).padStart(3, '0')}`,
+              date: day.dateStr,
+              dayIdx: dIdx,
+              laneKey: lane.key,
+              planId: lane.planId,
+              planName: lane.name,
+              execType: (dIdx + tIdx) % 8 === 0 ? '临时任务' : '定时任务',
+              robotId: lane.robotId,
+              robotName: lane.robotName,
+              mapName: lane.mapName,
+              videoScene: lane.videoScene,
+              startTime: t,
+              endTime: isInterrupted ? `${endStr}(中断)` : endStr,
+              duration: `${mins}分${pad(secs)}秒`,
+              totalPoints: lane.totalPoints,
+              donePoints: donePts,
+              missedPoints: lane.totalPoints - donePts,
+              pointsDone: `${donePts} / ${lane.totalPoints}`,
+              normalCount: normCnt,
+              alertCount: alertCnt,
+              status: isInterrupted ? '已中断' : '已完成',
+              videoLen: `${pad(mins)}:${pad(secs)}`,
+              videoFile: `${lane.robotId}_${day.dateStr.replace(/-/g, '')}_${t.replace(':', '')}.mp4`,
+              videoSize: `${290 + ((seq * 23) % 220)} MB`,
+              alertId: hasAlert ? (baseTpl.alertId || 'AL-20261227-01') : null,
+              pointResults: baseTpl.pointResults.map((pt, pIdx) => ({
+                ...pt,
+                state: isInterrupted && pIdx >= 2 ? 'pending' : 'done',
+                ok: hasAlert ? (pIdx === 0 ? false : true) : true,
+                time: isInterrupted && pIdx >= 2 ? '--:--' : `${pad(sh)}:${pad((sm + 3 + pIdx * 4) % 60)}:${pad((secs + pIdx * 9) % 60)}`
+              }))
+            });
           });
-          seq++;
-        }
-      }
-      return [...base, ...extra];
-    }
-
-    const ALL_RUNS = buildFullDataset();
-
-    // 预生成 5 种小型录像封面 SVG 缓存（确保渲染 100+ 轮筛选/翻页零卡顿）
-    const thumbCache = {};
-    function getMiniThumb(scene) {
-      if (!thumbCache[scene]) {
-        thumbCache[scene] = S.renderPatrolVideoSvg(scene, {
-          robotName: '', timecode: '', duration: '', channel: '1080P', pointLabel: '', speed: ''
         });
-      }
-      return thumbCache[scene];
+      });
+      return runs;
     }
+
+    const ALL_RUNS = buildSwimlaneRuns();
 
     const params = new URLSearchParams(location.search);
-    let filterDays = 7;
-    let filterQuality = params.get('quality') || '';
-    let filterPlan = '';
+    let axisMode = '7d'; // '7d' | '24h'
+    let activeDayIdx = 6; // 默认今天 (12-27)
+    let highlight = params.get('quality') === 'bad' ? 'bad' : '';
     let filterRobot = '';
     let filterMap = '';
-    let keyword = '';
-    let currentPage = 1;
-    let pageSize = 12;
 
     let drawerRunId = '';
     let drawerTab = 'video';
@@ -490,19 +635,11 @@
     let videoIR = false;
     let playInterval = null;
 
-    // 填充下拉筛选
-    const planSelect = document.getElementById('planSelect');
-    [...new Set(ALL_RUNS.map(r => r.planName))].forEach(n => {
-      planSelect.insertAdjacentHTML('beforeend', `<option value="${n}">${n}</option>`);
-    });
+    // 填充筛选下拉
     const robotSelect = document.getElementById('robotSelect');
-    D.robots.forEach(r => {
-      robotSelect.insertAdjacentHTML('beforeend', `<option value="${r.id}">${r.shortName}</option>`);
-    });
+    D.robots.forEach(r => robotSelect.insertAdjacentHTML('beforeend', `<option value="${r.id}">${r.shortName}</option>`));
     const mapSelect = document.getElementById('mapSelect');
-    [...new Set(ALL_RUNS.map(r => r.mapName))].forEach(m => {
-      mapSelect.insertAdjacentHTML('beforeend', `<option value="${m}">${m}</option>`);
-    });
+    [...new Set(LANE_DEFS.map(l => l.mapName))].forEach(m => mapSelect.insertAdjacentHTML('beforeend', `<option value="${m}">${m}</option>`));
 
     function parseDurationSec(mmss) {
       const [m, s] = String(mmss || '20:00').split(':').map(Number);
@@ -518,151 +655,237 @@
       if (playInterval) { clearInterval(playInterval); playInterval = null; }
     }
 
-    function getFilteredRuns() {
-      const kw = keyword.trim().toLowerCase();
-      return ALL_RUNS.filter(r => {
-        if (filterDays === 1 && r.dayOffset > 0) return false;
-        if (filterDays === 7 && r.dayOffset >= 7) return false;
-        if (filterQuality === 'bad' && r.alertCount === 0) return false;
-        if (filterQuality === 'ok' && (r.alertCount > 0 || r.status !== '已完成')) return false;
-        if (filterQuality === 'incomplete' && r.status === '已完成') return false;
-        if (filterPlan && r.planName !== filterPlan) return false;
-        if (filterRobot && r.robotId !== filterRobot) return false;
-        if (filterMap && r.mapName !== filterMap) return false;
-        if (kw && !`${r.id} ${r.planName} ${r.robotName} ${r.mapName} ${r.date}`.toLowerCase().includes(kw)) return false;
+    function visibleLanes() {
+      return LANE_DEFS.filter(l => {
+        if (filterRobot && l.robotId !== filterRobot) return false;
+        if (filterMap && l.mapName !== filterMap) return false;
         return true;
       });
     }
 
-    function renderList() {
-      const list = getFilteredRuns();
-      const total = list.length;
-      const totalPages = Math.max(1, Math.ceil(total / pageSize));
-      if (currentPage > totalPages) currentPage = totalPages;
+    function runClass(r) {
+      if (r.status === '进行中') return 'running';
+      if (r.status === '已中断') return 'interrupted';
+      if (r.alertCount > 0) return 'bad';
+      return 'ok';
+    }
 
-      // 1. 顶部业务成果统计联动
-      const doneRuns = list.filter(r => r.status === '已完成').length;
-      const runningRuns = list.filter(r => r.status === '进行中').length;
-      const interruptRuns = list.filter(r => r.status === '已中断').length;
-      const compRate = total ? ((doneRuns / total) * 100).toFixed(1) : '0.0';
-      const totalPts = list.reduce((a, r) => a + r.donePoints, 0);
-      const totalAlerts = list.reduce((a, r) => a + r.alertCount, 0);
-      const totalHours = (list.reduce((a, r) => a + parseDurationSec(r.videoLen), 0) / 3600).toFixed(1);
+    function isDimmed(r) {
+      if (!highlight) return false;
+      if (highlight === 'bad') return r.alertCount === 0;
+      if (highlight === 'interrupted') return r.status !== '已中断';
+      return false;
+    }
 
-      document.getElementById('kpiStrip').innerHTML = `
-        <div class="rk-card">
-          <div><span>当前筛选巡检轮次</span><b>${total} <small style="font-size:12px;color:var(--c-text-3);">轮</small></b></div>
-          <div class="rk-sub">定时 ${list.filter(r => r.execType === '定时任务').length} 轮<br/>临时 ${list.filter(r => r.execType === '临时任务').length} 轮</div>
+    function renderStats(runs) {
+      const total = runs.length;
+      const done = runs.filter(r => r.status === '已完成').length;
+      const running = runs.filter(r => r.status === '进行中').length;
+      const inter = runs.filter(r => r.status === '已中断').length;
+      const errRuns = runs.filter(r => r.alertCount > 0).length;
+      const pts = runs.reduce((a, r) => a + r.donePoints, 0);
+      const alerts = runs.reduce((a, r) => a + r.alertCount, 0);
+      const hrs = (runs.reduce((a, r) => a + parseDurationSec(r.videoLen), 0) / 3600).toFixed(1);
+      const rate = total ? (((done + running) / total) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('statRibbon').innerHTML = `
+        <div class="sr-box">
+          <div><span>${axisMode === '7d' ? '近 7 天总巡检轮次' : `${DAYS_7[activeDayIdx].short} 当日轮次`}</span><b>${total} <small style="font-size:12px;color:var(--c-text-3);">轮</small></b></div>
+          <div class="sr-meta">全部浓缩于泳道图<br/>无需翻页一眼扫清</div>
         </div>
-        <div class="rk-card">
-          <div><span>任务正常完成率</span><b style="color:var(--c-mint);">${compRate}%</b></div>
-          <div class="rk-sub">已完成 ${doneRuns} · 在巡 ${runningRuns}<br/>中断 ${interruptRuns} 轮</div>
+        <div class="sr-box">
+          <div><span>异常与中断检出</span><b style="color:${(errRuns + inter) ? 'var(--c-red)' : 'var(--c-mint)'};">${errRuns} <small style="font-size:12px;color:var(--c-text-3);">异常</small> · ${inter} <small style="font-size:12px;color:var(--c-text-3);">中断</small></b></div>
+          <div class="sr-meta">红/橙胶囊高亮定位<br/>点击直接播当轮录像</div>
         </div>
-        <div class="rk-card">
-          <div><span>累计点位识别</span><b style="color:var(--c-cyan);">${totalPts.toLocaleString()} <small style="font-size:12px;color:var(--c-text-3);">点次</small></b></div>
-          <div class="rk-sub">正常 ${(totalPts - totalAlerts).toLocaleString()}<br/><span style="color:${totalAlerts ? 'var(--c-red)' : 'var(--c-mint)'};">检出异常 ${totalAlerts}</span></div>
+        <div class="sr-box">
+          <div><span>累计点位识别</span><b style="color:var(--c-cyan);">${pts.toLocaleString()} <small style="font-size:12px;color:var(--c-text-3);">点次</small></b></div>
+          <div class="sr-meta">正常 ${(pts - alerts).toLocaleString()} · 异常 ${alerts}<br/>完成率 ${rate}%</div>
         </div>
-        <div class="rk-card">
-          <div><span>已归档全程录像</span><b>${total} <small style="font-size:12px;color:var(--c-text-3);">段</small></b></div>
-          <div class="rk-sub">总时长 ${totalHours} 小时<br/>全部支持在线回放与报告导出</div>
+        <div class="sr-box">
+          <div><span>全程巡检录像归档</span><b>${total} <small style="font-size:12px;color:var(--c-text-3);">段</small></b></div>
+          <div class="sr-meta">累计 ${hrs} 小时<br/>每轮均配标准任务报告</div>
         </div>
       `;
+    }
 
-      // 2. 当前页表格渲染
-      const startIdx = (currentPage - 1) * pageSize;
-      const pageItems = list.slice(startIdx, startIdx + pageSize);
-      const tbody = document.getElementById('resultTbody');
+    function bindHoverPreview(container) {
+      const bar = document.getElementById('hoverPreview');
+      container.querySelectorAll('[data-run-id]').forEach(el => {
+        el.addEventListener('mouseenter', () => {
+          const r = ALL_RUNS.find(x => x.id === el.dataset.runId);
+          if (!r) return;
+          const stBadge = r.status === '已中断'
+            ? `<span style="color:var(--c-amber);font-weight:700;">中断 (${r.pointsDone})</span>`
+            : r.alertCount
+              ? `<span style="color:var(--c-red);font-weight:700;">检出 ${r.alertCount} 项异常</span>`
+              : `<span style="color:var(--c-mint);font-weight:700;">全部正常 (${r.pointsDone})</span>`;
+          bar.innerHTML = `<b>${r.planName}</b> · <span style="font-family:monospace;color:var(--c-cyan);">${r.id}</span> · ${r.date} ${r.startTime}–${r.endTime} · ${r.robotName} · ${stBadge} — 点击查看全程录像与报告`;
+        });
+        el.onclick = () => openDrawer(el.dataset.runId, 'video');
+      });
+    }
 
-      if (!pageItems.length) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:48px;color:var(--c-text-3);">未找到符合条件的巡检任务结果，可调整筛选条件或点击重置</td></tr>`;
-      } else {
-        tbody.innerHTML = pageItems.map(r => {
-          const pct = Math.round((r.donePoints / Math.max(1, r.totalPoints)) * 100);
-          const barCls = r.status === '已中断' ? 'warn' : pct === 100 ? 'ok' : '';
-          const statusCls = r.status === '进行中' ? 'info' : r.status === '已中断' ? 'warning' : 'success';
+    function render7DaySwimlane() {
+      const lanes = visibleLanes();
+      const laneKeys = new Set(lanes.map(l => l.key));
+      const scopedRuns = ALL_RUNS.filter(r => laneKeys.has(r.laneKey));
+      renderStats(scopedRuns);
+
+      document.getElementById('dayStepper').hidden = true;
+      document.getElementById('hoverHint').textContent = '提示：点击任意日期列头可放大至该日 24h 时间轴';
+
+      const headDaysHtml = DAYS_7.map((d, idx) => {
+        const dayRuns = scopedRuns.filter(r => r.dayIdx === idx);
+        const errs = dayRuns.filter(r => r.alertCount > 0).length;
+        const inters = dayRuns.filter(r => r.status === '已中断').length;
+        return `
+          <div class="wl-day-col-head ${d.isToday ? 'today' : ''}" data-zoom-day="${idx}" title="点击放大查看 ${d.dateStr} 当日 24 小时时间轴">
+            <div class="wl-day-top">
+              <b>${d.short} ${d.week}</b>
+              ${d.isToday ? '<span class="c-badge info" style="font-size:9.5px;padding:1px 6px;">今天</span>' : `<span style="font-size:10.5px;color:var(--c-text-3);">${dayRuns.length} 轮</span>`}
+            </div>
+            <div class="wl-day-sub">
+              <span style="color:${errs ? 'var(--c-red)' : inters ? 'var(--c-amber)' : 'var(--c-mint)'};">
+                ${errs ? `${errs} 异常` : inters ? `${inters} 中断` : '全正常'}
+              </span>
+              <span style="color:var(--c-cyan);">24h ›</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const rowsHtml = lanes.map(lane => {
+        const laneRuns = scopedRuns.filter(r => r.laneKey === lane.key);
+        const errCnt = laneRuns.filter(r => r.alertCount > 0).length;
+        const interCnt = laneRuns.filter(r => r.status === '已中断').length;
+
+        const cellsHtml = DAYS_7.map((d, dIdx) => {
+          const cellRuns = laneRuns.filter(r => r.dayIdx === dIdx);
           return `
-            <tr class="${r.alertCount ? 'has-err' : ''}" data-open-run="${r.id}">
-              <td>
-                <div class="mini-vid" title="点击回放全程巡检视频">
-                  ${getMiniThumb(r.videoScene)}
-                  <div class="mini-vid-play">▶</div>
-                  <span class="mini-vid-len">${r.videoLen}</span>
-                </div>
-              </td>
-              <td>
-                <span class="cell-main" title="${r.planName}">${r.planName}</span>
-                <div class="cell-sub">
-                  <span style="font-family:monospace;color:var(--c-cyan);">${r.id}</span>
-                  <span class="c-badge ${r.execType === '临时任务' ? 'warning' : 'neutral'}" style="font-size:9.5px;padding:0 5px;">${r.execType}</span>
-                </div>
-              </td>
-              <td>
-                <span class="cell-main">${r.robotName}</span>
-                <div class="cell-sub" title="${r.mapName}">${r.mapName}</div>
-              </td>
-              <td>
-                <span class="cell-main" style="font-family:monospace;font-size:12px;">${r.date.slice(5)} ${r.startTime}–${r.endTime}</span>
-                <div class="cell-sub">耗时 ${r.duration}</div>
-              </td>
-              <td>
-                <div class="prog-wrap">
-                  <div class="prog-meta"><span>${r.pointsDone} 点位</span><b>${pct}%</b></div>
-                  <div class="prog-bar ${barCls}"><i style="width:${pct}%"></i></div>
-                </div>
-              </td>
-              <td>
-                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                  <span class="c-badge success">正常 ${r.normalCount}</span>
-                  ${r.alertCount ? `<span class="c-badge danger">异常 ${r.alertCount}</span>` : ''}
-                </div>
-              </td>
-              <td><span class="c-badge ${statusCls}">${r.status}</span></td>
-              <td style="text-align:right;white-space:nowrap;">
-                <button type="button" class="c-btn c-btn-sm c-btn-primary" data-tab="video">录像</button>
-                <button type="button" class="c-btn c-btn-sm" data-tab="points">点位</button>
-                <button type="button" class="c-btn c-btn-sm" data-tab="report">报告</button>
-              </td>
-            </tr>
+            <div class="wl-cell ${d.isToday ? 'today' : ''}">
+              ${cellRuns.map(r => {
+                const cls = runClass(r);
+                const dim = isDimmed(r) ? 'dim' : '';
+                const dotColor = cls === 'bad' ? '#FDA4AF' : cls === 'interrupted' ? '#FDE68A' : cls === 'running' ? '#7DD3FC' : '#6EE7B7';
+                const tag = cls === 'bad' ? '!' : cls === 'interrupted' ? '中断' : cls === 'running' ? '在巡' : '';
+                return `
+                  <button type="button" class="run-chip ${cls} ${dim}" data-run-id="${r.id}">
+                    <span class="chip-dot" style="background:${dotColor}"></span>
+                    <span>${r.startTime}</span>
+                    ${tag ? `<span style="font-size:9.5px;">${tag}</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
           `;
         }).join('');
-      }
 
-      tbody.querySelectorAll('tr[data-open-run]').forEach(tr => {
-        tr.onclick = e => {
-          const btn = e.target.closest('button[data-tab]');
-          openDrawer(tr.dataset.openRun, btn ? btn.dataset.tab : 'video');
-        };
-      });
+        return `
+          <div class="wl-row">
+            <div class="wl-lane-title">
+              <b title="${lane.name}">${lane.name}</b>
+              <div class="wl-lane-meta">${lane.robotName} · ${lane.mapName}</div>
+              <div class="wl-lane-stats">
+                <span>近7天 <b>${laneRuns.length}</b> 轮</span>
+                ${errCnt ? `<span style="color:var(--c-red);">异常 ${errCnt}</span>` : '<span style="color:var(--c-mint);">零异常</span>'}
+                ${interCnt ? `<span style="color:var(--c-amber);">中断 ${interCnt}</span>` : ''}
+              </div>
+            </div>
+            ${cellsHtml}
+          </div>
+        `;
+      }).join('');
 
-      // 3. 底部分页渲染
-      const showFrom = total ? startIdx + 1 : 0;
-      const showTo = Math.min(total, startIdx + pageSize);
-      document.getElementById('pagerInfo').innerHTML = `共 <b>${total}</b> 轮巡检结果 · 当前展示第 ${showFrom}–${showTo} 轮（第 ${currentPage} / ${totalPages} 页）`;
-
-      const pages = [];
-      for (let p = 1; p <= totalPages; p++) {
-        if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) pages.push(p);
-        else if (pages[pages.length - 1] !== '...') pages.push('...');
-      }
-      const pagerBtns = document.getElementById('pagerBtns');
-      pagerBtns.innerHTML = `
-        <button type="button" class="pg-btn" data-pg="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}>‹ 上一页</button>
-        ${pages.map(p => p === '...'
-          ? `<span style="padding:0 4px;color:var(--c-text-3);">…</span>`
-          : `<button type="button" class="pg-btn ${p === currentPage ? 'active' : ''}" data-pg="${p}">${p}</button>`
-        ).join('')}
-        <button type="button" class="pg-btn" data-pg="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}>下一页 ›</button>
+      const stage = document.getElementById('swimlaneStage');
+      stage.innerHTML = `
+        <div class="wl-head">
+          <div class="wl-corner"><span>巡检任务泳道（${lanes.length}）</span><span style="font-size:10.5px;color:var(--c-text-3);">按任务聚合</span></div>
+          ${headDaysHtml}
+        </div>
+        <div class="wl-body" style="--lane-count:${Math.max(1, lanes.length)}">${rowsHtml}</div>
       `;
-      pagerBtns.querySelectorAll('button[data-pg]').forEach(b => {
-        b.onclick = () => {
-          const target = Number(b.dataset.pg);
-          if (target >= 1 && target <= totalPages) {
-            currentPage = target;
-            renderList();
-            document.querySelector('.res-table-scroll').scrollTop = 0;
-          }
+
+      stage.querySelectorAll('[data-zoom-day]').forEach(h => {
+        h.onclick = () => {
+          activeDayIdx = Number(h.dataset.zoomDay);
+          axisMode = '24h';
+          renderMain();
         };
       });
+      bindHoverPreview(stage);
+    }
+
+    function timeToPct(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      const mins = Math.max(360, Math.min(1440, h * 60 + m)); // 06:00 (360) -> 24:00 (1440)
+      return ((mins - 360) / (1440 - 360)) * 90 + 2; // 2%..92% 避免右侧贴边溢出
+    }
+
+    function render24hSwimlane() {
+      const lanes = visibleLanes();
+      const laneKeys = new Set(lanes.map(l => l.key));
+      const dayObj = DAYS_7[activeDayIdx];
+      const scopedRuns = ALL_RUNS.filter(r => laneKeys.has(r.laneKey) && r.dayIdx === activeDayIdx);
+      renderStats(scopedRuns);
+
+      document.getElementById('dayStepper').hidden = false;
+      document.getElementById('activeDayLabel').textContent = `${dayObj.dateStr} ${dayObj.week}${dayObj.isToday ? '（今天）' : ''}`;
+      document.getElementById('prevDayBtn').disabled = activeDayIdx <= 0;
+      document.getElementById('nextDayBtn').disabled = activeDayIdx >= DAYS_7.length - 1;
+      document.getElementById('hoverHint').textContent = '提示：当前展示 06:00–24:00 精确执行时刻，点击胶囊播全程录像';
+
+      const ticks = ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
+      const nowLeftPct = timeToPct('16:30');
+
+      const rowsHtml = lanes.map(lane => {
+        const laneRuns = scopedRuns.filter(r => r.laneKey === lane.key);
+        const errCnt = laneRuns.filter(r => r.alertCount > 0).length;
+
+        return `
+          <div class="day-row">
+            <div class="wl-lane-title">
+              <b title="${lane.name}">${lane.name}</b>
+              <div class="wl-lane-meta">${lane.robotName} · ${lane.mapName}</div>
+              <div class="wl-lane-stats">
+                <span>当日 <b>${laneRuns.length}</b> 轮</span>
+                ${errCnt ? `<span style="color:var(--c-red);">异常 ${errCnt}</span>` : '<span style="color:var(--c-mint);">正常</span>'}
+              </div>
+            </div>
+            <div class="day-track">
+              ${dayObj.isToday ? `<div class="now-line" style="left:${nowLeftPct}%;" title="当前时间 16:30"></div>` : ''}
+              ${laneRuns.map(r => {
+                const cls = runClass(r);
+                const dim = isDimmed(r) ? 'dim' : '';
+                const leftPct = timeToPct(r.startTime);
+                const statusLabel = cls === 'bad' ? `异常 ${r.alertCount}` : cls === 'interrupted' ? '中断' : cls === 'running' ? '在巡' : '正常';
+                return `
+                  <button type="button" class="track-pill ${cls} ${dim}" style="left:${leftPct}%;" data-run-id="${r.id}">
+                    <div class="tp-top"><span>${r.startTime}</span><span>${statusLabel}</span></div>
+                    <div class="tp-bot">${r.pointsDone} 点位 · ${r.duration}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const stage = document.getElementById('swimlaneStage');
+      stage.innerHTML = `
+        <div class="day-axis-head">
+          <div class="wl-corner"><span>巡检任务泳道（${lanes.length}）</span><span style="font-size:10.5px;color:var(--c-text-3);">24h 刻度</span></div>
+          <div class="axis-ticks">${ticks.map(t => `<div class="axis-tick">${t}</div>`).join('')}</div>
+        </div>
+        <div class="wl-body" style="--lane-count:${Math.max(1, lanes.length)}">${rowsHtml}</div>
+      `;
+      bindHoverPreview(stage);
+    }
+
+    function renderMain() {
+      document.querySelectorAll('#axisModeTabs .c-tab').forEach(b => b.classList.toggle('active', b.dataset.axis === axisMode));
+      document.querySelectorAll('#highlightTabs .c-tab').forEach(b => b.classList.toggle('active', b.dataset.hl === highlight));
+      if (axisMode === '24h') render24hSwimlane();
+      else render7DaySwimlane();
     }
 
     function openDrawer(runId, tab = 'video') {
@@ -716,6 +939,12 @@
       scrim.hidden = false;
       drawer.hidden = false;
 
+      // 计算同泳道（同任务）的上一轮 / 下一轮，支持抽屉内无缝翻轮
+      const sameLane = ALL_RUNS.filter(r => r.laneKey === run.laneKey);
+      const curIdx = sameLane.findIndex(r => r.id === run.id);
+      const prevRun = curIdx > 0 ? sameLane[curIdx - 1] : null;
+      const nextRun = curIdx >= 0 && curIdx < sameLane.length - 1 ? sameLane[curIdx + 1] : null;
+
       const pct = Math.round((run.donePoints / Math.max(1, run.totalPoints)) * 100);
       let bodyHtml = '';
 
@@ -751,7 +980,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
               <div>
                 <b style="font-size:13.5px;color:#F0F9FF;">本轮巡检路线与点位完成情况</b>
-                <span style="font-size:11.5px;color:var(--c-text-3);margin-left:8px;">已巡 ${run.donePoints} / ${run.totalPoints}（${pct}%）· 点击已巡点位直接跳转录像时刻</span>
+                <span style="font-size:11.5px;color:var(--c-text-3);margin-left:8px;">已巡 ${run.donePoints} / ${run.totalPoints}（${pct}%）· 点击已巡点位跳转录像时刻</span>
               </div>
               <span class="c-badge ${run.missedPoints ? 'warning' : 'success'}">${run.missedPoints ? `尚余 ${run.missedPoints} 点未巡` : '路线全部覆盖'}</span>
             </div>
@@ -874,7 +1103,11 @@
               ${run.id} · ${run.robotName} · ${run.mapName} · ${run.date} ${run.startTime}–${run.endTime}
             </div>
           </div>
-          <button type="button" class="c-modal-close" id="closeDrawerBtn" title="关闭 (Esc)">×</button>
+          <div style="display:flex;align-items:center;gap:7px;flex:none;">
+            <button type="button" class="c-btn c-btn-sm" id="prevRunBtn" ${prevRun ? '' : 'disabled'}>‹ 上一轮</button>
+            <button type="button" class="c-btn c-btn-sm" id="nextRunBtn" ${nextRun ? '' : 'disabled'}>下一轮 ›</button>
+            <button type="button" class="c-modal-close" id="closeDrawerBtn" title="关闭 (Esc)">×</button>
+          </div>
         </div>
         <div class="drawer-subnav">
           <div class="c-tabs" id="drawerTabs">
@@ -888,6 +1121,8 @@
       `;
 
       document.getElementById('closeDrawerBtn').onclick = closeDrawer;
+      document.getElementById('prevRunBtn').onclick = () => { if (prevRun) openDrawer(prevRun.id, drawerTab); };
+      document.getElementById('nextRunBtn').onclick = () => { if (nextRun) openDrawer(nextRun.id, drawerTab); };
       drawer.querySelectorAll('#drawerTabs .c-tab').forEach(b => {
         b.onclick = () => { stopVideo(); drawerTab = b.dataset.dtab; renderDrawer(); };
       });
@@ -948,40 +1183,21 @@
       }
     }
 
-    // 绑定筛选与分页
-    document.querySelectorAll('#rangeTabs .c-tab').forEach(b => {
-      b.onclick = () => {
-        filterDays = Number(b.dataset.days);
-        currentPage = 1;
-        document.querySelectorAll('#rangeTabs .c-tab').forEach(x => x.classList.toggle('active', Number(x.dataset.days) === filterDays));
-        renderList();
-      };
+    // 工具栏事件
+    document.querySelectorAll('#axisModeTabs .c-tab').forEach(b => {
+      b.onclick = () => { axisMode = b.dataset.axis; renderMain(); };
     });
-    document.querySelectorAll('#qualityTabs .c-tab').forEach(b => {
-      b.onclick = () => {
-        filterQuality = b.dataset.q;
-        currentPage = 1;
-        document.querySelectorAll('#qualityTabs .c-tab').forEach(x => x.classList.toggle('active', x.dataset.q === filterQuality));
-        renderList();
-      };
+    document.querySelectorAll('#highlightTabs .c-tab').forEach(b => {
+      b.onclick = () => { highlight = b.dataset.hl; renderMain(); };
     });
-    planSelect.onchange = () => { filterPlan = planSelect.value; currentPage = 1; renderList(); };
-    robotSelect.onchange = () => { filterRobot = robotSelect.value; currentPage = 1; renderList(); };
-    mapSelect.onchange = () => { filterMap = mapSelect.value; currentPage = 1; renderList(); };
-    document.getElementById('kwInput').oninput = e => { keyword = e.target.value; currentPage = 1; renderList(); };
-    document.getElementById('pageSizeSel').onchange = e => { pageSize = Number(e.target.value); currentPage = 1; renderList(); };
-    document.getElementById('resetFilterBtn').onclick = () => {
-      filterDays = 7; filterQuality = ''; filterPlan = ''; filterRobot = ''; filterMap = ''; keyword = ''; currentPage = 1;
-      planSelect.value = ''; robotSelect.value = ''; mapSelect.value = ''; document.getElementById('kwInput').value = '';
-      document.querySelectorAll('#rangeTabs .c-tab').forEach(x => x.classList.toggle('active', Number(x.dataset.days) === 7));
-      document.querySelectorAll('#qualityTabs .c-tab').forEach(x => x.classList.toggle('active', x.dataset.q === ''));
-      renderList();
-    };
+    document.getElementById('prevDayBtn').onclick = () => { if (activeDayIdx > 0) { activeDayIdx--; renderMain(); } };
+    document.getElementById('nextDayBtn').onclick = () => { if (activeDayIdx < DAYS_7.length - 1) { activeDayIdx++; renderMain(); } };
+    robotSelect.onchange = () => { filterRobot = robotSelect.value; renderMain(); };
+    mapSelect.onchange = () => { filterMap = mapSelect.value; renderMain(); };
     document.getElementById('drawerScrim').onclick = closeDrawer;
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerRunId) closeDrawer(); });
 
-    document.querySelectorAll('#qualityTabs .c-tab').forEach(x => x.classList.toggle('active', x.dataset.q === filterQuality));
-    renderList();
+    renderMain();
     const initRun = params.get('run');
     if (initRun && ALL_RUNS.some(r => r.id === initRun)) {
       openDrawer(initRun, 'video');
