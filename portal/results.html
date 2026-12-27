@@ -603,12 +603,21 @@
               videoFile: `${lane.robotId}_${day.dateStr.replace(/-/g, '')}_${t.replace(':', '')}.mp4`,
               videoSize: `${290 + ((seq * 23) % 220)} MB`,
               alertId: hasAlert ? (baseTpl.alertId || 'AL-20261227-01') : null,
-              pointResults: baseTpl.pointResults.map((pt, pIdx) => ({
-                ...pt,
-                state: isInterrupted && pIdx >= 2 ? 'pending' : 'done',
-                ok: hasAlert ? (pIdx === 0 ? false : true) : true,
-                time: isInterrupted && pIdx >= 2 ? '--:--' : `${pad(sh)}:${pad((sm + 3 + pIdx * 4) % 60)}:${pad((secs + pIdx * 9) % 60)}`
-              }))
+              pointResults: baseTpl.pointResults.map((pt, pIdx) => {
+                const isPending = isInterrupted && pIdx >= 2;
+                const tplHasErr = baseTpl.pointResults.some(x => !x.ok);
+                const ptOk = hasAlert ? (tplHasErr ? pt.ok : pIdx !== 0) : true;
+                const val = isPending ? '未到达巡检点位' : ptOk && !pt.ok ? '巡检识别正常' : pt.value;
+                const sval = isPending ? '未巡' : ptOk && !pt.ok ? '正常' : pt.shortVal;
+                return {
+                  ...pt,
+                  state: isPending ? 'pending' : 'done',
+                  ok: ptOk,
+                  value: val,
+                  shortVal: sval,
+                  time: isPending ? '--:--' : `${pad(sh)}:${pad((sm + 3 + pIdx * 4) % 60)}:${pad((secs + pIdx * 9) % 60)}`
+                };
+              })
             });
           });
         });
