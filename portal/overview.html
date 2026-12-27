@@ -840,7 +840,7 @@
               </div>
               <div style="display:flex;flex-direction:column;gap:7px;">
                 <a class="c-btn c-btn-primary" href="live-ops.html?robot=${r.id}">前往实时监控看双光画面 / 喊话 →</a>
-                <a class="c-btn" href="operations.html">查看巡检任务</a>
+                <a class="c-btn" href="tasks.html">查看巡检排班日历</a>
               </div>
             `;
             return;
@@ -859,7 +859,7 @@
             <div class="obj-metric" style="margin-bottom:12px;"><span>最近机器狗巡检读数 / 识别结果</span><b style="font-size:13px;color:${eq.status==='danger'?'#FB7185':'#38BDF8'}">${eq.reading}</b></div>
             <div style="display:flex;flex-direction:column;gap:7px;">
               <a class="c-btn c-btn-primary" href="alerts.html?id=${hudAlerts.find(a=>a.zoneId===z.id)?.id || ''}">${hudAlerts.some(a=>a.zoneId===z.id)?"查看区域告警":"查看全部告警"} →</a>
-              <a class="c-btn" href="operations.html?tab=records">查看历史巡检读数与录像</a>
+              <a class="c-btn" href="results.html">查看巡检结果与录像</a>
             </div>
           `;
           return;

@@ -159,7 +159,7 @@
   <div class="c-modal-mask" id="roiConfigModal" hidden>
     <div class="c-modal" style="width:min(460px,100%);">
       <div class="c-modal-head">
-        <h3>自定义 人工成本估算口径（透明可审计）</h3>
+        <h3>自定义人工成本估算口径（透明可审计）</h3>
         <button class="c-modal-close" id="closeRoiCfg">×</button>
       </div>
       <div class="c-modal-body" style="display:flex;flex-direction:column;gap:14px;">
@@ -400,7 +400,7 @@
       D.saveState({ roiConfig: { factor, hourlyWage } });
       cfgModal.hidden = true;
       renderRoi();
-      S.toast(`已按 ${factor}x 效率系数 × ¥${hourlyWage}/h 更新 人工成本估算结果`);
+      S.toast(`已按 ${factor}x 效率系数 × ¥${hourlyWage}/h 更新人工成本估算结果`);
     };
 
     const rModal = document.getElementById('reportModal');
@@ -424,7 +424,7 @@
     document.getElementById('openReportBtn').onclick = openReport;
     document.getElementById('closeReportModal').onclick = () => { rModal.hidden = true; };
     document.getElementById('printPdfBtn').onclick = () => window.print();
-    document.getElementById('pushFeishuBtn').onclick = () => S.toast('模拟推送《智造一号工厂园区自主巡检报告》推送至飞书管理群');
+    document.getElementById('pushFeishuBtn').onclick = () => S.toast('已将《智造一号工厂园区自主巡检报告》推送至飞书管理群（演示）');
 
     S.mountTopbar('insights');
     renderRoi(); renderTrend(); renderThermal('cabinet3'); renderZoneRank();
