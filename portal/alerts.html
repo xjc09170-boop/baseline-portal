@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>告警与事件中心 · 巡检智控平台（业务前台）</title>
+  <link rel="stylesheet" href="portal-shell.css" />
+  <style>
+    .al-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .al-kpi {
+      background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .al-kpi span { font-size: 11.5px; color: var(--c-text-3); }
+    .al-kpi b { font-size: 24px; color: #ECF7FF; line-height: 1.15; }
+    .al-kpi small { font-size: 11px; color: var(--c-mint); }
+
+    .al-workbench { display: grid; grid-template-columns: minmax(360px, 0.95fr) minmax(0, 1.35fr); gap: 16px; align-items: start; }
+    .al-list { display: flex; flex-direction: column; gap: 9px; max-height: calc(100vh - 280px); overflow-y: auto; padding-right: 2px; }
+    .al-row {
+      padding: 12px 13px; border-radius: 9px; cursor: pointer;
+      border: 1px solid var(--c-line-soft); background: rgba(7, 29, 48, 0.72);
+      display: flex; flex-direction: column; gap: 6px; transition: 0.15s;
+    }
+    .al-row:hover { border-color: rgba(56, 189, 248, 0.5); background: rgba(11, 41, 66, 0.85); }
+    .al-row.active { border-color: var(--c-cyan); background: rgba(16, 56, 90, 0.92); box-shadow: 0 0 18px rgba(56, 189, 248, 0.16); }
+    .al-row.urgent { border-left: 3px solid var(--c-red-strong); }
+    .al-row.warning { border-left: 3px solid var(--c-amber); }
+
+    .al-detail-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+    .al-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .al-meta-box { padding: 9px 11px; border-radius: 7px; border: 1px solid var(--c-line-soft); background: rgba(5, 22, 38, 0.75); }
+    .al-meta-box span { display: block; font-size: 10.5px; color: var(--c-text-3); }
+    .al-meta-box b { display: block; margin-top: 2px; font-size: 12.5px; color: #E8F7FF; }
+
+    .timeline { margin: 8px 0 0; padding-left: 15px; border-left: 2px solid rgba(56, 189, 248, 0.35); display: flex; flex-direction: column; gap: 8px; }
+    .tl-node { position: relative; font-size: 12px; color: var(--c-text-2); }
+    .tl-node::before {
+      content: ""; position: absolute; left: -20px; top: 5px; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--c-mint); box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+    }
+    .tl-node.wait::before { background: var(--c-amber); box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
+    .tl-node time { color: var(--c-text-3); font-size: 11px; margin-right: 6px; }
+
+    @media (max-width: 1180px) {
+      .al-kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .al-workbench, .al-detail-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="cmd-main">
+    <section class="al-kpi-row" id="alKpis"></section>
+
+    <section class="al-workbench">
+      <div class="c-panel">
+        <div class="c-panel-head">
+          <div class="c-panel-title">告警事件列表 <span class="sub">机器狗端侧 AI + 设备本体</span></div>
+          <a class="c-btn c-btn-sm" href="../识别中心.html">后台识别明细</a>
+        </div>
+        <div class="c-panel-body" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="c-tabs" id="alFilterTabs" style="flex-wrap:wrap;">
+            <button class="c-tab active" data-f="all">全部</button>
+            <button class="c-tab" data-f="pending">待复核</button>
+            <button class="c-tab" data-f="设备状态与测温">设备/测温</button>
+            <button class="c-tab" data-f="人员安全防护">人员防护</button>
+            <button class="c-tab" data-f="通道与秩序治理">通道治理</button>
+            <button class="c-tab" data-f="设备本体告警">设备本体</button>
+          </div>
+          <div class="al-list" id="alList"></div>
+        </div>
+      </div>
+
+      <div class="c-panel">
+        <div class="c-panel-head">
+          <div class="c-panel-title" id="detailHead">双光取证与闭环处置工作台</div>
+          <span class="c-badge info" id="detailId">--</span>
+        </div>
+        <div class="c-panel-body" id="detailBody"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="portal-data.js"></script>
+  <script src="portal-shell.js"></script>
+  <script>
+  (function () {
+    const D = window.PORTAL_DATA;
+    const S = window.PORTAL_SHELL;
+    let filter = 'all';
+    let selectedId = 'AL-20261227-01';
+    let spectrum = 'ir';
+
+    function renderKpis() {
+      const all = D.getAlerts();
+      const pending = all.filter(a => a.status === 'pending');
+      const urgent = pending.filter(a => a.level === 'urgent').length;
+      const closed = all.filter(a => a.status !== 'pending').length;
+      const rate = Math.round((closed / all.length) * 100);
+      document.getElementById('alKpis').innerHTML = `
+        <div class="al-kpi"><span>待人工复核告警</span><b style="color:${pending.length?'var(--c-red)':'var(--c-mint)'}">${pending.length} 项</b><small>${urgent} 项 L3 紧急超温需优先处理</small></div>
+        <div class="al-kpi"><span>自动联动执行成功率</span><b>100%</b><small>语音劝离 / 飞书直达 / 30x 复拍</small></div>
+        <div class="al-kpi"><span>人工复核正报率</span><b>96.4%</b><small>端侧 100 TOPS 工业算法实测</small></div>
+        <div class="al-kpi"><span>今日事件闭环进度</span><b>${rate}%</b><small>已闭环 ${closed} / 共 ${all.length} 条</small></div>
+      `;
+    }
+
+    function renderList() {
+      const all = D.getAlerts();
+      const list = all.filter(a => {
+        if (filter === 'all') return true;
+        if (filter === 'pending') return a.status === 'pending';
+        return a.category === filter;
+      });
+      if (list.length && !list.some(x => x.id === selectedId)) selectedId = list[0].id;
+      document.getElementById('alList').innerHTML = list.length ? list.map(a => {
+        const lCls = a.level === 'urgent' ? 'danger' : a.level === 'warning' ? 'warning' : 'info';
+        const sCls = a.status === 'pending' ? 'warning' : a.status === 'false' ? 'neutral' : 'success';
+        return `
+          <article class="al-row ${a.level} ${a.id === selectedId ? 'active' : ''}" data-aid="${a.id}">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="c-badge ${lCls}">${a.levelLabel}</span>
+              <span class="c-badge info">${a.algorithm}</span>
+              <span class="c-badge ${sCls}" style="margin-left:auto;">${a.statusLabel}</span>
+            </div>
+            <div style="font-size:13px;font-weight:600;color:#ECF7FF;">${a.title}</div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--c-text-3);">
+              <span>${a.robotName} · ${a.zoneName}</span>
+              <span>${a.time}</span>
+            </div>
+          </article>
+        `;
+      }).join('') : `<div style="padding:36px;text-align:center;color:var(--c-text-3);">当前筛选条件下暂无告警</div>`;
+
+      document.querySelectorAll('[data-aid]').forEach(el => {
+        el.onclick = () => {
+          selectedId = el.dataset.aid;
+          const a = D.getAlerts().find(x => x.id === selectedId);
+          spectrum = a?.hasDualSpectrum ? 'ir' : 'visible';
+          renderList();
+          renderDetail();
+        };
+      });
+    }
+
+    function renderDetail() {
+      const a = D.getAlerts().find(x => x.id === selectedId);
+      if (!a) return;
+      document.getElementById('detailHead').textContent = a.title;
+      document.getElementById('detailId').textContent = `${a.id} · 置信度 ${a.confidence}`;
+
+      document.getElementById('detailBody').innerHTML = `
+        <div class="al-detail-grid">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-size:12px;font-weight:600;color:var(--c-text-2);">现场抓拍取证</span>
+              ${a.hasDualSpectrum ? `
+                <div class="c-tabs">
+                  <button class="c-tab ${spectrum==='ir'?'active':''}" id="spIr">红外热成像</button>
+                  <button class="c-tab ${spectrum==='visible'?'active':''}" id="spVis">可见光 30x</button>
+                </div>` : `<span class="c-badge info">可见光抓拍</span>`}
+            </div>
+            <div class="capture-box">${S.renderCameraSvg(a.sceneType, spectrum, `${a.robotName} · ${a.pointName} · ${a.time}`)}</div>
+            <div style="margin-top:12px;padding:12px;border-radius:8px;border:1px solid var(--c-line-soft);background:rgba(5,22,38,0.75);">
+              <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:#ECF7FF;">端云自动联动执行回执</div>
+              ${a.linkage.map(l => `
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px solid rgba(84,188,255,0.08);">
+                  <span>${l.name}</span>
+                  <span class="c-badge success">成功 · ${l.time}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <span class="c-badge ${a.level==='urgent'?'danger':a.level==='warning'?'warning':'info'}">${a.levelLabel}</span>
+              <span class="c-badge info">${a.category}</span>
+              <span class="c-badge ${a.status==='pending'?'warning':a.status==='false'?'neutral':'success'}">${a.statusLabel}</span>
+            </div>
+            <p style="font-size:12px;color:var(--c-text-2);line-height:1.6;">${a.desc}</p>
+            <div class="al-meta-grid">
+              <div class="al-meta-box"><span>识别读数 / 状态</span><b style="color:${a.level==='urgent'?'var(--c-red)':'var(--c-cyan)'}">${a.reading}</b></div>
+              <div class="al-meta-box"><span>发现机器狗</span><b>${a.robotName}</b></div>
+              <div class="al-meta-box"><span>所属区域与点位</span><b>${a.pointName}</b></div>
+              <div class="al-meta-box"><span>发生时间</span><b>${a.time}</b></div>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:600;color:#ECF7FF;">事件全生命周期闭环</div>
+              <div class="timeline">
+                ${a.timeline.map(t => `<div class="tl-node ${t.done?'':'wait'}"><time>${t.time}</time>${t.text}</div>`).join('')}
+              </div>
+            </div>
+            <div style="margin-top:6px;padding-top:12px;border-top:1px solid var(--c-line-soft);display:flex;flex-direction:column;gap:8px;">
+              <input class="c-input" id="disposeNote" placeholder="填写处置结论或通知班组备注（选填）" value="${a.note || ''}" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="c-btn c-btn-primary" id="btnConfirm">确认正报并闭环</button>
+                <button class="c-btn" id="btnFalse">标为误报关闭</button>
+                <button class="c-btn" id="btnRecheck">派狗现场复核</button>
+                <a class="c-btn" href="../遥操页面（D2MAX）.html" style="margin-left:auto;">切入遥操</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('spIr')?.addEventListener('click', () => { spectrum = 'ir'; renderDetail(); });
+      document.getElementById('spVis')?.addEventListener('click', () => { spectrum = 'visible'; renderDetail(); });
+      document.getElementById('btnConfirm').onclick = () => {
+        const note = document.getElementById('disposeNote').value.trim();
+        D.saveState({ alertStatuses: { [a.id]: { status: 'confirmed', statusLabel: '正报已闭环', note } } });
+        S.toast(`已确认正报并归档至安全台账`);
+        S.updatePendingBadges();
+        renderKpis(); renderList(); renderDetail();
+      };
+      document.getElementById('btnFalse').onclick = () => {
+        const note = document.getElementById('disposeNote').value.trim();
+        D.saveState({ alertStatuses: { [a.id]: { status: 'false', statusLabel: '误报已关闭', note } } });
+        S.toast('已标记为误报关闭，并回流算法样本库');
+        S.updatePendingBadges();
+        renderKpis(); renderList(); renderDetail();
+      };
+      document.getElementById('btnRecheck').onclick = () => {
+        S.toast(`已指派 ${a.robotName} 对「${a.pointName}」执行 30x 变焦复拍复核`);
+      };
+    }
+
+    document.getElementById('alFilterTabs').addEventListener('click', e => {
+      const b = e.target.closest('.c-tab');
+      if (!b) return;
+      document.querySelectorAll('#alFilterTabs .c-tab').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      filter = b.dataset.f;
+      renderList();
+      renderDetail();
+    });
+
+    S.mountTopbar('alerts');
+    renderKpis();
+    renderList();
+    renderDetail();
+  })();
+  </script>
+</body>
+</html>
