@@ -6,7 +6,7 @@
   <title>实时监控与调度 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
-    .live-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr); gap: 16px; align-items: start; }
+    .live-grid { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(350px, 1fr); gap: 16px; align-items: start; }
     .live-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
     .wall-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .wall-grid.single { grid-template-columns: 1fr; }
@@ -14,33 +14,60 @@
       border: 1px solid var(--c-line); border-radius: 9px; overflow: hidden; background: #051424;
       transition: border-color 0.16s, box-shadow 0.16s;
     }
-    .cam-tile.selected { border-color: var(--c-cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+    .cam-tile.selected { border-color: var(--c-cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28); }
     .cam-head {
       padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
       background: rgba(9, 34, 56, 0.92); border-bottom: 1px solid var(--c-line-soft); font-size: 12px;
     }
-    .cam-view { aspect-ratio: 16 / 9.4; background: #04101C; cursor: pointer; }
+    .cam-view { aspect-ratio: 16 / 9.3; background: #04101C; cursor: pointer; }
     .cam-view svg { width: 100%; height: 100%; display: block; }
     .cam-foot {
       padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
       background: rgba(5, 21, 37, 0.95); font-size: 11px; color: var(--c-text-2);
     }
-    .disp-bar { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+
+    /* 右侧实时交互“点哪去哪”小地图 */
+    .minimap-stage {
+      position: relative;
+      border-radius: 8px;
+      border: 1px solid var(--c-line);
+      background: #041220;
+      overflow: hidden;
+      aspect-ratio: 16 / 10.6;
+    }
+    .minimap-stage svg { width: 100%; height: 100%; display: block; }
+    .mm-zone { cursor: pointer; transition: opacity 0.15s; }
+    .mm-zone:hover { opacity: 0.9; }
+    .mm-tip {
+      margin-top: 9px; padding: 9px 11px; border-radius: 7px;
+      background: rgba(14, 74, 117, 0.3); border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11.5px; color: #BAE6FD; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    /* 当前操控机器狗精简遥测 */
+    .tele-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tele-box {
+      padding: 9px 10px; border-radius: 7px; border: 1px solid var(--c-line-soft);
+      background: rgba(6, 26, 44, 0.72);
+    }
+    .tele-box span { display: block; font-size: 10.5px; color: var(--c-text-3); }
+    .tele-box b { display: block; margin-top: 2px; font-size: 13.5px; color: #ECF7FF; }
+
+    .ctx-alert {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: rgba(127, 29, 29, 0.38); border: 1px solid rgba(251, 113, 133, 0.45);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px;
+    }
+
+    .disp-bar { display: grid; grid-template-columns: 185px minmax(0, 1fr) auto; gap: 10px; align-items: end; }
     .disp-bar label { display: block; font-size: 11px; color: var(--c-text-3); margin-bottom: 5px; font-weight: 600; }
     .disp-bar select { width: 100%; }
-    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 155px; overflow-y: auto; }
+    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; }
     .log-row {
-      padding: 7px 10px; border-radius: 6px; background: rgba(6, 26, 44, 0.72);
+      padding: 6px 10px; border-radius: 6px; background: rgba(6, 26, 44, 0.72);
       border: 1px solid var(--c-line-soft); font-size: 11.5px; display: flex; justify-content: space-between; gap: 10px;
     }
     .log-row time { color: var(--c-text-3); font-size: 10.5px; flex: none; }
-
-    .side-alert {
-      padding: 11px 12px; border-radius: 8px; border: 1px solid var(--c-line-soft);
-      background: rgba(7, 28, 46, 0.75); display: flex; flex-direction: column; gap: 7px;
-    }
-    .side-alert.urgent { border-left: 3px solid var(--c-red-strong); }
-    .side-alert.warning { border-left: 3px solid var(--c-amber); }
 
     @media (max-width: 1200px) {
       .live-grid { grid-template-columns: 1fr; }
@@ -51,16 +78,17 @@
 <body>
   <main class="cmd-main">
     <section class="live-grid">
+      <!-- 左侧：多路双光视频墙 + 底部快捷操控条 -->
       <div class="live-col">
         <div class="c-panel">
           <div class="c-panel-head">
-            <div class="c-panel-title"><i class="c-dot online"></i>多路双光实时监看墙 <span class="sub">可见光 30x + 红外热成像 · 点击任意画面选中控制</span></div>
+            <div class="c-panel-title"><i class="c-dot online"></i>多路双光实时监看墙 <span class="sub">面向中控值班员 · 可见光 30x + 红外热成像实时切换</span></div>
             <div style="display:flex;align-items:center;gap:8px;">
               <div class="c-tabs" id="splitTabs">
                 <button class="c-tab active" data-split="4">四分屏</button>
                 <button class="c-tab" data-split="1">单屏聚焦</button>
               </div>
-              <a class="c-btn c-btn-sm" href="operations.html?tab=records">回看历史录像 →</a>
+              <a class="c-btn c-btn-sm" href="operations.html?tab=records">回看巡检录像 →</a>
             </div>
           </div>
           <div class="c-panel-body">
@@ -70,49 +98,55 @@
 
         <div class="c-panel">
           <div class="c-panel-head">
-            <div class="c-panel-title">中控快捷语音喊话与应急调度 <span class="sub">无需进入管理后台，值守员一键直达现场</span></div>
+            <div class="c-panel-title">快捷语音喊话与现场干预 <span class="sub">四合一载荷实时广播 / 返航 / 急停</span></div>
             <span class="c-badge info" id="ctrlRobotBadge">当前控制：D2 Max-01</span>
           </div>
           <div class="c-panel-body" style="display:flex;flex-direction:column;gap:12px;">
             <div class="disp-bar">
               <div>
-                <label>目标巡检机器狗</label>
+                <label>选中控制机器狗</label>
                 <select class="c-select" id="ctrlRobotSelect"></select>
               </div>
               <div>
-                <label>预置工业安全语音广播（同步配置中心）</label>
+                <label>预置工业警示语音广播（同步配置中心）</label>
                 <select class="c-select" id="ctrlVoiceSelect"></select>
               </div>
               <div style="display:flex;gap:7px;flex-wrap:wrap;">
                 <button class="c-btn c-btn-primary" id="voiceBtn">立即喊话</button>
-                <button class="c-btn" id="recheckBtn">单点复查</button>
                 <button class="c-btn" id="returnBtn">一键返航</button>
                 <button class="c-btn c-btn-danger" id="stopBtn">紧急制动</button>
+                <a class="c-btn" href="../遥操页面（D2MAX）.html">专业遥操</a>
               </div>
             </div>
-            <div>
-              <div style="font-size:11px;color:var(--c-text-3);margin-bottom:6px;font-weight:600;">本班次值守操作与自动联动流水</div>
-              <div class="log-list" id="cmdLogList"></div>
-            </div>
+            <div class="log-list" id="cmdLogList"></div>
           </div>
         </div>
       </div>
 
+      <!-- 右侧：实时交互“点哪去哪”小地图 + 当前机器狗实时遥测（彻底去重，不堆冗长告警/台账） -->
       <div class="live-col">
         <div class="c-panel">
           <div class="c-panel-head">
-            <div class="c-panel-title">当前在勤运力速览</div>
-            <a class="c-btn c-btn-sm" href="operations.html">全部设备 →</a>
+            <div class="c-panel-title">实时调度小地图 <span class="sub">点击机器狗切画面 · 点击车间“点哪去哪”</span></div>
+            <button class="c-btn c-btn-sm c-btn-primary" id="pickModeBtn">点哪去哪：开启</button>
           </div>
-          <div class="c-panel-body" id="robotMiniList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div class="c-panel-body">
+            <div class="minimap-stage">
+              <svg id="liveMiniMap" viewBox="0 0 460 305" aria-label="厂区实时调度小地图"></svg>
+            </div>
+            <div class="mm-tip" id="mmTipBox">
+              <span>点击地图任意车间，可立即指派 <b id="mmRobotName">D2 Max-01</b> 前往该区核查</span>
+              <span class="c-badge info">实时坐标同步</span>
+            </div>
+          </div>
         </div>
 
         <div class="c-panel">
           <div class="c-panel-head">
-            <div class="c-panel-title">实时待复核告警</div>
-            <a class="c-btn c-btn-sm c-btn-primary" href="alerts.html">进入告警中心 →</a>
+            <div class="c-panel-title" id="teleTitle">D2 Max-01 实时遥测</div>
+            <span class="c-badge success" id="teleStatus">巡检中</span>
           </div>
-          <div class="c-panel-body" id="liveAlertSide" style="display:flex;flex-direction:column;gap:10px;"></div>
+          <div class="c-panel-body" id="teleBody"></div>
         </div>
       </div>
     </section>
@@ -125,20 +159,20 @@
     const D = window.PORTAL_DATA;
     const S = window.PORTAL_SHELL;
     const activeRobots = D.robots.slice(0, 4);
-    let selectedId = 'D2-01';
+    let selectedId = new URLSearchParams(location.search).get('robot') || 'D2-01';
+    if (!activeRobots.some(r => r.id === selectedId)) selectedId = 'D2-01';
     let singleMode = false;
+    let dispatchMode = true;
+    let dispatchTarget = null; // { robotId, tx, ty, zoneName }
     const camModes = { 'D2-01': 'ir', 'D2-02': 'visible', 'D2-03': 'visible', 'D2-04': 'visible' };
+
     const logs = [
-      { time: '16:28:18', text: 'D2 Max-01 自动完成 110kV 配电室 #3 柜 30x 变焦双光复拍取证' },
-      { time: '16:23:41', text: 'D2 Max-02 在主干道 B3 口自动播报叉车占道劝离语音' },
-      { time: '16:19:06', text: 'D2 Max-04 在成品立体仓 2# 卷帘门播报闭合检查提醒' }
+      { time: '16:28:18', text: 'D2 Max-01 完成 110kV 配电室 #3 柜 30x 双光复拍' },
+      { time: '16:23:41', text: 'D2 Max-02 四合一载荷自动播报主干道叉车劝离语音' }
     ];
 
     function pushLog(text) {
       logs.unshift({ time: new Date().toTimeString().slice(0, 8), text });
-      renderLogs();
-    }
-    function renderLogs() {
       document.getElementById('cmdLogList').innerHTML = logs.map(l => `<div class="log-row"><span>${l.text}</span><time>${l.time}</time></div>`).join('');
     }
 
@@ -152,11 +186,11 @@
           <article class="cam-tile ${r.id === selectedId ? 'selected' : ''}" data-pick="${r.id}">
             <div class="cam-head">
               <div><i class="c-dot online" style="margin-right:6px;"></i><b>${r.name}</b></div>
-              <span style="color:var(--c-text-3);font-size:11px;">${r.zoneName} · 电量 ${r.battery}%</span>
+              <span style="color:var(--c-text-3);font-size:11px;">${r.zoneName} · ${r.battery}%</span>
             </div>
             <div class="cam-view">${S.renderCameraSvg(r.sceneType, mode, `${r.shortName} · ${r.checkpoint} · ${r.signal}`)}</div>
             <div class="cam-foot">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">AI：${r.aiTag}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">端侧 AI：${r.aiTag}</span>
               <div style="display:flex;gap:5px;flex:none;">
                 <button class="c-btn c-btn-sm ${mode==='visible'?'c-btn-primary':''}" data-mode="${r.id}:visible">可见光</button>
                 <button class="c-btn c-btn-sm ${mode==='ir'?'c-btn-primary':''}" data-mode="${r.id}:ir">红外</button>
@@ -171,10 +205,7 @@
       wall.querySelectorAll('[data-pick]').forEach(el => {
         el.onclick = e => {
           if (e.target.closest('button, a')) return;
-          selectedId = el.dataset.pick;
-          syncRobotSelect();
-          renderWall();
-          renderMiniRobots();
+          selectRobot(el.dataset.pick);
         };
       });
       wall.querySelectorAll('[data-mode]').forEach(b => {
@@ -183,106 +214,140 @@
       wall.querySelectorAll('[data-snap]').forEach(b => {
         b.onclick = () => {
           const r = activeRobots.find(x => x.id === b.dataset.snap);
-          S.toast(`已抓拍 ${r.shortName} 当前高清画面并存档`);
-          pushLog(`值守员手动抓拍 ${r.shortName}（${r.checkpoint}）证据图`);
+          S.toast(`已抓拍 ${r.shortName} 当前画面并存证`);
+          pushLog(`值守员手动抓拍 ${r.shortName}（${r.checkpoint}）高清图`);
         };
       });
     }
 
-    function renderMiniRobots() {
-      document.getElementById('robotMiniList').innerHTML = D.robots.map(r => {
-        const dot = r.status === 'offline' ? 'danger' : r.status === 'charging' ? 'info' : 'online';
+    function renderMiniMap() {
+      const svg = document.getElementById('liveMiniMap');
+      const zoneNodes = D.zones.map(z => {
+        const x = z.mx * 4.6, y = z.my * 3.05, w = z.mw * 4.6, h = z.mh * 3.05;
+        const fill = z.isRoad ? 'rgba(20, 52, 78, 0.7)' :
+          z.status === 'danger' ? 'rgba(185, 28, 28, 0.28)' :
+          z.status === 'warning' ? 'rgba(217, 119, 6, 0.2)' : 'rgba(22, 93, 255, 0.18)';
+        const stroke = z.status === 'danger' ? '#FB7185' : z.status === 'warning' ? '#FBBF24' : 'rgba(84, 188, 255, 0.45)';
         return `
-          <div style="padding:9px 11px;border-radius:8px;border:1px solid ${r.id===selectedId?'var(--c-cyan)':'var(--c-line-soft)'};background:rgba(7,28,46,0.72);display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;" data-mr="${r.id}">
-            <div style="min-width:0;">
-              <div style="font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px;"><i class="c-dot ${dot}"></i><span>${r.shortName}</span><span style="color:var(--c-text-3);font-weight:400;font-size:11px;">${r.zoneName}</span></div>
-              <div style="font-size:11px;color:var(--c-text-3);margin-top:2px;">电量 ${r.battery}% · ${r.signal}</div>
-            </div>
-            <span class="c-badge ${r.status==='offline'?'danger':r.status==='charging'?'info':'success'}">${r.statusText}</span>
-          </div>
+          <g class="mm-zone" data-dz="${z.id}">
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>
+            <text x="${x + 7}" y="${y + 16}" fill="#E2F4FF" font-size="10.5" font-weight="600">${z.code} ${z.name}</text>
+          </g>
         `;
       }).join('');
-      document.querySelectorAll('[data-mr]').forEach(el => {
-        el.onclick = () => {
-          if (!activeRobots.some(x => x.id === el.dataset.mr)) { S.toast('该设备当前未在巡检视频流中'); return; }
-          selectedId = el.dataset.mr;
-          syncRobotSelect();
-          renderWall();
-          renderMiniRobots();
-        };
-      });
-    }
 
-    function renderSideAlerts() {
-      const pending = D.getAlerts().filter(a => a.status === 'pending');
-      const host = document.getElementById('liveAlertSide');
-      if (!pending.length) {
-        host.innerHTML = `<div style="padding:22px;text-align:center;color:var(--c-mint);font-size:12.5px;">✓ 当前全部告警已完成人工复核闭环</div>`;
-        return;
+      let dispatchLine = '';
+      if (dispatchTarget) {
+        const r = activeRobots.find(x => x.id === dispatchTarget.robotId);
+        if (r) {
+          const rx = r.rx * 4.6, ry = r.ry * 3.05;
+          dispatchLine = `
+            <line x1="${rx}" y1="${ry}" x2="${dispatchTarget.tx}" y2="${dispatchTarget.ty}" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 4"/>
+            <circle cx="${dispatchTarget.tx}" cy="${dispatchTarget.ty}" r="8" fill="rgba(56,189,248,0.28)" stroke="#38BDF8" stroke-width="1.8"/>
+            <circle cx="${dispatchTarget.tx}" cy="${dispatchTarget.ty}" r="3" fill="#fff"/>
+          `;
+        }
       }
-      host.innerHTML = pending.map(a => `
-        <article class="side-alert ${a.level}">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span class="c-badge ${a.level==='urgent'?'danger':'warning'}">${a.levelLabel}</span>
-            <span class="c-badge info">${a.algorithm}</span>
-            <span style="margin-left:auto;font-size:10.5px;color:var(--c-text-3);">${a.time}</span>
-          </div>
-          <div style="font-size:12.5px;font-weight:600;">${a.title}</div>
-          <div style="font-size:11px;color:var(--c-text-3);">${a.robotName} · ${a.pointName}</div>
-          <div style="display:flex;gap:6px;margin-top:2px;">
-            <button class="c-btn c-btn-sm c-btn-primary" data-ok="${a.id}">确认正报</button>
-            <button class="c-btn c-btn-sm" data-false="${a.id}">误报关闭</button>
-            <a class="c-btn c-btn-sm" href="alerts.html" style="margin-left:auto;">双光详情</a>
-          </div>
-        </article>
-      `).join('');
-      host.querySelectorAll('[data-ok]').forEach(b => {
-        b.onclick = () => {
-          D.saveState({ alertStatuses: { [b.dataset.ok]: { status: 'confirmed', statusLabel: '正报已闭环' } } });
-          S.toast('已确认正报并归档');
-          S.updatePendingBadges();
-          renderSideAlerts();
-        };
+
+      const robotNodes = activeRobots.map(r => {
+        const cx = r.rx * 4.6, cy = r.ry * 3.05;
+        const isSel = r.id === selectedId;
+        return `
+          <g class="mm-zone" data-mr="${r.id}">
+            ${isSel ? `<circle cx="${cx}" cy="${cy}" r="14" fill="rgba(56,189,248,0.24)" stroke="#38BDF8" stroke-width="1.2"/>` : ''}
+            <circle cx="${cx}" cy="${cy}" r="${isSel ? 7 : 5.5}" fill="${isSel ? '#38BDF8' : '#34D399'}" stroke="#fff" stroke-width="1.8"/>
+            <rect x="${cx - 30}" y="${cy + 9}" width="60" height="16" rx="4" fill="rgba(4,20,35,0.9)" stroke="${isSel ? '#38BDF8' : 'rgba(84,188,255,0.35)'}"/>
+            <text x="${cx}" y="${cy + 20}" text-anchor="middle" fill="#ECF7FF" font-size="9" font-weight="700">${r.shortName}</text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        <defs><pattern id="mmGrid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M 22 0 L 0 0 0 22" fill="none" stroke="rgba(84,188,255,0.09)" stroke-width="1"/></pattern></defs>
+        <rect width="460" height="305" fill="url(#mmGrid)"/>
+        ${zoneNodes}
+        ${dispatchLine}
+        ${robotNodes}
+      `;
+
+      svg.querySelectorAll('[data-mr]').forEach(el => {
+        el.onclick = e => { e.stopPropagation(); selectRobot(el.dataset.mr); };
       });
-      host.querySelectorAll('[data-false]').forEach(b => {
-        b.onclick = () => {
-          D.saveState({ alertStatuses: { [b.dataset.false]: { status: 'false', statusLabel: '误报已关闭' } } });
-          S.toast('已标记为误报关闭');
-          S.updatePendingBadges();
-          renderSideAlerts();
+      svg.querySelectorAll('[data-dz]').forEach(el => {
+        el.onclick = () => {
+          if (!dispatchMode) return;
+          const z = D.zones.find(x => x.id === el.dataset.dz);
+          const r = activeRobots.find(x => x.id === selectedId);
+          if (!z || !r) return;
+          dispatchTarget = { robotId: r.id, tx: (z.mx + z.mw / 2) * 4.6, ty: (z.my + z.mh / 2) * 3.05, zoneName: z.name };
+          renderMiniMap();
+          S.toast(`已指派 ${r.shortName} 前往「${z.name}」执行单点核查`);
+          pushLog(`【点哪去哪】已指派 ${r.shortName} 前往「${z.name}」执行单点核查`);
         };
       });
     }
 
-    function syncRobotSelect() {
-      document.getElementById('ctrlRobotSelect').value = selectedId;
-      const r = activeRobots.find(x => x.id === selectedId);
+    function renderTelemetry() {
+      const r = activeRobots.find(x => x.id === selectedId) || activeRobots[0];
+      document.getElementById('teleTitle').textContent = `${r.shortName} 实时遥测`;
+      document.getElementById('teleStatus').textContent = r.statusText;
+      document.getElementById('mmRobotName').textContent = r.shortName;
+
+      const alert = r.activeAlertId ? D.getAlerts().find(a => a.id === r.activeAlertId && a.status === 'pending') : null;
+      document.getElementById('teleBody').innerHTML = `
+        <div class="tele-grid">
+          <div class="tele-box"><span>电池电量</span><b style="color:var(--c-mint)">${r.battery}%</b></div>
+          <div class="tele-box"><span>通信链路</span><b>${r.signal}</b></div>
+          <div class="tele-box"><span>当前行进速度</span><b>${r.speed}</b></div>
+          <div class="tele-box"><span>最高红外测温</span><b style="color:${r.sceneType==='thermal'?'var(--c-red)':'var(--c-cyan)'}">${r.thermalPeak}</b></div>
+        </div>
+        <div style="margin-top:9px;font-size:11.5px;color:var(--c-text-2);line-height:1.6;">
+          <div>载荷状态：<b>${r.payloadStatus}</b></div>
+          <div>当前点位：<b>${r.zoneName} · ${r.checkpoint}</b></div>
+        </div>
+        ${alert ? `
+          <div class="ctx-alert">
+            <div><span class="c-badge ${D.levelBadgeClass(alert.level)}" style="margin-right:6px;">${alert.level}</span>${alert.algorithm} 待复核</div>
+            <a class="c-btn c-btn-sm c-btn-primary" href="alerts.html">去复核 →</a>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function selectRobot(id) {
+      selectedId = id;
+      document.getElementById('ctrlRobotSelect').value = id;
+      const r = activeRobots.find(x => x.id === id);
       document.getElementById('ctrlRobotBadge').textContent = `当前控制：${r ? r.shortName : ''}`;
+      renderWall();
+      renderMiniMap();
+      renderTelemetry();
     }
 
     document.getElementById('ctrlRobotSelect').innerHTML = activeRobots.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
-    document.getElementById('ctrlRobotSelect').onchange = e => { selectedId = e.target.value; syncRobotSelect(); renderWall(); renderMiniRobots(); };
+    document.getElementById('ctrlRobotSelect').value = selectedId;
+    document.getElementById('ctrlRobotSelect').onchange = e => selectRobot(e.target.value);
     document.getElementById('ctrlVoiceSelect').innerHTML = D.presetVoices.map(v => `<option value="${v}">${v}</option>`).join('');
 
+    document.getElementById('pickModeBtn').onclick = e => {
+      dispatchMode = !dispatchMode;
+      e.currentTarget.textContent = dispatchMode ? '点哪去哪：开启' : '点哪去哪：关闭';
+      e.currentTarget.classList.toggle('c-btn-primary', dispatchMode);
+    };
     document.getElementById('voiceBtn').onclick = () => {
       const r = activeRobots.find(x => x.id === selectedId);
       const v = document.getElementById('ctrlVoiceSelect').value;
-      S.toast(`已通过 ${r.shortName} 车载扩音器现场播报警示语音`);
-      pushLog(`值守员向 ${r.shortName} 下发语音广播：${v}`);
-    };
-    document.getElementById('recheckBtn').onclick = () => {
-      const r = activeRobots.find(x => x.id === selectedId);
-      S.toast(`已指令 ${r.shortName} 对当前区域重点点位进行 30x 变焦复查`);
-      pushLog(`值守员向 ${r.shortName} 下发单点专项复查指令`);
+      S.toast(`已通过 ${r.shortName} 四合一载荷现场播报警示语音`);
+      pushLog(`向 ${r.shortName} 播报语音：${v}`);
     };
     document.getElementById('returnBtn').onclick = () => {
       const r = activeRobots.find(x => x.id === selectedId);
-      S.toast(`已向 ${r.shortName} 下发自动返航充电指令`);
-      pushLog(`值守员向 ${r.shortName} 下发一键返航充电指令`);
+      S.toast(`已向 ${r.shortName} 下发自动返航回充指令`);
+      pushLog(`向 ${r.shortName} 下发一键返航充电指令`);
     };
     document.getElementById('stopBtn').onclick = () => {
       const r = activeRobots.find(x => x.id === selectedId);
-      S.toast(`已触发 ${r.shortName} 紧急制动，设备原地保持姿态`);
+      S.toast(`已触发 ${r.shortName} 紧急制动，原地保持安全姿态`);
       pushLog(`【紧急制动】已向 ${r.shortName} 下发急停指令`);
     };
     document.getElementById('splitTabs').addEventListener('click', e => {
@@ -295,10 +360,8 @@
     });
 
     S.mountTopbar('live');
-    renderWall();
-    renderMiniRobots();
-    renderSideAlerts();
-    renderLogs();
+    selectRobot(selectedId);
+    document.getElementById('cmdLogList').innerHTML = logs.map(l => `<div class="log-row"><span>${l.text}</span><time>${l.time}</time></div>`).join('');
   })();
   </script>
 </body>

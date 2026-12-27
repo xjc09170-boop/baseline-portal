@@ -9,7 +9,6 @@
     html, body { width: 100%; height: 100%; overflow: hidden; }
     .cmd-topbar { position: fixed; inset: 0 0 auto; }
 
-    /* 二级态势条 */
     .subbar {
       position: fixed; top: var(--c-topbar-h); left: 0; right: 0; height: 42px; z-index: 900;
       padding: 0 20px; display: flex; align-items: center; gap: 10px;
@@ -33,16 +32,13 @@
       background: rgba(9, 34, 56, 0.72); color: #8ED7FF; font-size: 11px;
     }
 
-    /* 3D/2D 主舞台 */
     #twinStage {
       position: fixed; top: 106px; left: 0; right: 0; bottom: 44px; overflow: hidden;
       background: radial-gradient(circle at 50% 35%, #0F3454 0%, #06192B 56%, #030F1B 100%);
     }
     #twinStage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
     #twinStage canvas:active { cursor: grabbing; }
-    #labelOverlay {
-      position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4;
-    }
+    #labelOverlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
     .map-label {
       position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
       padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(84, 188, 255, 0.45);
@@ -67,44 +63,46 @@
     .robot-label.charging { border-color: #38BDF8; color: #BAE6FD; }
     .robot-label.offline { border-color: #FB7185; color: #FECDD3; }
 
-    /* 左右悬浮面板 */
+    /* 极致克制的轻薄两侧悬浮面板，把最大舞台留给 3D/2D 工厂 */
     .hud-left, .hud-right {
       position: fixed; top: 120px; bottom: 58px; z-index: 20;
       display: flex; flex-direction: column; gap: 10px;
       transition: transform 0.24s ease, opacity 0.24s ease;
     }
-    .hud-left { left: 16px; width: 322px; }
-    .hud-right { right: 16px; width: 332px; }
-    body.pure-screen .hud-left { transform: translateX(-360px); opacity: 0; pointer-events: none; }
-    body.pure-screen .hud-right { transform: translateX(370px); opacity: 0; pointer-events: none; }
+    .hud-left { left: 16px; width: 294px; }
+    .hud-right { right: 16px; width: 298px; }
+    body.pure-screen .hud-left { transform: translateX(-340px); opacity: 0; pointer-events: none; }
+    body.pure-screen .hud-right { transform: translateX(340px); opacity: 0; pointer-events: none; }
 
     .hud-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .hud-card.fixed { flex: none; }
     .hud-card .c-panel-head { min-height: 38px; padding: 7px 12px; }
     .hud-card .c-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 11px; }
 
+    .kpi-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpi-mini {
+      padding: 9px 10px; border-radius: 7px; border: 1px solid var(--c-line-soft);
+      background: rgba(6, 26, 44, 0.72);
+    }
+    .kpi-mini span { display: block; font-size: 10.5px; color: var(--c-text-3); }
+    .kpi-mini b { display: block; font-size: 19px; color: #ECF7FF; margin-top: 2px; line-height: 1.15; }
+    .kpi-mini small { display: block; font-size: 10px; color: var(--c-text-2); margin-top: 3px; }
+
     .hud-alert {
       padding: 9px 10px; margin-bottom: 8px; border-radius: 7px; cursor: pointer;
       border: 1px solid rgba(251, 113, 133, 0.34);
-      background: linear-gradient(125deg, rgba(96, 22, 38, 0.5), rgba(14, 24, 38, 0.55));
+      background: linear-gradient(125deg, rgba(96, 22, 38, 0.48), rgba(14, 24, 38, 0.55));
       transition: 0.14s;
     }
     .hud-alert:hover { border-color: var(--c-cyan); transform: translateX(2px); }
-    .hud-alert.warn { border-color: rgba(251, 191, 36, 0.32); background: linear-gradient(125deg, rgba(84, 52, 16, 0.44), rgba(14, 28, 42, 0.55)); }
-    .hud-alert.info { border-color: rgba(84, 188, 255, 0.24); background: rgba(9, 32, 52, 0.65); }
+    .hud-alert.warn { border-color: rgba(251, 191, 36, 0.32); background: linear-gradient(125deg, rgba(84, 52, 16, 0.42), rgba(14, 28, 42, 0.55)); }
+    .hud-alert.tip { border-color: rgba(56, 189, 248, 0.28); background: rgba(9, 34, 56, 0.65); }
     .hud-alert-top { display: flex; align-items: center; gap: 6px; font-size: 11px; }
     .hud-alert-top time { margin-left: auto; font-size: 10px; color: var(--c-text-3); }
     .hud-alert p { margin: 5px 0 0; font-size: 11px; color: #C2D9EA; line-height: 1.45; }
     .hud-alert-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: var(--c-text-3); }
 
-    .hud-task {
-      padding: 8px 10px; margin-bottom: 7px; border-radius: 7px;
-      border: 1px solid var(--c-line-soft); background: rgba(7, 29, 48, 0.68);
-    }
-    .hud-task-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; }
-    .hud-task-meta { display: flex; justify-content: space-between; margin: 5px 0 6px; font-size: 10px; color: var(--c-text-3); }
-
-    .obj-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 9px 0; }
+    .obj-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 10px 0; }
     .obj-metric {
       padding: 8px 9px; border-radius: 6px; border: 1px solid var(--c-line-soft);
       background: rgba(6, 26, 44, 0.72);
@@ -128,7 +126,6 @@
     .layer-chip.off { opacity: 0.42; }
     .layer-chip i { width: 7px; height: 7px; border-radius: 2px; background: var(--lc, #38BDF8); display: inline-block; }
 
-    /* 中央下方视角控制栏 */
     .stage-dock {
       position: fixed; left: 50%; bottom: 56px; transform: translateX(-50%); z-index: 18;
       display: flex; align-items: center; gap: 6px; padding: 5px 10px;
@@ -137,7 +134,6 @@
       box-shadow: var(--c-shadow);
     }
 
-    /* 底部业务价值状态条 */
     .cmd-statusbar {
       position: fixed; inset: auto 0 0; height: 44px; z-index: 900;
       padding: 0 20px; display: flex; align-items: center; gap: 18px;
@@ -149,9 +145,8 @@
   </style>
 </head>
 <body>
-  <!-- 二级态势控制条 -->
   <div class="subbar">
-    <span class="live-ind"><i class="c-dot online"></i>端云链路正常 · 100 TOPS 端侧识别运行中</span>
+    <span class="live-ind"><i class="c-dot online"></i>全厂巡检运行中 · 100 TOPS 端侧识别</span>
     <span class="sub-sep"></span>
     <div class="c-tabs" id="viewModeTabs" role="group" aria-label="地图视角切换">
       <button class="c-tab active" data-mode="3d">3D 工厂孪生</button>
@@ -164,62 +159,42 @@
     <div class="sub-right">
       <span class="sub-tag">6 大生产区 · 186 点位</span>
       <span class="sub-tag">11 项工业 AI 算法</span>
-      <button class="c-btn c-btn-danger c-btn-sm" id="simAlertBtn">● 模拟巡检异常演练</button>
+      <button class="c-btn c-btn-danger c-btn-sm" id="simAlertBtn">● 模拟巡检紧急告警</button>
       <button class="c-btn c-btn-sm" id="pureScreenBtn">纯净大屏</button>
     </div>
   </div>
 
-  <!-- 真 Three.js 3D / 2D 厂区与车间室内舞台 -->
+  <!-- 真 Three.js 3D / 2D 厂区与车间室内主舞台 -->
   <main id="twinStage">
     <div id="labelOverlay"></div>
   </main>
 
-  <!-- 左侧悬浮：实时告警 + 在途任务 -->
+  <!-- 左侧轻薄总览栏：今日宏观态势 + 精简异常动态（不堆重度操作） -->
   <aside class="hud-left">
-    <section class="c-panel hud-card" style="flex:1.2;">
-      <div class="c-panel-head">
-        <div class="c-panel-title">实时告警流 <span class="sub">机器狗 AI / 本体</span></div>
-        <a class="c-btn c-btn-sm" href="alerts.html">去处置 →</a>
-      </div>
-      <div class="c-panel-body">
-        <div class="c-tabs" id="hudAlertTabs" style="width:100%;margin-bottom:8px;">
-          <button class="c-tab active" style="flex:1" data-af="all">全部</button>
-          <button class="c-tab" style="flex:1" data-af="ai">AI 识别</button>
-          <button class="c-tab" style="flex:1" data-af="device">设备本体</button>
-        </div>
-        <div id="hudAlertList"></div>
-      </div>
-    </section>
-
-    <section class="c-panel hud-card" style="flex:0.8;">
-      <div class="c-panel-head">
-        <div class="c-panel-title">在途巡检任务 <span class="sub">自动按计划出发</span></div>
-        <a class="c-btn c-btn-sm" href="operations.html">任务管理 →</a>
-      </div>
-      <div class="c-panel-body" id="hudTaskList"></div>
-    </section>
-  </aside>
-
-  <!-- 右侧悬浮：机器狗双光实况 + 选中对象/车间下钻/图层 -->
-  <aside class="hud-right">
     <section class="c-panel hud-card fixed">
       <div class="c-panel-head">
-        <div class="c-panel-title" id="hudCamTitle">D2 Max-01 双光实况</div>
-        <span class="c-badge info" id="hudCamZone">110kV 配电室</span>
+        <div class="c-panel-title">今日运行总览</div>
+        <a class="c-btn c-btn-sm" href="insights.html">洞察报告 →</a>
       </div>
-      <div class="c-panel-body" style="padding:10px;">
-        <div class="capture-box" id="hudCamBox"></div>
-        <div style="display:flex;gap:6px;margin-top:8px;">
-          <button class="c-btn c-btn-sm" style="flex:1" id="hudSpectrumBtn">切换可见光 / 红外</button>
-          <button class="c-btn c-btn-sm" style="flex:1" id="hudVoiceBtn">车载语音喊话</button>
-          <a class="c-btn c-btn-sm c-btn-primary" href="../遥操页面（D2MAX）.html">遥操</a>
-        </div>
+      <div class="c-panel-body">
+        <div class="kpi-mini-grid" id="ovMacroKpis"></div>
       </div>
     </section>
 
     <section class="c-panel hud-card">
       <div class="c-panel-head">
-        <div class="c-panel-title">厂区对象与下钻</div>
+        <div class="c-panel-title">实时异常动态 <span class="sub">点击定位空间点</span></div>
+        <a class="c-btn c-btn-sm c-btn-primary" href="alerts.html">去处置 →</a>
+      </div>
+      <div class="c-panel-body" id="hudAlertList"></div>
+    </section>
+  </aside>
+
+  <!-- 右侧精炼对象导览栏：聚焦空间下钻与向作战页导流（不再重复堆视频与喊话） -->
+  <aside class="hud-right">
+    <section class="c-panel hud-card">
+      <div class="c-panel-head">
+        <div class="c-panel-title">空间对象与导览</div>
         <div class="c-tabs" id="hudRightTabs">
           <button class="c-tab active" data-rt="detail">详情</button>
           <button class="c-tab" data-rt="zones">车间</button>
@@ -230,7 +205,6 @@
     </section>
   </aside>
 
-  <!-- 中央视角快捷控制条 -->
   <div class="stage-dock">
     <button class="c-btn c-btn-sm c-btn-primary" id="dockAutoBtn">自动巡航</button>
     <button class="c-btn c-btn-sm" id="dockTopBtn">俯视</button>
@@ -240,17 +214,15 @@
     <button class="c-btn c-btn-sm c-btn-success" id="dockDrillBtn">进入选中车间内部 →</button>
   </div>
 
-  <!-- 底部核心业务价值状态条 -->
   <footer class="cmd-statusbar">
     <span><i class="c-dot online" style="margin-right:6px;"></i><b>RMS LIVE</b></span>
     <span>在勤机器狗 <b id="sbRobots">5 / 6</b></span>
-    <span>今日巡检履约 <b id="sbRate">96.4% (27/28 轮)</b></span>
-    <span>红外测温点 <b>42 正常 / <span style="color:var(--c-red)">1 超温</span></b></span>
-    <span>本月等效替代人工 <b id="sbHours">412 小时</b></span>
-    <span>拦截隐患 <b id="sbHazards">38 起（闭环 92.1%）</b></span>
+    <span>今日履约 <b id="sbRate">96.4% (27/28 轮)</b></span>
+    <span>红外测温点 <b>42 正常 / <span style="color:var(--c-red)">1 紧急超温</span></b></span>
+    <span>本月累计巡检 <b id="sbHours">412 小时 · 186.4 km</b></span>
     <div class="right">
-      <span style="color:var(--c-text-3);">拖拽旋转 · 滚轮缩放 · 双击车间进入内部</span>
-      <a class="c-btn c-btn-sm" href="insights.html?openReport=1">生成巡检报告</a>
+      <span style="color:var(--c-text-3);">拖拽旋转 · 双击车间下钻室内 · 详细操作前往对应业务页</span>
+      <a class="c-btn c-btn-sm" href="live-ops.html">进入实时监控</a>
     </div>
   </footer>
 
@@ -262,26 +234,17 @@
     const D = window.PORTAL_DATA;
     const S = window.PORTAL_SHELL;
 
-    let viewMode = '3d'; // '3d' | '2d'
-    let interiorZoneId = null; // null = 厂区全局; 'Z01'..'Z05' = 车间内部视角
+    let viewMode = '3d';
+    let interiorZoneId = null;
     let selectedZoneId = 'Z03';
     let selectedEquipName = null;
-    let selectedRobotId = 'D2-01';
-    let spectrumMode = 'ir';
-    let alertFilter = 'all';
+    let selectedRobotId = null; // 选中机器狗时右侧显示精简设备导览卡
     let rightTab = 'detail';
     let hudAlerts = D.getAlerts();
-    let drillSimDone = false;
+    let simDone = false;
 
-    const layerState = {
-      buildings: true,
-      routes: true,
-      firelane: true,
-      robots: true,
-      labels: true
-    };
+    const layerState = { buildings: true, routes: true, firelane: true, robots: true, labels: true };
 
-    // ===== Three.js 场景搭建 =====
     const stage = document.getElementById('twinStage');
     const labelOverlay = document.getElementById('labelOverlay');
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -290,11 +253,9 @@
     stage.insertBefore(renderer.domElement, labelOverlay);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x041524, 0.0022);
-
+    scene.fog = new THREE.FogExp2(0x041524, 0.0021);
     const camera = new THREE.PerspectiveCamera(42, stage.clientWidth / stage.clientHeight, 1, 1200);
 
-    // 灯光系统
     scene.add(new THREE.HemisphereLight(0x8FD3FF, 0x0A1F33, 0.95));
     const dirLight = new THREE.DirectionalLight(0xDFF4FF, 1.05);
     dirLight.position.set(110, 180, 90);
@@ -303,11 +264,10 @@
     rimLight.position.set(-120, 80, -100);
     scene.add(rimLight);
 
-    // 相机轨道参数（带平滑插值）
     const camState = {
       theta: -0.62, targetTheta: -0.62,
       phi: 0.96, targetPhi: 0.96,
-      dist: 252, targetDist: 252,
+      dist: 248, targetDist: 248,
       lookX: 0, targetLookX: 0,
       lookZ: 0, targetLookZ: 0,
       autoRotate: true
@@ -326,7 +286,6 @@
     const pulseRings = [];
     const clickableMeshes = [];
 
-    // 构造 3D 机器狗模型（机身 + 4 腿 + 顶部巡逻双光云台 + 脚底光环）
     function createRobotMesh(robot) {
       const g = new THREE.Group();
       const bodyColor = robot.status === 'offline' ? 0xFB7185 : robot.status === 'charging' ? 0x38BDF8 : 0x34D399;
@@ -364,9 +323,7 @@
       return g;
     }
 
-    // 构造厂区外景 3D 场景
     function buildExteriorScene() {
-      // 厂区基底与网格
       const base = new THREE.Mesh(
         new THREE.PlaneGeometry(250, 160),
         new THREE.MeshStandardMaterial({ color: 0x071C2F, roughness: 0.9, metalness: 0.1 })
@@ -378,7 +335,6 @@
       grid.position.y = 0.08;
       exteriorGroup.add(grid);
 
-      // 中央主干道 + 黄色标线
       const road = new THREE.Mesh(
         new THREE.BoxGeometry(212, 0.35, 20),
         new THREE.MeshStandardMaterial({ color: 0x132E45, roughness: 0.85 })
@@ -396,39 +352,34 @@
         exteriorGroup.add(line);
       });
 
-      // 消防环道红线
       const flPts = [
         new THREE.Vector3(-112, 0.5, -66), new THREE.Vector3(112, 0.5, -66),
         new THREE.Vector3(112, 0.5, 68), new THREE.Vector3(-112, 0.5, 68),
         new THREE.Vector3(-112, 0.5, -66)
       ];
-      const flGeo = new THREE.BufferGeometry().setFromPoints(flPts);
-      const flLine = new THREE.Line(flGeo, new THREE.LineDashedMaterial({ color: 0xFB7185, dashSize: 4, gapSize: 3 }));
+      const flLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(flPts),
+        new THREE.LineDashedMaterial({ color: 0xFB7185, dashSize: 4, gapSize: 3 })
+      );
       flLine.computeLineDistances();
       firelaneGroup.add(flLine);
       exteriorGroup.add(firelaneGroup);
 
-      // 5 栋立体工业厂房建筑
       D.zones.filter(z => !z.isRoad).forEach(z => {
         const group = new THREE.Group();
         const isDanger = z.status === 'danger';
-        const mat = new THREE.MeshStandardMaterial({
+        const geo = new THREE.BoxGeometry(z.bw, z.bh, z.bd);
+        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
           color: z.color,
           emissive: isDanger ? 0x6B1220 : 0x06192A,
           emissiveIntensity: isDanger ? 0.5 : 0.25,
-          transparent: true,
-          opacity: 0.9,
-          metalness: 0.25,
-          roughness: 0.55
-        });
-        const geo = new THREE.BoxGeometry(z.bw, z.bh, z.bd);
-        const mesh = new THREE.Mesh(geo, mat);
+          transparent: true, opacity: 0.9, metalness: 0.25, roughness: 0.55
+        }));
         mesh.position.set(z.bx, z.bh / 2, z.bz);
         mesh.userData = { type: 'zone', zoneId: z.id };
         group.add(mesh);
         clickableMeshes.push(mesh);
 
-        // 建筑发光轮廓线
         const edgeColor = isDanger ? 0xFB7185 : z.status === 'warning' ? 0xFBBF24 : 0x54BCFF;
         const edges = new THREE.LineSegments(
           new THREE.EdgesGeometry(geo),
@@ -437,7 +388,6 @@
         edges.position.copy(mesh.position);
         group.add(edges);
 
-        // 工业厂房屋顶天窗 / 散热排风结构装饰
         const skylightCount = z.bw > 50 ? 3 : 2;
         for (let i = 0; i < skylightCount; i++) {
           const offset = ((i + 0.5) / skylightCount - 0.5) * (z.bw * 0.72);
@@ -449,7 +399,6 @@
           group.add(ridge);
         }
 
-        // 危险区屋顶告警脉冲光环
         if (isDanger) {
           const pr = new THREE.Mesh(
             new THREE.RingGeometry(4, 6.5, 32),
@@ -465,7 +414,6 @@
         exteriorGroup.add(group);
       });
 
-      // 机器狗巡检路径
       const tracks = [
         { id: 'D2-01', pts: [[48,-15],[92,-15],[92,-55],[48,-55]], t: 0.12, speed: 0.0018 },
         { id: 'D2-02', pts: [[-96,2],[96,2],[96,8],[-96,8]], t: 0.35, speed: 0.0022 },
@@ -478,11 +426,10 @@
       tracks.forEach(tr => {
         if (tr.pts.length > 2) {
           const vpts = [...tr.pts, tr.pts[0]].map(p => new THREE.Vector3(p[0], 0.55, p[1]));
-          const l = new THREE.Line(
+          exteriorRouteGroup.add(new THREE.Line(
             new THREE.BufferGeometry().setFromPoints(vpts),
             new THREE.LineBasicMaterial({ color: 0x34D399, transparent: true, opacity: 0.65 })
-          );
-          exteriorRouteGroup.add(l);
+          ));
         }
         const robot = D.robots.find(r => r.id === tr.id);
         if (robot) {
@@ -496,7 +443,6 @@
       exteriorGroup.add(robotGroup);
     }
 
-    // 构造车间内部 3D 下钻场景
     let interiorRobotMesh = null;
     let interiorTrack = null;
     const interiorClickables = [];
@@ -507,7 +453,6 @@
       const z = D.zones.find(x => x.id === zoneId);
       if (!z || !z.interior) return;
 
-      // 工业环氧地坪 + 网格
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(130, 82),
         new THREE.MeshStandardMaterial({ color: 0x0A2438, roughness: 0.85 })
@@ -519,16 +464,13 @@
       grid.position.y = 0.08;
       interiorGroup.add(grid);
 
-      // 车间围墙线框
-      const wallGeo = new THREE.BoxGeometry(124, 18, 76);
       const wallEdges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(wallGeo),
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(124, 18, 76)),
         new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.45 })
       );
       wallEdges.position.y = 9;
       interiorGroup.add(wallEdges);
 
-      // 中央黄色安全巡检通道
       const aisle = new THREE.Mesh(
         new THREE.PlaneGeometry(114, 14),
         new THREE.MeshBasicMaterial({ color: 0x163A59, transparent: true, opacity: 0.85 })
@@ -537,17 +479,13 @@
       aisle.position.set(0, 0.14, 1);
       interiorGroup.add(aisle);
 
-      // 室内产线 / 配电柜 / 货架等 3D 设备
       z.interior.equipment.forEach(eq => {
-        const isBad = eq.status === 'danger';
-        const isWarn = eq.status === 'warning';
+        const isBad = eq.status === 'danger', isWarn = eq.status === 'warning';
         const geo = new THREE.BoxGeometry(eq.w, eq.h, eq.d);
         const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
           color: eq.color,
           emissive: isBad ? 0x7F1D1D : isWarn ? 0x451A03 : 0x071C2F,
-          emissiveIntensity: isBad ? 0.65 : 0.3,
-          roughness: 0.45,
-          metalness: 0.3
+          emissiveIntensity: isBad ? 0.65 : 0.3, roughness: 0.45, metalness: 0.3
         }));
         mesh.position.set(eq.x, eq.h / 2, eq.z);
         mesh.userData = { type: 'equip', equip: eq };
@@ -573,14 +511,12 @@
         }
       });
 
-      // 室内巡检路线与点位
       const cpPts = z.interior.checkpoints.map(cp => new THREE.Vector3(cp.x, 0.5, cp.z));
       if (cpPts.length >= 2) {
-        const line = new THREE.Line(
+        interiorGroup.add(new THREE.Line(
           new THREE.BufferGeometry().setFromPoints(cpPts),
           new THREE.LineBasicMaterial({ color: 0x34D399 })
-        );
-        interiorGroup.add(line);
+        ));
       }
       z.interior.checkpoints.forEach(cp => {
         const dot = new THREE.Mesh(
@@ -591,7 +527,6 @@
         interiorGroup.add(dot);
       });
 
-      // 室内执勤机器狗
       const robot = D.robots.find(r => r.id === z.interior.robotId) || D.robots[0];
       interiorRobotMesh = createRobotMesh(robot);
       interiorTrack = { pts: z.interior.checkpoints.map(c => [c.x, c.z]), t: 0.1, speed: 0.0025 };
@@ -606,8 +541,8 @@
       }
       interiorZoneId = zoneId;
       selectedZoneId = zoneId;
+      selectedRobotId = null;
       selectedEquipName = null;
-      selectedRobotId = z.interior.robotId;
       buildInteriorScene(zoneId);
       exteriorGroup.visible = false;
       interiorGroup.visible = true;
@@ -622,9 +557,8 @@
       document.getElementById('drillCrumb').hidden = false;
       document.getElementById('drillCrumbText').textContent = `智造一号工厂 / ${z.name}（车间内部视角）`;
       document.getElementById('dockDrillBtn').textContent = '← 返回厂区全局视角';
-      renderCamera();
       renderRight();
-      S.toast(`已平滑切入「${z.name}」车间内部 3D 巡检视角`);
+      S.toast(`已进入「${z.name}」车间内部 3D 巡检视角`);
     }
 
     function exitInterior() {
@@ -633,7 +567,7 @@
       interiorGroup.visible = false;
       exteriorGroup.visible = true;
       camState.targetLookX = 0; camState.targetLookZ = 0;
-      camState.targetDist = viewMode === '2d' ? 255 : 252;
+      camState.targetDist = viewMode === '2d' ? 255 : 248;
       camState.targetPhi = viewMode === '2d' ? 0.05 : 0.96;
       document.getElementById('drillCrumb').hidden = true;
       document.getElementById('dockDrillBtn').textContent = '进入选中车间内部 →';
@@ -651,24 +585,19 @@
 
     function samplePath(pts, t) {
       if (!pts || pts.length < 2) return pts && pts[0] ? { x: pts[0][0], z: pts[0][1], dx: 1, dz: 0 } : { x: 0, z: 0, dx: 1, dz: 0 };
-      const segs = pts.length;
-      const f = (t % 1) * segs;
-      const i = Math.floor(f);
-      const frac = f - i;
+      const segs = pts.length, f = (t % 1) * segs, i = Math.floor(f), frac = f - i;
       const a = pts[i % segs], b = pts[(i + 1) % segs];
       return { x: a[0] + (b[0] - a[0]) * frac, z: a[1] + (b[1] - a[1]) * frac, dx: b[0] - a[0], dz: b[1] - a[1] };
     }
 
-    // 同步 2D HTML 清晰标注
     function updateLabels() {
       if (!layerState.labels) { labelOverlay.innerHTML = ''; return; }
       const nodes = [];
-
       if (!interiorZoneId) {
         D.zones.filter(z => !z.isRoad).forEach(z => {
           const p = projectToScreen(new THREE.Vector3(z.bx, z.bh + 4.5, z.bz));
           if (!p.visible) return;
-          const sel = z.id === selectedZoneId ? 'selected' : '';
+          const sel = !selectedRobotId && z.id === selectedZoneId ? 'selected' : '';
           const dng = z.status === 'danger' ? 'danger' : '';
           nodes.push(`<div class="map-label ${sel} ${dng}" style="left:${p.x}px;top:${p.y}px" data-lzone="${z.id}">
             <span>${z.code} ${z.name}</span><span class="enter-tag">进室内</span>
@@ -695,13 +624,10 @@
           if (interiorRobotMesh) {
             const r = D.robots.find(x => x.id === z.interior.robotId);
             const p = projectToScreen(new THREE.Vector3(interiorRobotMesh.position.x, 7.5, interiorRobotMesh.position.z));
-            if (p.visible && r) {
-              nodes.push(`<div class="robot-label selected" style="left:${p.x}px;top:${p.y}px">${r.shortName} 室内巡检中</div>`);
-            }
+            if (p.visible && r) nodes.push(`<div class="robot-label selected" style="left:${p.x}px;top:${p.y}px">${r.shortName} 室内巡检中</div>`);
           }
         }
       }
-
       labelOverlay.innerHTML = nodes.join('');
     }
 
@@ -709,20 +635,17 @@
       const zEl = e.target.closest('[data-lzone]');
       if (zEl) {
         const zid = zEl.dataset.lzone;
-        if (e.target.classList.contains('enter-tag') || zid === selectedZoneId) {
-          enterInterior(zid);
-        } else {
-          selectedZoneId = zid;
-          rightTab = 'detail';
-          updateRightTabs();
-          renderRight();
-        }
+        selectedRobotId = null;
+        if (e.target.classList.contains('enter-tag') || zid === selectedZoneId) enterInterior(zid);
+        else { selectedZoneId = zid; rightTab = 'detail'; updateRightTabs(); renderRight(); }
         return;
       }
       const rEl = e.target.closest('[data-lrobot]');
       if (rEl) {
         selectedRobotId = rEl.dataset.lrobot;
-        renderCamera();
+        rightTab = 'detail';
+        updateRightTabs();
+        renderRight();
         return;
       }
       const eqEl = e.target.closest('[data-lequip]');
@@ -734,11 +657,8 @@
       }
     });
 
-    // 鼠标拖拽 / 缩放 / 拾取
     let dragging = false, moved = false, lx = 0, ly = 0;
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-
+    const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
     renderer.domElement.addEventListener('mousedown', e => { dragging = true; moved = false; lx = e.clientX; ly = e.clientY; });
     window.addEventListener('mouseup', () => { dragging = false; });
     window.addEventListener('mousemove', e => {
@@ -758,7 +678,7 @@
     });
     renderer.domElement.addEventListener('wheel', e => {
       e.preventDefault();
-      camState.targetDist = Math.max(70, Math.min(340, camState.targetDist + (e.deltaY > 0 ? 16 : -16)));
+      camState.targetDist = Math.max(70, Math.min(350, camState.targetDist + (e.deltaY > 0 ? 16 : -16)));
     }, { passive: false });
 
     function pickAt(e) {
@@ -766,33 +686,20 @@
       mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(mouse, camera);
-      const targets = interiorZoneId ? interiorClickables : clickableMeshes;
-      const hits = raycaster.intersectObjects(targets, false);
+      const hits = raycaster.intersectObjects(interiorZoneId ? interiorClickables : clickableMeshes, false);
       return hits[0]?.object?.userData || null;
     }
-
     renderer.domElement.addEventListener('click', e => {
       if (moved) return;
       const hit = pickAt(e);
       if (!hit) return;
-      if (hit.type === 'zone') {
-        selectedZoneId = hit.zoneId;
-        rightTab = 'detail';
-        updateRightTabs();
-        renderRight();
-      } else if (hit.type === 'equip') {
-        selectedEquipName = hit.equip.label;
-        rightTab = 'detail';
-        updateRightTabs();
-        renderRight();
-      }
+      if (hit.type === 'zone') { selectedZoneId = hit.zoneId; selectedRobotId = null; rightTab = 'detail'; updateRightTabs(); renderRight(); }
+      else if (hit.type === 'equip') { selectedEquipName = hit.equip.label; rightTab = 'detail'; updateRightTabs(); renderRight(); }
     });
-
     renderer.domElement.addEventListener('dblclick', e => {
       const hit = pickAt(e);
       if (hit && hit.type === 'zone') enterInterior(hit.zoneId);
     });
-
     window.addEventListener('resize', () => {
       camera.aspect = stage.clientWidth / stage.clientHeight;
       camera.updateProjectionMatrix();
@@ -805,10 +712,7 @@
     function animate() {
       requestAnimationFrame(animate);
       tick++;
-      if (camState.autoRotate && viewMode === '3d' && !interiorZoneId && !dragging) {
-        camState.targetTheta += 0.0018;
-      }
-      // 平滑相机插值
+      if (camState.autoRotate && viewMode === '3d' && !interiorZoneId && !dragging) camState.targetTheta += 0.0017;
       camState.theta += (camState.targetTheta - camState.theta) * 0.09;
       camState.phi += (camState.targetPhi - camState.phi) * 0.09;
       camState.dist += (camState.targetDist - camState.dist) * 0.09;
@@ -823,11 +727,9 @@
       );
       camera.lookAt(camState.lookX, 4, camState.lookZ);
 
-      // 脉冲光环动画
       const pulse = 1 + Math.sin(tick * 0.08) * 0.25;
-      pulseRings.forEach(pr => { pr.scale.set(pulse, pulse, 1); });
+      pulseRings.forEach(pr => pr.scale.set(pulse, pulse, 1));
 
-      // 机器狗巡逻动画
       robotGroup.children.forEach(rm => {
         const tr = rm.userData.track;
         if (!tr) return;
@@ -837,7 +739,6 @@
         if (tr.speed > 0) rm.rotation.y = Math.atan2(-pos.dz, pos.dx);
         rm.userData.ring.scale.set(pulse, pulse, 1);
       });
-
       if (interiorZoneId && interiorRobotMesh && interiorTrack) {
         interiorTrack.t += interiorTrack.speed;
         const pos = samplePath(interiorTrack.pts, interiorTrack.t);
@@ -845,10 +746,9 @@
         interiorRobotMesh.rotation.y = Math.atan2(-pos.dz, pos.dx);
       }
 
-      // 建筑图层显示与高亮
       buildingMeshes.forEach(({ group, edges, zone }, zid) => {
         group.visible = layerState.buildings;
-        const isSel = zid === selectedZoneId;
+        const isSel = !selectedRobotId && zid === selectedZoneId;
         edges.material.color.setHex(isSel ? 0x7DD3FC : zone.status === 'danger' ? 0xFB7185 : zone.status === 'warning' ? 0xFBBF24 : 0x54BCFF);
       });
       exteriorRouteGroup.visible = layerState.routes;
@@ -860,20 +760,28 @@
     }
     animate();
 
-    // ===== HUD 面板渲染 =====
+    // 左侧总览 KPI + 精简异常动态
     function renderLeftHud() {
-      const list = hudAlerts.filter(a => {
-        if (alertFilter === 'ai') return a.category !== '设备本体告警';
-        if (alertFilter === 'device') return a.category === '设备本体告警';
-        return true;
-      });
-      document.getElementById('hudAlertList').innerHTML = list.map(a => {
-        const cls = a.level === 'urgent' ? '' : a.level === 'warning' ? 'warn' : 'info';
-        const bCls = a.level === 'urgent' ? 'danger' : a.level === 'warning' ? 'warning' : 'info';
+      const site = D.sites.find(s => s.id === D.loadState().siteId) || D.sites[0];
+      const pending = hudAlerts.filter(a => a.status === 'pending');
+      const urgentCnt = pending.filter(a => a.level === '紧急').length;
+      const warnCnt = pending.filter(a => a.level === '警告').length;
+      const k = site.kpis;
+
+      document.getElementById('ovMacroKpis').innerHTML = `
+        <div class="kpi-mini"><span>在勤机器狗</span><b>${k.robotsOnline}<small style="display:inline;font-size:12px;"> / ${k.robotsTotal} 台</small></b><small>巡检 ${k.robotsPatrolling} · 充电 ${k.robotsCharging}</small></div>
+        <div class="kpi-mini"><span>今日巡检履约</span><b style="color:var(--c-mint)">${k.patrolRate}%</b><small>已完成 ${k.roundsDone}/${k.roundsPlanned} 轮</small></div>
+        <div class="kpi-mini"><span>待处理异常</span><b style="color:${pending.length?'var(--c-red)':'var(--c-mint)'}">${pending.length} 项</b><small>紧急 ${urgentCnt} · 警告 ${warnCnt}</small></div>
+        <div class="kpi-mini"><span>纳管巡检点位</span><b>${k.pointsCovered}</b><small>覆盖 6 大生产区域</small></div>
+      `;
+
+      document.getElementById('hudAlertList').innerHTML = hudAlerts.map(a => {
+        const cls = a.level === '紧急' ? '' : a.level === '警告' ? 'warn' : 'tip';
+        const bCls = D.levelBadgeClass(a.level);
         return `
-          <article class="hud-alert ${cls}" data-az="${a.zoneId}" data-ar="${a.robotId}">
+          <article class="hud-alert ${cls}" data-az="${a.zoneId}">
             <div class="hud-alert-top">
-              <span class="c-badge ${bCls}" style="height:18px;font-size:10px;padding:0 5px;">${a.levelLabel}</span>
+              <span class="c-badge ${bCls}" style="height:18px;font-size:10px;padding:0 6px;">${a.level}</span>
               <b>${a.algorithm}</b>
               <time>${a.time}</time>
             </div>
@@ -886,7 +794,7 @@
       document.querySelectorAll('#hudAlertList .hud-alert').forEach(el => {
         el.onclick = () => {
           selectedZoneId = el.dataset.az;
-          selectedRobotId = el.dataset.ar;
+          selectedRobotId = null;
           const z = D.zones.find(x => x.id === selectedZoneId);
           if (z && !interiorZoneId && !z.isRoad) {
             camState.autoRotate = false;
@@ -894,29 +802,11 @@
             camState.targetLookX = z.bx * 0.45;
             camState.targetLookZ = z.bz * 0.45;
           }
-          renderCamera();
+          rightTab = 'detail';
+          updateRightTabs();
           renderRight();
         };
       });
-
-      const plans = D.getPlans().filter(p => p.status === 'running');
-      document.getElementById('hudTaskList').innerHTML = plans.map(p => `
-        <div class="hud-task">
-          <div class="hud-task-top">
-            <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.name}</b>
-            <span style="color:var(--c-mint);font-weight:700;font-size:11px;">${p.progress}%</span>
-          </div>
-          <div class="hud-task-meta"><span>${p.robotName} · ${p.zoneName}</span><span>${p.nextRun}</span></div>
-          <div class="c-progress"><i style="width:${p.progress}%"></i></div>
-        </div>
-      `).join('');
-    }
-
-    function renderCamera() {
-      const r = D.robots.find(x => x.id === selectedRobotId) || D.robots[0];
-      document.getElementById('hudCamTitle').textContent = `${r.shortName} · ${spectrumMode === 'ir' ? '红外热成像' : '可见光 30x'}`;
-      document.getElementById('hudCamZone').textContent = r.zoneName;
-      document.getElementById('hudCamBox').innerHTML = S.renderCameraSvg(r.sceneType, spectrumMode, `${r.shortName} · ${r.checkpoint} · 电量 ${r.battery}%`);
     }
 
     function updateRightTabs() {
@@ -925,29 +815,55 @@
 
     function renderRight() {
       const host = document.getElementById('hudRightBody');
-      const z = D.zones.find(x => x.id === selectedZoneId) || D.zones[0];
-
       if (rightTab === 'detail') {
+        // 若点击了 3D 机器狗，展示克制的设备概览 + 导流去「实时监控」
+        if (selectedRobotId && !interiorZoneId) {
+          const r = D.robots.find(x => x.id === selectedRobotId);
+          if (r) {
+            host.innerHTML = `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <b style="font-size:14px;">${r.name}</b>
+                <span class="c-badge ${r.status==='offline'?'danger':r.status==='charging'?'info':'success'}">${r.statusText}</span>
+              </div>
+              <div style="font-size:11px;color:var(--c-text-3);margin-bottom:8px;">${r.model}</div>
+              <div class="obj-metrics">
+                <div class="obj-metric"><span>当前位置</span><b style="font-size:12.5px;">${r.zoneName}</b></div>
+                <div class="obj-metric"><span>电池电量</span><b>${r.battery}%</b></div>
+                <div class="obj-metric"><span>今日巡检</span><b>${r.todayRounds} 轮 / ${r.todayKm}km</b></div>
+                <div class="obj-metric"><span>当前点位</span><b style="font-size:12px;">${r.checkpoint}</b></div>
+              </div>
+              <div style="font-size:11.5px;color:var(--c-text-2);padding:8px 10px;border-radius:7px;background:rgba(5,22,38,0.75);border:1px solid var(--c-line-soft);margin-bottom:10px;">
+                实时任务：${r.taskName}（进度 ${r.taskProgress}%）
+              </div>
+              <div style="display:flex;flex-direction:column;gap:7px;">
+                <a class="c-btn c-btn-primary" href="live-ops.html?robot=${r.id}">前往实时监控看双光画面 / 喊话 →</a>
+                <a class="c-btn" href="operations.html">查看全部设备与巡检计划</a>
+              </div>
+            `;
+            return;
+          }
+        }
+
+        const z = D.zones.find(x => x.id === selectedZoneId) || D.zones[0];
         const eq = interiorZoneId && z.interior ? z.interior.equipment.find(e => e.label === selectedEquipName) : null;
         if (eq) {
           host.innerHTML = `
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
               <b style="font-size:13.5px;">${eq.label}</b>
-              <span class="c-badge ${eq.status==='danger'?'danger':eq.status==='warning'?'warning':'success'}">${eq.status==='danger'?'超温告警':eq.status==='warning'?'关注':'正常'}</span>
+              <span class="c-badge ${eq.status==='danger'?'danger':eq.status==='warning'?'warning':'success'}">${eq.status==='danger'?'紧急':'warning'===eq.status?'警告':'正常'}</span>
             </div>
-            <p style="font-size:11.5px;color:var(--c-text-2);margin-bottom:10px;">所属区域：${z.name}（室内设备对象）</p>
-            <div class="obj-metric" style="margin-bottom:10px;"><span>最近机器狗巡检读数 / 识别状态</span><b style="font-size:13px;color:${eq.status==='danger'?'#FB7185':'#38BDF8'}">${eq.reading}</b></div>
-            <div style="display:flex;gap:6px;">
-              <button class="c-btn c-btn-sm c-btn-primary" style="flex:1" id="eqRecheckBtn">派狗停留复拍</button>
-              <a class="c-btn c-btn-sm" style="flex:1" href="alerts.html">查看历史告警</a>
+            <p style="font-size:11.5px;color:var(--c-text-3);margin-bottom:10px;">所属区域：${z.name}（室内点位对象）</p>
+            <div class="obj-metric" style="margin-bottom:12px;"><span>最近机器狗巡检读数 / 识别结果</span><b style="font-size:13px;color:${eq.status==='danger'?'#FB7185':'#38BDF8'}">${eq.reading}</b></div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <a class="c-btn c-btn-primary" href="alerts.html">前往告警中心查看双光取证 →</a>
+              <a class="c-btn" href="operations.html?tab=records">查看历史巡检读数与录像</a>
             </div>
           `;
-          document.getElementById('eqRecheckBtn').onclick = () => S.toast(`已指令室内执勤犬对「${eq.label}」执行 30x 变焦复拍`);
           return;
         }
 
         const stCls = z.status === 'danger' ? 'danger' : z.status === 'warning' ? 'warning' : 'success';
-        const stTxt = z.status === 'danger' ? '超温告警' : z.status === 'warning' ? '重点关注' : '运行正常';
+        const stTxt = z.status === 'danger' ? '紧急异常' : z.status === 'warning' ? '警告关注' : '运行正常';
         host.innerHTML = `
           <div style="display:flex;align-items:center;gap:10px;">
             <div style="width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#104666;border:1px solid #38BDF8;color:#BAE6FD;font-weight:800;">${z.code}</div>
@@ -960,24 +876,23 @@
             </div>
           </div>
           <div class="obj-metrics">
-            <div class="obj-metric"><span>建筑面积</span><b>${z.area}</b></div>
+            <div class="obj-metric"><span>区域面积</span><b>${z.area}</b></div>
             <div class="obj-metric"><span>巡检点位</span><b>${z.points} 个</b></div>
             <div class="obj-metric"><span>最高红外测温</span><b style="color:${z.status==='danger'?'#FB7185':'#E8F7FF'}">${z.tempMax}</b></div>
             <div class="obj-metric"><span>最近巡检</span><b>${z.lastPatrol}</b></div>
           </div>
-          <div style="font-size:11px;color:var(--c-text-3);margin-bottom:8px;">启用算法：${z.focusAlgos.join(' · ')}</div>
-          <div style="display:flex;gap:6px;">
-            ${!interiorZoneId && z.interior ? `<button class="c-btn c-btn-sm c-btn-primary" style="flex:1" id="enterZoneBtn">进入车间内部 3D 视角 →</button>` : ''}
-            ${interiorZoneId ? `<button class="c-btn c-btn-sm c-btn-primary" style="flex:1" id="backGlobalBtn">← 返回厂区全局视角</button>` : ''}
-            <button class="c-btn c-btn-sm" id="quickPatrolZoneBtn">临时复查</button>
+          <div style="font-size:11px;color:var(--c-text-3);margin-bottom:10px;">启用算法：${z.focusAlgos.join(' · ')}</div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${!interiorZoneId && z.interior ? `<button class="c-btn c-btn-primary" id="enterZoneBtn">进入车间内部 3D 视角 →</button>` : ''}
+            ${interiorZoneId ? `<button class="c-btn c-btn-primary" id="backGlobalBtn">← 返回厂区全局视角</button>` : ''}
+            <a class="c-btn" href="live-ops.html">前往实时监控查看执勤画面</a>
           </div>
         `;
         document.getElementById('enterZoneBtn')?.addEventListener('click', () => enterInterior(z.id));
         document.getElementById('backGlobalBtn')?.addEventListener('click', exitInterior);
-        document.getElementById('quickPatrolZoneBtn')?.addEventListener('click', () => S.toast(`已指派备勤犬 D2 Max-05 前往「${z.name}」执行专项复查`));
       } else if (rightTab === 'zones') {
         host.innerHTML = D.zones.map(item => `
-          <button class="zone-item ${item.id === selectedZoneId ? 'active' : ''}" data-zpick="${item.id}">
+          <button class="zone-item ${item.id === selectedZoneId && !selectedRobotId ? 'active' : ''}" data-zpick="${item.id}">
             <span style="color:var(--c-cyan);font-weight:700;">${item.code}</span>
             <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.name}</span>
             <span style="font-size:10.5px;color:${item.status==='danger'?'#FB7185':item.status==='warning'?'#FBBF24':'#34D399'}">${item.tempMax}</span>
@@ -986,13 +901,9 @@
         host.querySelectorAll('[data-zpick]').forEach(b => {
           b.onclick = () => {
             selectedZoneId = b.dataset.zpick;
-            if (interiorZoneId && D.zones.find(x => x.id === selectedZoneId)?.interior) {
-              enterInterior(selectedZoneId);
-            } else {
-              rightTab = 'detail';
-              updateRightTabs();
-              renderRight();
-            }
+            selectedRobotId = null;
+            if (interiorZoneId && D.zones.find(x => x.id === selectedZoneId)?.interior) enterInterior(selectedZoneId);
+            else { rightTab = 'detail'; updateRightTabs(); renderRight(); }
           };
         });
       } else {
@@ -1003,7 +914,7 @@
           { k: 'robots', label: '3D 机器狗模型', c: '#60A5FA' },
           { k: 'labels', label: '车间与设备标注', c: '#E2E8F0' }
         ];
-        host.innerHTML = `<p style="font-size:11px;color:var(--c-text-3);margin-bottom:8px;">按需开关地图业务图层（同时生效于 3D 与 2D 模式）：</p>
+        host.innerHTML = `<p style="font-size:11px;color:var(--c-text-3);margin-bottom:8px;">自由组合业务图层（同时生效于 3D 与 2D 模式）：</p>
           <div class="layer-grid">${items.map(it => `
             <button class="layer-chip ${layerState[it.k] ? '' : 'off'}" data-lk="${it.k}" style="--lc:${it.c}"><i></i>${it.label}</button>
           `).join('')}</div>`;
@@ -1013,7 +924,6 @@
       }
     }
 
-    // 控件事件绑定
     document.querySelectorAll('#viewModeTabs .c-tab').forEach(b => {
       b.onclick = () => {
         document.querySelectorAll('#viewModeTabs .c-tab').forEach(x => x.classList.remove('active'));
@@ -1022,26 +932,15 @@
         if (viewMode === '2d') {
           camState.autoRotate = false;
           document.getElementById('dockAutoBtn').classList.remove('c-btn-primary');
-          camState.targetPhi = 0.05;
-          camState.targetTheta = 0;
-          camState.targetDist = interiorZoneId ? 140 : 235;
+          camState.targetPhi = 0.05; camState.targetTheta = 0;
+          camState.targetDist = interiorZoneId ? 140 : 255;
           S.toast('已切换为「2D 平面 / SLAM 底图模式」—— 无 3D 建模客户开箱即用');
         } else {
-          camState.targetPhi = 0.96;
-          camState.targetTheta = -0.62;
-          camState.targetDist = interiorZoneId ? 128 : 225;
+          camState.targetPhi = 0.96; camState.targetTheta = -0.62;
+          camState.targetDist = interiorZoneId ? 128 : 248;
           S.toast('已切换为「3D 工厂孪生模式」');
         }
       };
-    });
-
-    document.getElementById('hudAlertTabs').addEventListener('click', e => {
-      const b = e.target.closest('.c-tab');
-      if (!b) return;
-      document.querySelectorAll('#hudAlertTabs .c-tab').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      alertFilter = b.dataset.af;
-      renderLeftHud();
     });
 
     document.getElementById('hudRightTabs').addEventListener('click', e => {
@@ -1051,76 +950,48 @@
       updateRightTabs();
       renderRight();
     });
-
-    document.getElementById('hudSpectrumBtn').onclick = () => {
-      spectrumMode = spectrumMode === 'ir' ? 'visible' : 'ir';
-      renderCamera();
-    };
-    document.getElementById('hudVoiceBtn').onclick = () => {
-      S.toast(`已通过 ${selectedRobotId} 车载扩音器播报现场安全警示语音`);
-    };
-
     document.getElementById('exitInteriorBtn').onclick = exitInterior;
-    document.getElementById('dockDrillBtn').onclick = () => {
-      if (interiorZoneId) exitInterior();
-      else enterInterior(selectedZoneId);
-    };
+    document.getElementById('dockDrillBtn').onclick = () => { if (interiorZoneId) exitInterior(); else enterInterior(selectedZoneId); };
     document.getElementById('dockAutoBtn').onclick = e => {
       camState.autoRotate = !camState.autoRotate;
       e.currentTarget.classList.toggle('c-btn-primary', camState.autoRotate);
     };
-    document.getElementById('dockTopBtn').onclick = () => {
-      camState.autoRotate = false;
-      document.getElementById('dockAutoBtn').classList.remove('c-btn-primary');
-      camState.targetPhi = 0.12;
-    };
+    document.getElementById('dockTopBtn').onclick = () => { camState.autoRotate = false; document.getElementById('dockAutoBtn').classList.remove('c-btn-primary'); camState.targetPhi = 0.12; };
     document.getElementById('dockResetBtn').onclick = () => {
       camState.targetLookX = 0; camState.targetLookZ = 0;
       camState.targetTheta = -0.62; camState.targetPhi = viewMode === '2d' ? 0.05 : 0.96;
-      camState.targetDist = interiorZoneId ? 128 : 225;
+      camState.targetDist = interiorZoneId ? 128 : 248;
     };
     document.getElementById('dockZoomIn').onclick = () => { camState.targetDist = Math.max(70, camState.targetDist - 24); };
-    document.getElementById('dockZoomOut').onclick = () => { camState.targetDist = Math.min(340, camState.targetDist + 24); };
-
+    document.getElementById('dockZoomOut').onclick = () => { camState.targetDist = Math.min(350, camState.targetDist + 24); };
     document.getElementById('pureScreenBtn').onclick = e => {
       const on = document.body.classList.toggle('pure-screen');
       e.currentTarget.textContent = on ? '显示信息面板' : '纯净大屏';
     };
 
-    // 真实基线链路演练：机器狗巡检自身发现异常 → 现场语音/飞书自动联动 → 双光取证弹出
     document.getElementById('simAlertBtn').onclick = () => {
-      if (drillSimDone) {
-        S.toast('演练告警已触发，可点击左侧新告警或进入「110kV 高压配电室」查看室内超温点');
-        return;
-      }
-      drillSimDone = true;
+      if (simDone) { S.toast('演练紧急告警已触发，可点击前往「告警与事件中心」体验双光复核闭环'); return; }
+      simDone = true;
       hudAlerts.unshift({
-        id: 'AL-SIM-01',
-        level: 'urgent', levelLabel: '紧急 L3',
-        category: '消防与烟火防控', algorithm: '烟雾识别（演练）',
-        title: 'D2 Max-03 巡检 2# 冲压车间东侧识别到异常烟雾，已自动语音告警并推送飞书',
-        zoneId: 'Z02', zoneName: '2# 冲压与焊装车间',
-        robotId: 'D2-03', robotName: 'D2 Max-03',
-        time: new Date().toTimeString().slice(0, 8), statusLabel: '已联动待复核'
+        id: 'AL-SIM-01', source: 'AI 告警', level: '紧急',
+        category: '消防与烟火防控', algorithm: '明火与烟雾识别（演练）',
+        title: 'D2 Max-03 巡检 2# 冲压车间东侧识别到异常烟雾，已自动语音告警并推飞书',
+        zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', robotId: 'D2-03', robotName: 'D2 Max-03',
+        time: new Date().toTimeString().slice(0, 8), status: 'pending', statusLabel: '待处理'
       });
-      selectedZoneId = 'Z02';
-      selectedRobotId = 'D2-03';
-      spectrumMode = 'ir';
-      renderLeftHud();
-      renderCamera();
-      renderRight();
-      S.toast('【演练触发】D2 Max-03 端侧识别异常烟雾 → 自动现场语音警示 + 推送飞书 + 双光留证！');
+      selectedZoneId = 'Z02'; selectedRobotId = null;
+      renderLeftHud(); renderRight();
+      S.toast('【紧急告警演练】D2 Max-03 识别异常烟雾 → 四合一载荷自动语音告警 + 推飞书！');
     };
 
     S.mountTopbar('overview', siteId => {
       const site = D.sites.find(x => x.id === siteId) || D.sites[0];
       document.getElementById('sbRobots').textContent = `${site.kpis.robotsOnline} / ${site.kpis.robotsTotal}`;
       document.getElementById('sbRate').textContent = `${site.kpis.patrolRate}% (${site.kpis.roundsDone}/${site.kpis.roundsPlanned} 轮)`;
-      document.getElementById('sbHours').textContent = `${site.kpis.manHoursSaved} 小时`;
-      document.getElementById('sbHazards').textContent = `${site.kpis.hazardsPrevented} 起（闭环 ${site.kpis.autoClosureRate}%）`;
+      document.getElementById('sbHours').textContent = `${site.kpis.runHours30d} 小时 · ${site.kpis.mileageKm} km`;
+      renderLeftHud();
     });
     renderLeftHud();
-    renderCamera();
     renderRight();
   })();
   </script>
