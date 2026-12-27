@@ -22,7 +22,7 @@
   const icon = name => `<svg class="patrol-svg-icon" viewBox="0 0 24 24" aria-hidden="true">${svgPaths[name]}</svg>`;
   const page = document.body.dataset.patrolPage === 'video' ? 'result' : document.body.dataset.patrolPage;
   const routes = [
-    { group: '运行指挥', items: [{ id:'dashboard', label:'指挥大屏', icon:'dashboard', href:null }] },
+    { group: '运行指挥', items: [{ id:'dashboard', label:'指挥大屏', icon:'dashboard', href:'portal/command-center.html' }] },
     { group: '巡检资源', items: [
       { id:'device', label:'设备管理', icon:'device', href:'设备管理-侧边导航统一版.html' },
       { id:'map', label:'地图管理', icon:'map', href:'地图管理.html' },
@@ -95,7 +95,7 @@
   }
   const nav = routes.map(group => `<section class="patrol-group"><p class="patrol-group-title">${group.group}</p>${group.items.map(renderNavItem).join('')}</section>`).join('');
   if (localStorage.getItem('patrol-sidebar-collapsed') === '1') document.body.classList.add('patrol-sidebar-collapsed');
-  document.body.insertAdjacentHTML('afterbegin', `<aside class="patrol-global-sidebar"><div class="patrol-brand"><div class="patrol-brand-mark">${icon('target')}</div><div class="patrol-brand-copy"><div class="patrol-brand-name">巡检智控平台</div><div class="patrol-brand-en">PATROL COMMAND</div></div></div><nav class="patrol-nav" aria-label="平台主导航">${nav}</nav><div class="patrol-sidebar-footer"><div class="patrol-avatar">${icon('person')}</div><div class="patrol-user-copy"><div class="patrol-user-name">系统管理员</div><div class="patrol-user-role">平台运维中心</div></div></div></aside><header class="patrol-global-topbar"><div class="patrol-topbar-left"><button class="patrol-sidebar-toggle" id="patrolSidebarToggle" title="收起或展开侧栏" aria-label="收起或展开侧栏">${icon('menu')}</button><div class="patrol-breadcrumb">${breadcrumb}</div></div></header>`);
+  document.body.insertAdjacentHTML('afterbegin', `<aside class="patrol-global-sidebar"><div class="patrol-brand"><div class="patrol-brand-mark">${icon('target')}</div><div class="patrol-brand-copy"><div class="patrol-brand-name">巡检智控平台</div><div class="patrol-brand-en">PATROL COMMAND</div></div></div><nav class="patrol-nav" aria-label="平台主导航">${nav}</nav><div class="patrol-sidebar-footer"><div class="patrol-avatar">${icon('person')}</div><div class="patrol-user-copy"><div class="patrol-user-name">系统管理员</div><div class="patrol-user-role">平台运维中心</div></div></div></aside><header class="patrol-global-topbar"><div class="patrol-topbar-left"><button class="patrol-sidebar-toggle" id="patrolSidebarToggle" title="收起或展开侧栏" aria-label="收起或展开侧栏">${icon('menu')}</button><div class="patrol-breadcrumb">${breadcrumb}</div></div><div class="patrol-topbar-right"><a class="patrol-portal-screen-btn" href="portal/command-center.html" title="打开全域指挥大屏">${icon('dashboard')}<span>指挥大屏</span></a><div class="patrol-mode-switch" role="group" aria-label="前后台模式切换"><a class="patrol-mode-btn" href="portal/overview.html">业务前台</a><span class="patrol-mode-btn active" aria-current="true">管理后台</span></div></div></header>`);
   document.getElementById('patrolSidebarToggle').addEventListener('click', function () {
     document.body.classList.toggle('patrol-sidebar-collapsed');
     localStorage.setItem('patrol-sidebar-collapsed', document.body.classList.contains('patrol-sidebar-collapsed') ? '1' : '0');
