@@ -1,4 +1,9 @@
-/* 巡检智控平台 · 通用智能制造工厂（四足机器狗巡逻巡检系统）共享数据模型 */
+/* 巡检智控平台 · 通用智能制造工厂（四足机器狗巡逻巡检系统）共享数据模型
+ * 术语严格对齐基线平台配置中心：
+ * - 告警级别：紧急 / 警告 / 提示
+ * - 复核状态：待处理 -> 正报 / 误报
+ * - 告警来源：AI 告警 / 设备告警（正常点位识别读数归属执行记录回溯）
+ */
 window.PORTAL_DATA = (function () {
   const sites = [
     {
@@ -19,9 +24,10 @@ window.PORTAL_DATA = (function () {
         roundsPlanned: 28,
         pointsCovered: 186,
         mttrSeconds: 18,
-        manHoursSaved: 412,
+        runHours30d: 412,
         nightCoverage: '100%',
         hazardsPrevented: 38,
+        positiveRate: 96.4,
         autoClosureRate: 92.1,
         mileageKm: 186.4
       }
@@ -44,16 +50,17 @@ window.PORTAL_DATA = (function () {
         roundsPlanned: 16,
         pointsCovered: 92,
         mttrSeconds: 14,
-        manHoursSaved: 218,
+        runHours30d: 218,
         nightCoverage: '100%',
         hazardsPrevented: 19,
+        positiveRate: 97.5,
         autoClosureRate: 96.5,
         mileageKm: 98.2
       }
     }
   ];
 
-  // 6 大工厂生产区（含 3D 外景几何 + 车间内部下钻布局数据）
+  // 6 大工厂生产区（含 3D 外景几何 + 车间内部下钻布局 + 2D 小地图相对坐标 mx/my/mw/mh）
   const zones = [
     {
       id: 'Z01', code: 'A1', name: '1# 总装车间', type: '洁净装配产线',
@@ -61,13 +68,14 @@ window.PORTAL_DATA = (function () {
       status: 'normal', riskScore: 24, lastPatrol: '16:18', tempMax: '41.2°C',
       focusAlgos: ['安全帽/工装', '设备三色灯', '数字表计'],
       bx: -68, bz: -34, bw: 56, bd: 36, bh: 16, color: 0x1B4D7A,
+      mx: 6, my: 10, mw: 28, mh: 34,
       interior: {
         desc: '总装 A/B 双产线 · 机器狗沿中央巡检通道对三色灯、表计与作业防护进行例行巡检',
         equipment: [
           { label: '总装 A 线工位 01-06', x: -32, z: -18, w: 48, d: 10, h: 6, color: 0x1E6091, status: 'normal', reading: '三色灯：绿灯运行' },
           { label: '总装 B 线工位 07-12', x: -32, z: 16, w: 48, d: 10, h: 6, color: 0x1E6091, status: 'normal', reading: '三色灯：绿灯运行' },
           { label: '压缩空气表计站', x: 34, z: -16, w: 16, d: 12, h: 8, color: 0x0E7490, status: 'normal', reading: '气压 0.62 MPa（正常）' },
-          { label: '2 号自动充电坞', x: 34, z: 18, w: 14, d: 10, h: 5, color: 0x047857, status: 'normal', reading: 'D2 Max-05 充电中 94%' }
+          { label: '2 号自动充电坞', x: 34, z: 18, w: 14, d: 10, h: 5, color: 0x047857, status: 'normal', reading: 'D2 Max-05 自动回充 94%' }
         ],
         checkpoints: [
           { id: 'A1-01', x: -45, z: 0, label: 'A线入口防护点' },
@@ -84,13 +92,14 @@ window.PORTAL_DATA = (function () {
       status: 'warning', riskScore: 68, lastPatrol: '16:25', tempMax: '58.4°C',
       focusAlgos: ['未戴安全帽', '反光衣/防尘面具', '轴承红外测温'],
       bx: 4, bz: -36, bw: 58, bd: 36, bh: 20, color: 0x5C4622,
+      mx: 37, my: 10, mw: 31, mh: 34,
       interior: {
         desc: '重型冲压线与焊装工位 · 重点监测作业人员劳保穿戴合规与液压泵站/空压机温升',
         equipment: [
-          { label: '1# 800T 冲压机台', x: -34, z: -18, w: 22, d: 14, h: 11, color: 0x334E68, status: 'normal', reading: '液压油温 47.6°C' },
+          { label: '1# 800T 冲压机台', x: -34, z: -18, w: 22, d: 14, h: 11, color: 0x334E68, status: 'normal', reading: '液压油温 47.6°C（正常）' },
           { label: '2# 螺杆空压机', x: 4, z: -18, w: 22, d: 14, h: 9, color: 0x7C4A15, status: 'warning', reading: '驱动轴承 58.4°C（关注）' },
           { label: '焊装东侧 07 号工位', x: 36, z: 14, w: 20, d: 14, h: 7, color: 0x854D0E, status: 'warning', reading: '今日检出未戴安全帽 1 起（已整改）' },
-          { label: '防尘打磨区', x: -26, z: 16, w: 32, d: 12, h: 7, color: 0x1E4E79, status: 'normal', reading: '防尘面具穿戴 100% 合规' }
+          { label: '防尘打磨区', x: -26, z: 16, w: 32, d: 12, h: 7, color: 0x1E4E79, status: 'normal', reading: '防尘面具穿戴合规' }
         ],
         checkpoints: [
           { id: 'A2-02', x: -34, z: 0, label: '1# 冲压测温位' },
@@ -106,14 +115,15 @@ window.PORTAL_DATA = (function () {
       status: 'danger', riskScore: 89, lastPatrol: '16:29', tempMax: '84.6°C',
       focusAlgos: ['红外测温 (±2°C)', '数字表计读数', '明火与烟雾'],
       bx: 68, bz: -34, bw: 38, bd: 34, bh: 14, color: 0x7F1D2D,
+      mx: 71, my: 10, mw: 23, mh: 34,
       interior: {
-        desc: '110kV 高压开关柜与主变室 · 当前 #3 高压配电柜 A 相母排接头检出 84.6°C 超温告警',
+        desc: '110kV 高压开关柜与主变室 · 当前 #3 高压配电柜 A 相母排接头检出 84.6°C 紧急超温告警',
         equipment: [
-          { label: '#1 高压进线柜', x: -36, z: -16, w: 14, d: 10, h: 10, color: 0x1E4E79, status: 'normal', reading: '最高温 42.1°C' },
-          { label: '#2 高压计量柜', x: -16, z: -16, w: 14, d: 10, h: 10, color: 0x1E4E79, status: 'normal', reading: '最高温 45.8°C' },
-          { label: '#3 高压配电柜（超温）', x: 4, z: -16, w: 14, d: 10, h: 10, color: 0xDC2626, status: 'danger', reading: '母排接头 84.6°C ▲超限（阈值75°C）' },
-          { label: '#4 高压联络柜', x: 24, z: -16, w: 14, d: 10, h: 10, color: 0x1E4E79, status: 'normal', reading: '最高温 48.2°C' },
-          { label: '1# 干式主变压器', x: -16, z: 18, w: 28, d: 14, h: 11, color: 0x0F516E, status: 'normal', reading: '绕组温度 54.0°C' },
+          { label: '#1 高压进线柜', x: -36, z: -16, w: 14, d: 10, h: 10, color: 0x1E4E79, status: 'normal', reading: '最高温 42.1°C（正常）' },
+          { label: '#2 高压计量柜', x: -16, z: -16, w: 14, d: 10, h: 10, color: 0x1E4E79, status: 'normal', reading: '最高温 45.8°C（正常）' },
+          { label: '#3 高压配电柜（紧急超温）', x: 4, z: -16, w: 14, d: 10, h: 10, color: 0xDC2626, status: 'danger', reading: '母排接头 84.6°C ▲超限（阈值75°C）' },
+          { label: '#4 高压联络柜', x: 24, z: -16, w: 14, d: 10, h: 10, color: 0x1E4E79, status: 'normal', reading: '最高温 48.2°C（正常）' },
+          { label: '1# 干式主变压器', x: -16, z: 18, w: 28, d: 14, h: 11, color: 0x0F516E, status: 'normal', reading: '绕组温度 54.0°C（正常）' },
           { label: '直流屏与保护测控柜', x: 24, z: 18, w: 24, d: 12, h: 9, color: 0x1E4E79, status: 'normal', reading: '表计电压 220.4V 正常' }
         ],
         checkpoints: [
@@ -130,6 +140,7 @@ window.PORTAL_DATA = (function () {
       status: 'warning', riskScore: 54, lastPatrol: '16:21', tempMax: '32.1°C',
       focusAlgos: ['卷帘门关闭状态', '叉车占道', '烟火识别'],
       bx: -54, bz: 36, bw: 72, bd: 38, bh: 18, color: 0x164E63,
+      mx: 6, my: 60, mw: 46, mh: 32,
       interior: {
         desc: '高架立体货架与 4 处装卸卷帘门 · 实时监测消防卷帘门闭合状态与装卸区秩序',
         equipment: [
@@ -152,6 +163,7 @@ window.PORTAL_DATA = (function () {
       status: 'normal', riskScore: 34, lastPatrol: '16:12', tempMax: '27.8°C',
       focusAlgos: ['明火与烟雾', '人员抽烟识别', '夜间入侵监测'],
       bx: 34, bz: 38, bw: 48, bd: 34, bh: 11, color: 0x3B2868,
+      mx: 56, my: 60, mw: 38, mh: 32,
       interior: {
         desc: '防爆级危化品与溶剂库房 · 全程开启烟火、抽烟与异常温度监测，严禁火种',
         equipment: [
@@ -174,6 +186,7 @@ window.PORTAL_DATA = (function () {
       status: 'warning', riskScore: 61, lastPatrol: '16:27', tempMax: '21.5°C',
       focusAlgos: ['电动叉车占道', '消防通道违停', '车牌识别'],
       bx: 0, bz: 2, bw: 196, bd: 18, bh: 0.4, color: 0x1B3A52, isRoad: true,
+      mx: 6, my: 47, mw: 88, mh: 10,
       interior: null
     }
   ];
@@ -182,116 +195,131 @@ window.PORTAL_DATA = (function () {
     {
       id: 'D2-01', name: 'D2 Max-01（动力巡检犬）', shortName: 'D2 Max-01',
       model: 'AGIBOT D2 Max + DH 巡逻组件', status: 'patrolling', statusText: '巡检中',
-      battery: 82, health: 99, signal: '5G 满格 (-54dBm)',
+      battery: 82, health: 99, signal: '5G 满格 (-54dBm)', payloadStatus: '双光云台+四合一喊话 正常',
       zoneId: 'Z03', zoneName: '110kV 高压配电室', checkpoint: 'P1-08 #3 高压配电柜',
       taskName: '高压配电室红外测温专巡', taskProgress: 74, speed: '0.8 m/s',
       todayRounds: 6, todayKm: 4.8, thermalPeak: '84.6°C',
-      sceneType: 'thermal', aiTag: '红外测温超限 84.6°C（#3柜母排）'
+      rx: 83, ry: 27,
+      sceneType: 'thermal', aiTag: '红外测温超限 84.6°C（#3柜母排）', activeAlertId: 'AL-20261227-01'
     },
     {
       id: 'D2-02', name: 'D2 Max-02（通道安防犬）', shortName: 'D2 Max-02',
       model: 'AGIBOT D2 Max + DH 巡逻组件', status: 'patrolling', statusText: '巡检中',
-      battery: 68, health: 97, signal: 'Wi-Fi 6 (-61dBm)',
+      battery: 68, health: 97, signal: 'Wi-Fi 6 (-61dBm)', payloadStatus: '双光云台+四合一喊话 正常',
       zoneId: 'Z06', zoneName: '厂区中央主干道', checkpoint: 'G1-04 主干道 B3 装卸口',
       taskName: '厂区主干道与消防环道巡逻', taskProgress: 58, speed: '1.1 m/s',
       todayRounds: 7, todayKm: 6.2, thermalPeak: '34.2°C',
-      sceneType: 'forklift', aiTag: '电动叉车占用主干道 · 已语音劝离'
+      rx: 46, ry: 52,
+      sceneType: 'forklift', aiTag: '电动叉车占用主干道 · 已语音劝离', activeAlertId: 'AL-20261227-02'
     },
     {
       id: 'D2-03', name: 'D2 Max-03（车间EHS犬）', shortName: 'D2 Max-03',
       model: 'AGIBOT D2 Max + DH 巡逻组件', status: 'patrolling', statusText: '巡检中',
-      battery: 76, health: 98, signal: 'Wi-Fi 6 (-58dBm)',
+      battery: 76, health: 98, signal: 'Wi-Fi 6 (-58dBm)', payloadStatus: '双光云台+四合一喊话 正常',
       zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', checkpoint: 'A2-07 焊装线东侧 07 号工位',
       taskName: '2# 车间人员防护 EHS 巡查', taskProgress: 65, speed: '0.7 m/s',
       todayRounds: 5, todayKm: 3.9, thermalPeak: '58.4°C',
-      sceneType: 'helmet', aiTag: '安全帽/反光衣实时检测中'
+      rx: 53, ry: 29,
+      sceneType: 'helmet', aiTag: '安全帽/反光衣实时检测中', activeAlertId: null
     },
     {
       id: 'D2-04', name: 'D2 Max-04（仓储巡检犬）', shortName: 'D2 Max-04',
       model: 'AGIBOT D2 Max + DH 巡逻组件', status: 'patrolling', statusText: '巡检中',
-      battery: 91, health: 99, signal: '5G 满格 (-52dBm)',
+      battery: 91, health: 99, signal: '5G 满格 (-52dBm)', payloadStatus: '双光云台+四合一喊话 正常',
       zoneId: 'Z04', zoneName: '成品立体仓与装卸区', checkpoint: 'W1-12 2# 卷帘门与表计位',
       taskName: '成品立体仓表计与卷帘门巡检', taskProgress: 86, speed: '0.9 m/s',
       todayRounds: 5, todayKm: 4.5, thermalPeak: '29.4°C',
-      sceneType: 'gauge', aiTag: '表计 0.62 MPa 正常 · 2#卷帘门未闭合'
+      rx: 32, ry: 75,
+      sceneType: 'gauge', aiTag: '表计 0.62 MPa 正常 · 2#卷帘门未闭合', activeAlertId: 'AL-20261227-03'
     },
     {
       id: 'D2-05', name: 'D2 Max-05（机动备勤犬）', shortName: 'D2 Max-05',
       model: 'AGIBOT D2 Max + DH 巡逻组件', status: 'charging', statusText: '自动充电中',
-      battery: 94, health: 100, signal: 'Wi-Fi 6 (-50dBm)',
+      battery: 94, health: 100, signal: 'Wi-Fi 6 (-50dBm)', payloadStatus: '双光云台+四合一喊话 待命',
       zoneId: 'Z01', zoneName: '1# 总装车间充电坞', checkpoint: 'A1-28 2 号自动充电桩',
       taskName: '待命（18:00 接替夜班周界巡逻）', taskProgress: 100, speed: '0.0 m/s',
       todayRounds: 4, todayKm: 3.1, thermalPeak: '28.0°C',
-      sceneType: 'standby', aiTag: '充电桩对接正常 · 随时可一键调度'
+      rx: 20, ry: 31,
+      sceneType: 'standby', aiTag: '充电桩对接正常 · 随时可调度', activeAlertId: null
     },
     {
       id: 'D2-06', name: 'D2 Max-06（危化巡检犬）', shortName: 'D2 Max-06',
-      model: 'AGIBOT D2 Max + DH 巡逻组件', status: 'offline', statusText: '通信告警',
-      battery: 38, health: 74, signal: '离线 (12分钟)',
+      model: 'AGIBOT D2 Max + DH 巡逻组件', status: 'offline', statusText: '通信异常',
+      battery: 38, health: 74, signal: '离线 (12分钟)', payloadStatus: '链路中断',
       zoneId: 'Z05', zoneName: '危化品与辅料库房', checkpoint: 'H1-02 西侧防爆门外 15m',
       taskName: '危化库房烟火巡检（已暂停）', taskProgress: 41, speed: '0.0 m/s',
       todayRounds: 3, todayKm: 2.1, thermalPeak: '--',
-      sceneType: 'offline', aiTag: '无线回传中断 · 已派运维工单'
+      rx: 74, ry: 76,
+      sceneType: 'offline', aiTag: '无线回传中断 · 已生成设备告警', activeAlertId: 'AL-20261227-05'
     }
   ];
 
-  // 严格限定为机器狗巡检自身发现的 AI 告警与设备本体告警
+  // 告警严格对齐基线级别：紧急 / 警告 / 提示；来源：AI 告警 / 设备告警；状态：待处理 / 正报 / 误报
   const defaultAlerts = [
     {
       id: 'AL-20261227-01',
-      level: 'urgent', levelLabel: '紧急 L3',
-      category: '设备状态与测温', algorithm: '红外热成像测温',
+      source: 'AI 告警',
+      level: '紧急',
+      category: '设备状态与测温',
+      algorithm: '红外热成像测温',
       title: '110kV 配电室 #3 高压柜母排接头超温（84.6°C）',
       desc: 'D2 Max-01 巡检至 P1-08 点位时，红外热成像检出 #3 高压柜 A 相母排接头最高温 84.6°C，超出预警阈值（75.0°C）9.6°C。',
       zoneId: 'Z03', zoneName: '110kV 高压配电室', pointName: 'P1-08 #3 高压配电柜',
       robotId: 'D2-01', robotName: 'D2 Max-01', time: '16:28:14', confidence: '98.4%',
-      reading: '84.6°C（阈值 ≤ 75.0°C）', status: 'pending', statusLabel: '待人工复核',
+      reading: '84.6°C（阈值 ≤ 75.0°C）',
+      status: 'pending', statusLabel: '待处理',
       sceneType: 'thermal', hasDualSpectrum: true,
       linkage: [
         { name: '推送飞书「设备动力值班群」', status: 'success', time: '16:28:15' },
-        { name: '中控室声光告警提示', status: 'success', time: '16:28:15' },
-        { name: '机器狗自动 30x 变焦双光复拍取证', status: 'success', time: '16:28:18' }
+        { name: '触发中控声光告警提醒', status: 'success', time: '16:28:15' },
+        { name: '30x 变焦双光复拍取证', status: 'success', time: '16:28:18' }
       ],
       timeline: [
         { time: '16:28:14', text: 'D2 Max-01 端侧 AI 识别红外热点超限（84.6°C）', done: true },
-        { time: '16:28:15', text: '自动联动：推送飞书动力群 + 触发中控声光提醒', done: true },
-        { time: '16:28:18', text: '自动采集可见光 + 红外双光特写证据图', done: true },
-        { time: '待处理', text: '待值守员复核正报并通知电气班组安排检修', done: false }
+        { time: '16:28:15', text: '自动联动：推送飞书动力群 + 中控声光提醒', done: true },
+        { time: '16:28:18', text: '采集可见光 + 红外双光特写证据图', done: true },
+        { time: '待处理', text: '待值守员人工复核（确认正报/误报）并通知电气班组', done: false }
       ]
     },
     {
       id: 'AL-20261227-02',
-      level: 'warning', levelLabel: '警告 L2',
-      category: '通道与秩序治理', algorithm: '电动叉车占用主干道',
+      source: 'AI 告警',
+      level: '警告',
+      category: '通道与秩序治理',
+      algorithm: '电动叉车占用主干道',
       title: '厂区中央主干道 B3 装卸口电动叉车违停占道',
-      desc: 'D2 Max-02 巡逻主干道时识别到 1 台黄色电动叉车占用物流与消防主通道，已现场播报预置语音劝离并推送物流班长。',
+      desc: 'D2 Max-02 巡逻主干道时识别到 1 台黄色电动叉车占用物流与消防主通道，已通过四合一载荷自动语音喊话劝离并推送物流班长。',
       zoneId: 'Z06', zoneName: '厂区中央主干道与消防环道', pointName: 'G1-04 主干道 B3 口',
       robotId: 'D2-02', robotName: 'D2 Max-02', time: '16:23:40', confidence: '96.2%',
-      reading: '占道抓拍留证', status: 'pending', statusLabel: '待人工复核',
+      reading: '主干道占道抓拍',
+      status: 'pending', statusLabel: '待处理',
       sceneType: 'forklift', hasDualSpectrum: false,
       linkage: [
-        { name: '机器狗车载预置语音循环播报劝离', status: 'success', time: '16:23:41' },
+        { name: '四合一载荷预置语音循环喊话劝离', status: 'success', time: '16:23:41' },
         { name: '推送飞书「物流仓储值班群」', status: 'success', time: '16:23:42' }
       ],
       timeline: [
         { time: '16:23:40', text: 'D2 Max-02 沿途抓拍到电动叉车占用主干道', done: true },
-        { time: '16:23:41', text: '自动触发车载语音：「主干道禁止停放车辆，请立即驶离」', done: true },
+        { time: '16:23:41', text: '四合一载荷播报：「主干道禁止停放车辆，请立即驶离」', done: true },
         { time: '16:23:42', text: '同步物流班长飞书通知', done: true },
-        { time: '待处理', text: '待值守员确认正报或安排下轮复查通道清空状态', done: false }
+        { time: '待处理', text: '待值守员确认正报或安排复查通道清空状态', done: false }
       ]
     },
     {
       id: 'AL-20261227-03',
-      level: 'warning', levelLabel: '警告 L2',
-      category: '设备状态与测温', algorithm: '卷帘门关闭状态识别',
+      source: 'AI 告警',
+      level: '警告',
+      category: '设备状态与测温',
+      algorithm: '卷帘门关闭状态识别',
       title: '成品立体仓 2# 装卸口消防卷帘门未完全闭合',
-      desc: 'D2 Max-04 巡检至成品立体仓装卸区，AI 识别 2# 卷帘门处于半开滞留状态（非装卸作业时段），已推送库房值班员核实。',
+      desc: 'D2 Max-04 巡检至成品立体仓装卸区，AI 识别 2# 卷帘门处于半开滞留状态（非装卸时段），已推送库房值班员核实。',
       zoneId: 'Z04', zoneName: '成品立体仓与装卸区', pointName: 'W1-12 2# 卷帘门',
       robotId: 'D2-04', robotName: 'D2 Max-04', time: '16:19:05', confidence: '94.7%',
-      reading: '门体开度约 35%', status: 'pending', statusLabel: '待人工复核',
+      reading: '门体开度约 35%',
+      status: 'pending', statusLabel: '待处理',
       sceneType: 'gauge', hasDualSpectrum: false,
       linkage: [
-        { name: '现场语音提示检查卷帘门关闭状态', status: 'success', time: '16:19:06' },
+        { name: '四合一载荷语音提示检查卷帘门关闭', status: 'success', time: '16:19:06' },
         { name: '推送库房管理群飞书提醒', status: 'success', time: '16:19:07' }
       ],
       timeline: [
@@ -302,94 +330,103 @@ window.PORTAL_DATA = (function () {
     },
     {
       id: 'AL-20261227-04',
-      level: 'warning', levelLabel: '警告 L2',
-      category: '人员安全防护', algorithm: '未佩戴安全帽',
+      source: 'AI 告警',
+      level: '提示',
+      category: '人员安全防护',
+      algorithm: '未佩戴安全帽',
       title: '2# 冲压与焊装车间 07 号工位作业人员未戴安全帽',
-      desc: 'D2 Max-03 车间巡查时抓拍 1 名人员未戴安全帽，机器狗现场语音提醒后人员 25 秒内完成规范佩戴。',
+      desc: 'D2 Max-03 车间巡查时抓拍 1 名人员未戴安全帽，四合一载荷现场语音提醒后人员 25 秒内完成规范佩戴。',
       zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', pointName: 'A2-07 焊装东侧通道',
       robotId: 'D2-03', robotName: 'D2 Max-03', time: '15:46:12', confidence: '95.1%',
-      reading: '提醒后已当场整改', status: 'confirmed', statusLabel: '正报已闭环',
+      reading: '现场提醒后已整改',
+      status: 'confirmed', statusLabel: '正报',
       sceneType: 'helmet', hasDualSpectrum: false,
       linkage: [
-        { name: '现场语音提醒规范佩戴安全帽', status: 'success', time: '15:46:13' },
-        { name: '自动记入车间 EHS 安全台账', status: 'success', time: '15:46:14' }
+        { name: '四合一载荷语音提醒佩戴安全帽', status: 'success', time: '15:46:13' },
+        { name: '记入车间 EHS 合规台账', status: 'success', time: '15:46:14' }
       ],
       timeline: [
         { time: '15:46:12', text: 'D2 Max-03 识别作业人员未佩戴安全帽', done: true },
         { time: '15:46:13', text: '自动语音提醒，现场人员当场佩戴完成', done: true },
-        { time: '15:49:02', text: '值守员复核确认正报，已闭环归档', done: true }
+        { time: '15:49:02', text: '值守员人工复核标记为「正报」归档', done: true }
       ]
     },
     {
       id: 'AL-20261227-05',
-      level: 'info', levelLabel: '设备本体',
-      category: '设备本体告警', algorithm: '终端链路与心跳监测',
+      source: '设备告警',
+      level: '紧急',
+      category: '设备本体告警',
+      algorithm: '终端链路与心跳监测',
       title: 'D2 Max-06 在危化品库房西侧通信信号中断',
-      desc: '终端心跳超时 12 分钟，最后定位坐标位于危化品库房西侧防爆门外 15m，系统已暂停该任务并通知现场运维检查。',
+      desc: '终端心跳超时 12 分钟，最后定位位于危化品库房西侧防爆门外 15m，系统已自动暂停该任务并通知现场运维检查。',
       zoneId: 'Z05', zoneName: '危化品与辅料库房', pointName: 'H1-02 西侧防爆门',
       robotId: 'D2-06', robotName: 'D2 Max-06', time: '16:15:08', confidence: '100%',
-      reading: '剩余电量 38%', status: 'confirmed', statusLabel: '已派运维处理',
+      reading: '剩余电量 38%',
+      status: 'confirmed', statusLabel: '正报',
       sceneType: 'offline', hasDualSpectrum: false,
       linkage: [
         { name: '推送运维工程师企业消息', status: 'success', time: '16:15:10' },
-        { name: '自动安排 D2 Max-05 接管 18:00 班次', status: 'success', time: '16:15:12' }
+        { name: '自动安排备勤犬接管 18:00 班次', status: 'success', time: '16:15:12' }
       ],
       timeline: [
         { time: '16:15:08', text: 'D2 Max-06 无线回传心跳超时', done: true },
-        { time: '16:15:12', text: '已派运维排查并由备勤犬接替后续班次', done: true }
+        { time: '16:15:12', text: '已确认正报并派现场运维排查', done: true }
       ]
     }
   ];
 
   const patrolPlans = [
-    { id: 'PL-01', name: '高压配电室红外测温专巡', zoneId: 'Z03', zoneName: '110kV 高压配电室', robotId: 'D2-01', robotName: 'D2 Max-01', schedule: '每 2 小时 1 轮（全天 12 轮）', points: 28, algos: ['红外测温', '数字表计', '烟火识别'], status: 'running', progress: 74, nextRun: '执行中（剩余 6 分钟）', enabled: true },
+    { id: 'PL-01', name: '高压配电室红外测温专巡', zoneId: 'Z03', zoneName: '110kV 高压配电室', robotId: 'D2-01', robotName: 'D2 Max-01', schedule: '每 2 小时 1 轮（全天 12 轮）', points: 28, algos: ['红外测温', '数字表计', '明火与烟雾'], status: 'running', progress: 74, nextRun: '执行中（剩余 6 分钟）', enabled: true },
     { id: 'PL-02', name: '厂区中央主干道与消防环道巡逻', zoneId: 'Z06', zoneName: '厂区中央主干道', robotId: 'D2-02', robotName: 'D2 Max-02', schedule: '每 1 小时 1 轮（08:00–20:00）', points: 18, algos: ['叉车占道', '消防违停', '车牌识别'], status: 'running', progress: 58, nextRun: '执行中（剩余 9 分钟）', enabled: true },
     { id: 'PL-03', name: '2# 冲压与焊装车间 EHS 巡查', zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', robotId: 'D2-03', robotName: 'D2 Max-03', schedule: '每日 4 轮（09:00/11:00/14:00/16:00）', points: 36, algos: ['安全帽', '反光衣', '防尘面具', '红外测温'], status: 'running', progress: 65, nextRun: '执行中（剩余 11 分钟）', enabled: true },
     { id: 'PL-04', name: '成品立体仓表计与卷帘门巡检', zoneId: 'Z04', zoneName: '成品立体仓与装卸区', robotId: 'D2-04', robotName: 'D2 Max-04', schedule: '每日 6 轮（含夜间闭库核查）', points: 38, algos: ['卷帘门状态', '数字表计', '三色灯'], status: 'running', progress: 86, nextRun: '执行中（剩余 4 分钟）', enabled: true },
-    { id: 'PL-05', name: '全厂周界与重点库房夜间无人安防', zoneId: 'Z01', zoneName: '全厂周界 + 1#总装', robotId: 'D2-05', robotName: 'D2 Max-05', schedule: '每日 18:00–06:00（每 2 小时自动回充续巡）', points: 46, algos: ['人体入侵', '烟火抽烟', '卷帘门闭合'], status: 'scheduled', progress: 0, nextRun: '今日 18:00 自动出舱', enabled: true },
+    { id: 'PL-05', name: '全厂周界与重点库房夜间无人安防', zoneId: 'Z01', zoneName: '全厂周界 + 1#总装', robotId: 'D2-05', robotName: 'D2 Max-05', schedule: '每日 18:00–06:00（每 2 小时自动回充续巡）', points: 46, algos: ['人体检测', '烟火抽烟', '卷帘门闭合'], status: 'scheduled', progress: 0, nextRun: '今日 18:00 自动出舱', enabled: true },
     { id: 'PL-06', name: '危化品库房防爆区烟火专巡', zoneId: 'Z05', zoneName: '危化品与辅料库房', robotId: 'D2-06', robotName: 'D2 Max-06', schedule: '每 3 小时 1 轮', points: 24, algos: ['明火烟雾', '抽烟行为', '红外测温'], status: 'paused', progress: 41, nextRun: '设备通信异常暂停', enabled: false }
   ];
 
+  // 执行记录 + 点位正常/异常识别记录（承接正常识别读数回溯）
   const executionRecords = [
     {
       id: 'EX-20261227-027', planName: '高压配电室红外测温专巡', robotName: 'D2 Max-01', zoneName: '110kV 高压配电室',
-      startTime: '16:10:00', duration: '18分40秒', pointsDone: '21 / 28', status: '进行中', alertCount: 1, videoLen: '18:40',
+      startTime: '16:10:00', duration: '18分40秒', pointsDone: '21 / 28', normalCount: 20, alertCount: 1, status: '进行中', videoLen: '18:40',
       sceneType: 'thermal',
       pointResults: [
-        { point: 'P1-01 #1 高压进线柜', algo: '红外测温', value: '42.1°C', ok: true },
-        { point: 'P1-04 #2 高压计量柜', algo: '数字表计', value: '10.4 kV', ok: true },
-        { point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', value: '84.6°C（超限）', ok: false },
-        { point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', value: '220.4 V · 绿灯', ok: true }
+        { point: 'P1-01 #1 高压进线柜', algo: '红外测温', value: '42.1°C（阈值 ≤ 75°C）', time: '16:13:20', ok: true },
+        { point: 'P1-04 #2 高压计量柜', algo: '数字表计', value: '10.4 kV（正常范围）', time: '16:17:45', ok: true },
+        { point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', value: '84.6°C（紧急超限）', time: '16:28:14', ok: false },
+        { point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', value: '220.4 V · 绿灯运行', time: '16:25:10', ok: true }
       ]
     },
     {
       id: 'EX-20261227-026', planName: '成品立体仓表计与卷帘门巡检', robotName: 'D2 Max-04', zoneName: '成品立体仓与装卸区',
-      startTime: '15:55:00', duration: '24分12秒', pointsDone: '38 / 38', status: '已完成', alertCount: 1, videoLen: '24:12',
+      startTime: '15:55:00', duration: '24分12秒', pointsDone: '38 / 38', normalCount: 37, alertCount: 1, status: '已完成', videoLen: '24:12',
       sceneType: 'gauge',
       pointResults: [
-        { point: 'W1-03 货架主通道', algo: '烟火与通道', value: '畅通无烟火', ok: true },
-        { point: 'W1-12 2# 装卸卷帘门', algo: '卷帘门状态', value: '未闭合（开度35%）', ok: false },
-        { point: 'W1-18 3# 卷帘门与表计', algo: '数字表计', value: '0.62 MPa · 已闭合', ok: true }
+        { point: 'W1-03 货架主通道', algo: '明火与烟雾', value: '无烟火 · 正常', time: '16:02:11', ok: true },
+        { point: 'W1-12 2# 装卸卷帘门', algo: '卷帘门状态', value: '未闭合（开度35% · 警告）', time: '16:19:05', ok: false },
+        { point: 'W1-18 3# 卷帘门与表计', algo: '数字表计/卷帘门', value: '0.62 MPa · 已闭合', time: '16:16:30', ok: true },
+        { point: 'W1-24 消防喷淋压力表', algo: '数字表计', value: '0.85 MPa（正常）', time: '16:18:12', ok: true }
       ]
     },
     {
       id: 'EX-20261227-025', planName: '2# 冲压与焊装车间 EHS 巡查', robotName: 'D2 Max-03', zoneName: '2# 冲压与焊装车间',
-      startTime: '15:20:00', duration: '29分05秒', pointsDone: '36 / 36', status: '已完成', alertCount: 1, videoLen: '29:05',
+      startTime: '15:20:00', duration: '29分05秒', pointsDone: '36 / 36', normalCount: 35, alertCount: 1, status: '已完成', videoLen: '29:05',
       sceneType: 'helmet',
       pointResults: [
-        { point: 'A2-02 1# 冲压液压泵站', algo: '红外测温', value: '47.6°C（正常）', ok: true },
-        { point: 'A2-05 2# 空压机轴承', algo: '红外测温', value: '58.4°C（正常）', ok: true },
-        { point: 'A2-07 焊装东侧 07 工位', algo: '安全帽识别', value: '未戴安全帽（已语音整改）', ok: false }
+        { point: 'A2-02 1# 冲压液压泵站', algo: '红外测温', value: '47.6°C（正常）', time: '15:28:15', ok: true },
+        { point: 'A2-05 2# 空压机轴承', algo: '红外测温', value: '58.4°C（正常）', time: '15:35:40', ok: true },
+        { point: 'A2-07 焊装东侧 07 工位', algo: '未佩戴安全帽', value: '未戴安全帽（提示·已整改）', time: '15:46:12', ok: false },
+        { point: 'A2-12 防尘打磨区', algo: '防尘面具识别', value: '全员穿戴规范 · 正常', time: '15:48:30', ok: true }
       ]
     },
     {
       id: 'EX-20261227-024', planName: '厂区中央主干道与消防环道巡逻', robotName: 'D2 Max-02', zoneName: '厂区中央主干道',
-      startTime: '14:00:00', duration: '19分32秒', pointsDone: '18 / 18', status: '已完成', alertCount: 0, videoLen: '19:32',
+      startTime: '14:00:00', duration: '19分32秒', pointsDone: '18 / 18', normalCount: 18, alertCount: 0, status: '已完成', videoLen: '19:32',
       sceneType: 'forklift',
       pointResults: [
-        { point: 'G1-01 东门物流主干道', algo: '叉车占道', value: '通道畅通', ok: true },
-        { point: 'G1-04 主干道 B3 装卸口', algo: '消防通道', value: '无违停占用', ok: true },
-        { point: 'G1-12 北侧消防环道', algo: '车牌与违停', value: '正常', ok: true }
+        { point: 'G1-01 东门物流主干道', algo: '叉车占道', value: '通道畅通 · 正常', time: '14:04:12', ok: true },
+        { point: 'G1-04 主干道 B3 装卸口', algo: '消防通道', value: '无违停占用 · 正常', time: '14:09:45', ok: true },
+        { point: 'G1-12 北侧消防环道', algo: '车牌与违停', value: '无异常车辆 · 正常', time: '14:15:20', ok: true }
       ]
     }
   ];
@@ -415,7 +452,7 @@ window.PORTAL_DATA = (function () {
         { d: '12-24', v: 69.2 }, { d: '12-25', v: 72.1 }, { d: '12-26', v: 76.4 },
         { d: '今日',  v: 84.6 }
       ],
-      insight: '近 5 日呈持续爬升趋势，今日突破 75°C 预警红线至 84.6°C，建议安排夜间窗口紧固母排螺栓并做接触电阻检测。'
+      insight: '近 5 日呈持续爬升趋势，今日突破 75°C 预警红线至 84.6°C（触发「紧急」告警），建议安排夜间检修窗口紧固母排螺栓。'
     },
     compressor2: {
       name: '2# 螺杆空压机驱动端轴承',
@@ -451,17 +488,18 @@ window.PORTAL_DATA = (function () {
     '【夜间安防】巡检机器人正在执行夜间安防巡逻，请注意规范作业。'
   ];
 
-  const STORAGE_KEY = 'baseline_cmd_portal_v2';
+  const STORAGE_KEY = 'baseline_cmd_portal_v3';
   function loadState() {
     try {
       const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       return {
         siteId: s.siteId || 'plant-1',
         alertStatuses: s.alertStatuses || {},
-        planEnabled: s.planEnabled || {}
+        planEnabled: s.planEnabled || {},
+        roiConfig: s.roiConfig || { factor: 1.0, hourlyWage: 65 }
       };
     } catch {
-      return { siteId: 'plant-1', alertStatuses: {}, planEnabled: {} };
+      return { siteId: 'plant-1', alertStatuses: {}, planEnabled: {}, roiConfig: { factor: 1.0, hourlyWage: 65 } };
     }
   }
   function saveState(patch) {
@@ -469,7 +507,8 @@ window.PORTAL_DATA = (function () {
     const next = {
       siteId: patch.siteId ?? curr.siteId,
       alertStatuses: { ...curr.alertStatuses, ...(patch.alertStatuses || {}) },
-      planEnabled: { ...curr.planEnabled, ...(patch.planEnabled || {}) }
+      planEnabled: { ...curr.planEnabled, ...(patch.planEnabled || {}) },
+      roiConfig: patch.roiConfig ? { ...curr.roiConfig, ...patch.roiConfig } : curr.roiConfig
     };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
     return next;
@@ -491,6 +530,12 @@ window.PORTAL_DATA = (function () {
     }));
   }
 
+  function levelBadgeClass(level) {
+    if (level === '紧急') return 'danger';
+    if (level === '警告') return 'warning';
+    return 'info';
+  }
+
   return {
     sites,
     zones,
@@ -502,6 +547,7 @@ window.PORTAL_DATA = (function () {
     loadState,
     saveState,
     getAlerts,
-    getPlans
+    getPlans,
+    levelBadgeClass
   };
 })();
