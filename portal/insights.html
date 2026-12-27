@@ -6,14 +6,14 @@
   <title>运营洞察与报告 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
-    .ins-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .ins-top h1 { font-size: 17px; font-weight: 700; color: #ECF7FF; }
-    .ins-top p { font-size: 12px; color: var(--c-text-3); margin-top: 2px; }
+    .ins-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .ins-top h1 { font-size: 16.5px; font-weight: 700; color: #ECF7FF; display: inline-flex; align-items: center; gap: 10px; }
+    .ins-top h1 small { font-size: 12px; font-weight: 400; color: var(--c-text-3); }
 
-    .roi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .roi-row { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
     .roi-box {
       background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px;
-      padding: 15px 17px; display: flex; flex-direction: column; gap: 6px; position: relative;
+      padding: 13px 17px; display: flex; flex-direction: column; gap: 5px;
     }
     .roi-box.configurable { border-color: rgba(56, 189, 248, 0.55); background: linear-gradient(155deg, rgba(14, 52, 86, 0.94), rgba(5, 23, 41, 0.92)); }
     .roi-box-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -22,13 +22,28 @@
     .roi-box b small { font-size: 12px; font-weight: 500; color: var(--c-text-2); margin-left: 4px; }
     .roi-box em { font-style: normal; font-size: 11px; color: var(--c-mint); font-weight: 600; }
 
-    .ins-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    /* 中下双排等比自适应铺满 1080p，绝无外层或内层滚动条 */
+    .ins-row-mid {
+      flex: 1.12; min-height: 0;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    }
+    .ins-row-bot {
+      flex: 0.88; min-height: 0;
+      display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 14px;
+    }
+    .chart-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .chart-wrap svg { width: 100%; height: 100%; display: block; }
+
     .thermal-note {
-      margin-top: 10px; padding: 10px 13px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+      flex: none; margin-top: 8px; padding: 8px 12px; border-radius: 7px; font-size: 11.5px; line-height: 1.45;
       background: rgba(127, 29, 29, 0.35); border: 1px solid rgba(251, 113, 133, 0.45); color: #FECDD3;
     }
     .thermal-note.warn { background: rgba(120, 53, 15, 0.35); border-color: rgba(251, 191, 36, 0.4); color: #FDE68A; }
     .thermal-note.ok { background: rgba(6, 78, 59, 0.35); border-color: rgba(52, 211, 153, 0.4); color: #A7F3D0; }
+
+    .ins-table-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .ins-table-wrap .c-table { height: 100%; }
+    .rank-list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
 
     /* 白底正式 A4 巡检报告 */
     .a4-paper {
@@ -44,7 +59,10 @@
     .a4-kpi span { display: block; font-size: 11px; color: #6B7280; }
     .a4-kpi b { display: block; font-size: 19px; margin-top: 3px; color: #111827; }
 
-    @media (max-width: 1180px) { .roi-row { grid-template-columns: repeat(2, 1fr); } .ins-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1279px) {
+      .roi-row { grid-template-columns: repeat(2, 1fr); }
+      .ins-row-mid, .ins-row-bot { grid-template-columns: 1fr; }
+    }
     @media print {
       body { background: #fff !important; }
       .cmd-topbar, .cmd-main, .c-modal-head, .c-modal-foot { display: none !important; }
@@ -54,13 +72,10 @@
     }
   </style>
 </head>
-<body>
+<body class="cmd-app-page">
   <main class="cmd-main">
     <section class="ins-top">
-      <div>
-        <h1>运营洞察与合规巡检报告</h1>
-        <p>面向厂长、安环（EHS）与设备部经理：以平台客观运行统计为主体 + 可配置 ROI 换算口径，一键输出标准汇报报告</p>
-      </div>
+      <h1>运营洞察与合规巡检报告 <small>客观运行统计主体 + 可配置 ROI 换算口径 · 面向厂长与安环/设备负责人</small></h1>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="c-tabs" id="periodTabs">
           <button class="c-tab" data-p="7d">近 7 天</button>
@@ -72,63 +87,70 @@
       </div>
     </section>
 
-    <!-- 3 张客观运行统计卡 + 1 张透明可配 ROI 换算卡 -->
     <section class="roi-row" id="roiRow"></section>
 
-    <section class="ins-grid">
+    <section class="ins-row-mid">
       <div class="c-panel">
         <div class="c-panel-head">
           <div class="c-panel-title">厂区安全隐患分类趋势与合规率 <span class="sub">持续自主巡查推动违章稳步下降</span></div>
           <span class="c-badge success">违章环比 -28.4%</span>
         </div>
         <div class="c-panel-body">
-          <svg id="trendSvg" viewBox="0 0 600 225" style="width:100%;height:225px;display:block;"></svg>
+          <div class="chart-wrap">
+            <svg id="trendSvg" viewBox="0 0 680 230" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
         </div>
       </div>
 
       <div class="c-panel">
         <div class="c-panel-head">
           <div class="c-panel-title">关键设备红外测温趋势 <span class="sub">±2°C 精度 · 预测性维护</span></div>
-          <select class="c-select" id="thermalSelect" style="height:30px;">
+          <select class="c-select" id="thermalSelect" style="height:28px;">
             <option value="cabinet3">#3 高压配电柜母排（紧急超温）</option>
             <option value="compressor2">2# 螺杆空压机轴承</option>
             <option value="pump1">冲压线 1# 液压泵站</option>
           </select>
         </div>
         <div class="c-panel-body">
-          <svg id="thermalSvg" viewBox="0 0 600 180" style="width:100%;height:180px;display:block;"></svg>
+          <div class="chart-wrap">
+            <svg id="thermalSvg" viewBox="0 0 680 182" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
           <div class="thermal-note" id="thermalNote"></div>
         </div>
       </div>
     </section>
 
-    <section class="ins-grid">
+    <section class="ins-row-bot">
       <div class="c-panel">
         <div class="c-panel-head">
           <div class="c-panel-title">AI 算法检出与复核效能统计 <span class="sub">按紧急 / 警告 / 提示及正报率客观核算</span></div>
           <a class="c-btn c-btn-sm" href="alerts.html">查看告警闭环 →</a>
         </div>
         <div class="c-panel-body" style="padding:0;">
-          <table class="c-table">
-            <thead>
-              <tr><th>工业业务场景 / 算法组</th><th>有效检出</th><th>告警分级分布</th><th>复核正报率</th><th>自动联动率</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><b>人员防护</b>（安全帽/反光衣/工装/面具）</td><td>14 起</td><td>警告 6 · 提示 8</td><td><span class="c-badge success">96.4%</span></td><td>100%</td></tr>
-              <tr><td><b>设备状态</b>（红外测温/表计/三色灯/卷帘门）</td><td>8 起</td><td>紧急 3 · 警告 5</td><td><span class="c-badge success">98.8%</span></td><td>100%</td></tr>
-              <tr><td><b>通道治理</b>（电动叉车占道/消防违停）</td><td>11 起</td><td>警告 11</td><td><span class="c-badge info">94.5%</span></td><td>91.2%</td></tr>
-              <tr><td><b>烟火防控</b>（明火/烟雾/抽烟行为）</td><td>5 起</td><td>紧急 3 · 警告 2</td><td><span class="c-badge success">97.2%</span></td><td>100%</td></tr>
-            </tbody>
-          </table>
+          <div class="ins-table-wrap">
+            <table class="c-table">
+              <thead>
+                <tr><th>工业业务场景 / 算法组</th><th>有效检出</th><th>告警分级分布</th><th>复核正报率</th><th>自动联动率</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>人员防护</b>（安全帽/反光衣/工装/面具）</td><td>14 起</td><td>警告 6 · 提示 8</td><td><span class="c-badge success">96.4%</span></td><td>100%</td></tr>
+                <tr><td><b>设备状态</b>（红外测温/表计/三色灯/卷帘门）</td><td>8 起</td><td>紧急 3 · 警告 5</td><td><span class="c-badge success">98.8%</span></td><td>100%</td></tr>
+                <tr><td><b>通道治理</b>（电动叉车占道/消防违停）</td><td>11 起</td><td>警告 11</td><td><span class="c-badge info">94.5%</span></td><td>91.2%</td></tr>
+                <tr><td><b>烟火防控</b>（明火/烟雾/抽烟行为）</td><td>5 起</td><td>紧急 3 · 警告 2</td><td><span class="c-badge success">97.2%</span></td><td>100%</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">生产区域风险热力排行 TOP 5 <span class="sub">助力厂长精准锁定整改重点</span></div>
+          <div class="c-panel-title">生产区域风险热力排行 TOP 5 <span class="sub">精准锁定高风险整改车间</span></div>
           <span class="c-badge neutral">186 工业点位</span>
         </div>
-        <div class="c-panel-body" id="zoneRankBox" style="display:flex;flex-direction:column;gap:14px;"></div>
+        <div class="c-panel-body">
+          <div class="rank-list" id="zoneRankBox"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -264,48 +286,48 @@
     function renderTrend() {
       const data = D.weeklyTrend;
       const svg = document.getElementById('trendSvg');
-      const left = 42, right = 568, top = 28, bottom = 194, h = bottom - top;
+      const left = 44, right = 648, top = 30, bottom = 198, h = bottom - top;
       const step = (right - left) / data.length, maxV = 16;
 
       const grids = [0, 4, 8, 12, 16].map(v => {
         const y = bottom - (v / maxV) * h;
         return `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="rgba(84,188,255,0.12)"/>
-                <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#6F91AA" font-size="10">${v}</text>`;
+                <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#6F91AA" font-size="11">${v}</text>`;
       }).join('');
 
       const bars = data.map((d, i) => {
-        const x = left + i * step + step * 0.24, bw = step * 0.5;
+        const x = left + i * step + step * 0.26, bw = step * 0.46;
         let cy = bottom;
         const segs = [{ v: d.ehs, c: '#38BDF8' }, { v: d.channel, c: '#FBBF24' }, { v: d.equipment, c: '#FB7185' }, { v: d.fire, c: '#A78BFA' }].map(s => {
           if (!s.v) return '';
           const bh = (s.v / maxV) * h;
           cy -= bh;
-          return `<rect x="${x}" y="${cy}" width="${bw}" height="${bh}" rx="2" fill="${s.c}"/>`;
+          return `<rect x="${x}" y="${cy}" width="${bw}" height="${bh}" rx="2.5" fill="${s.c}"/>`;
         }).join('');
-        return `${segs}<text x="${x + bw/2}" y="${bottom + 18}" text-anchor="middle" fill="#8AA8BE" font-size="11">${d.label}</text>`;
+        return `${segs}<text x="${x + bw/2}" y="${bottom + 18}" text-anchor="middle" fill="#8AA8BE" font-size="11.5">${d.label}</text>`;
       }).join('');
 
-      const rateY = r => top + 42 - ((r - 92) / 8) * 34;
+      const rateY = r => top + 46 - ((r - 92) / 8) * 36;
       const pts = data.map((d, i) => `${left + i * step + step * 0.49},${rateY(d.rate)}`).join(' ');
       const dots = data.map((d, i) => {
         const x = left + i * step + step * 0.49, y = rateY(d.rate);
-        return `<circle cx="${x}" cy="${y}" r="3.5" fill="#041322" stroke="#34D399" stroke-width="2"/>
-                <text x="${x}" y="${y - 8}" text-anchor="middle" fill="#34D399" font-size="10" font-weight="600">${d.rate}%</text>`;
+        return `<circle cx="${x}" cy="${y}" r="3.8" fill="#041322" stroke="#34D399" stroke-width="2.2"/>
+                <text x="${x}" y="${y - 9}" text-anchor="middle" fill="#34D399" font-size="10.5" font-weight="600">${d.rate}%</text>`;
       }).join('');
 
-      svg.innerHTML = `${grids}${bars}<polyline fill="none" stroke="#34D399" stroke-width="2.2" points="${pts}"/>${dots}
+      svg.innerHTML = `${grids}${bars}<polyline fill="none" stroke="#34D399" stroke-width="2.4" points="${pts}"/>${dots}
         <g transform="translate(46,10)">
-          <rect width="8" height="8" rx="2" fill="#38BDF8"/><text x="12" y="8" fill="#A6C2D6" font-size="10">人员防护</text>
-          <rect x="68" width="8" height="8" rx="2" fill="#FBBF24"/><text x="80" y="8" fill="#A6C2D6" font-size="10">通道占道</text>
-          <rect x="136" width="8" height="8" rx="2" fill="#FB7185"/><text x="148" y="8" fill="#A6C2D6" font-size="10">设备测温</text>
-          <line x1="208" y1="4" x2="224" y2="4" stroke="#34D399" stroke-width="2.2"/><text x="228" y="8" fill="#34D399" font-size="10">厂区综合合规率</text>
+          <rect width="9" height="9" rx="2" fill="#38BDF8"/><text x="14" y="9" fill="#A6C2D6" font-size="11">人员防护</text>
+          <rect x="78" width="9" height="9" rx="2" fill="#FBBF24"/><text x="92" y="9" fill="#A6C2D6" font-size="11">通道占道</text>
+          <rect x="156" width="9" height="9" rx="2" fill="#FB7185"/><text x="170" y="9" fill="#A6C2D6" font-size="11">设备测温</text>
+          <line x1="238" y1="4.5" x2="256" y2="4.5" stroke="#34D399" stroke-width="2.4"/><text x="262" y="9" fill="#34D399" font-size="11">厂区综合合规率</text>
         </g>`;
     }
 
     function renderThermal(key) {
       const item = D.thermalSeries[key];
       const svg = document.getElementById('thermalSvg');
-      const left = 44, right = 572, top = 20, bottom = 148, h = bottom - top;
+      const left = 46, right = 650, top = 18, bottom = 152, h = bottom - top;
       const minT = 40, maxT = 95, step = (right - left) / (item.points.length - 1);
       const yOf = v => bottom - ((v - minT) / (maxT - minT)) * h;
       const thY = yOf(item.threshold);
@@ -313,25 +335,25 @@
       const grids = [45, 60, 75, 90].map(v => {
         const y = yOf(v);
         return `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="rgba(84,188,255,0.12)"/>
-                <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#6F91AA" font-size="10">${v}°C</text>`;
+                <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#6F91AA" font-size="10.5">${v}°C</text>`;
       }).join('');
 
       const pts = item.points.map((p, i) => `${left + i * step},${yOf(p.v)}`).join(' ');
       const area = `${left},${bottom} ${pts} ${right},${bottom}`;
       const dots = item.points.map((p, i) => {
         const x = left + i * step, y = yOf(p.v), over = p.v > item.threshold;
-        return `<circle cx="${x}" cy="${y}" r="${over?4.5:3.2}" fill="${over?'#FB7185':'#041322'}" stroke="${over?'#FECDD3':'#38BDF8'}" stroke-width="2"/>
-                ${(i===item.points.length-1||over)?`<text x="${x}" y="${y-9}" text-anchor="middle" fill="${over?'#FB7185':'#38BDF8'}" font-size="10" font-weight="700">${p.v}°C</text>`:''}
-                <text x="${x}" y="${bottom + 17}" text-anchor="middle" fill="#8AA8BE" font-size="10">${p.d}</text>`;
+        return `<circle cx="${x}" cy="${y}" r="${over?4.5:3.3}" fill="${over?'#FB7185':'#041322'}" stroke="${over?'#FECDD3':'#38BDF8'}" stroke-width="2"/>
+                ${(i===item.points.length-1||over)?`<text x="${x}" y="${y-9}" text-anchor="middle" fill="${over?'#FB7185':'#38BDF8'}" font-size="10.5" font-weight="700">${p.v}°C</text>`:''}
+                <text x="${x}" y="${bottom + 18}" text-anchor="middle" fill="#8AA8BE" font-size="10.5">${p.d}</text>`;
       }).join('');
 
       svg.innerHTML = `
         <defs><linearGradient id="thGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.28"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.02"/></linearGradient></defs>
         ${grids}
         <line x1="${left}" y1="${thY}" x2="${right}" y2="${thY}" stroke="#FB7185" stroke-width="1.5" stroke-dasharray="6 4"/>
-        <text x="${left + 6}" y="${thY - 6}" text-anchor="start" fill="#FB7185" font-size="10" font-weight="600">预警阈值 ${item.threshold}°C</text>
+        <text x="${left + 8}" y="${thY - 6}" text-anchor="start" fill="#FB7185" font-size="10.5" font-weight="600">预警阈值 ${item.threshold}°C</text>
         <polygon points="${area}" fill="url(#thGrad)"/>
-        <polyline fill="none" stroke="#38BDF8" stroke-width="2.2" points="${pts}"/>
+        <polyline fill="none" stroke="#38BDF8" stroke-width="2.4" points="${pts}"/>
         ${dots}
       `;
 
@@ -368,7 +390,6 @@
     });
     document.getElementById('thermalSelect').onchange = e => renderThermal(e.target.value);
 
-    // ROI 换算配置
     const cfgModal = document.getElementById('roiConfigModal');
     document.getElementById('closeRoiCfg').onclick = () => { cfgModal.hidden = true; };
     document.getElementById('cancelRoiCfg').onclick = () => { cfgModal.hidden = true; };
@@ -381,7 +402,6 @@
       S.toast(`已按 ${factor}x 效率系数 × ¥${hourlyWage}/h 更新 ROI 换算结果`);
     };
 
-    // 正式报告弹窗
     const rModal = document.getElementById('reportModal');
     function openReport() {
       const p = periods['30d'];
@@ -404,10 +424,7 @@
     document.getElementById('pushFeishuBtn').onclick = () => S.toast('已将《智造一号工厂园区自主巡检月报》推送至飞书管理群');
 
     S.mountTopbar('insights');
-    renderRoi();
-    renderTrend();
-    renderThermal('cabinet3');
-    renderZoneRank();
+    renderRoi(); renderTrend(); renderThermal('cabinet3'); renderZoneRank();
     if (new URLSearchParams(location.search).get('openReport') === '1') openReport();
   })();
   </script>

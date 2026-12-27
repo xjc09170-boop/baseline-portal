@@ -6,33 +6,48 @@
   <title>巡检任务与设备 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
-    .ops-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-    .robot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .robot-card {
-      background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px;
-      padding: 15px 16px; display: flex; flex-direction: column; gap: 10px;
-      transition: border-color 0.16s, transform 0.16s;
-    }
-    .robot-card:hover { border-color: var(--c-cyan); transform: translateY(-2px); }
-    .robot-card.offline { border-color: rgba(251, 113, 133, 0.45); }
-    .r-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px; border-radius: 8px; background: rgba(5, 22, 38, 0.75); border: 1px solid var(--c-line-soft); }
-    .r-stats div span { display: block; font-size: 10px; color: var(--c-text-3); }
-    .r-stats div b { display: block; font-size: 14px; margin-top: 2px; color: #ECF7FF; }
+    .ops-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .ops-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
-    .plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .plan-card {
-      background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px;
-      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    /* 1920x1080 完美 3x2 对称满屏网格（零滚动条，上下齐平） */
+    .robot-grid, .plan-grid {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 14px;
     }
-    .plan-card.paused { opacity: 0.72; }
+    .robot-card, .plan-card {
+      background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px;
+      padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      min-height: 0; transition: border-color 0.16s, transform 0.16s;
+    }
+    .robot-card:hover, .plan-card:hover { border-color: var(--c-cyan); transform: translateY(-2px); }
+    .robot-card.offline { border-color: rgba(251, 113, 133, 0.48); }
+    .plan-card.paused { opacity: 0.74; }
+
+    .r-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 11px 12px;
+      border-radius: 8px; background: rgba(5, 22, 38, 0.75); border: 1px solid var(--c-line-soft);
+    }
+    .r-stats div span { display: block; font-size: 10.5px; color: var(--c-text-3); }
+    .r-stats div b { display: block; font-size: 15px; margin-top: 3px; color: #ECF7FF; }
+
     .algo-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .algo-tag { padding: 2px 8px; border-radius: 5px; font-size: 11px; background: rgba(14, 74, 117, 0.48); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .algo-tag { padding: 3px 9px; border-radius: 5px; font-size: 11px; background: rgba(14, 74, 117, 0.48); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.3); }
 
-    @media (max-width: 1180px) { .robot-grid { grid-template-columns: repeat(2, 1fr); } .plan-grid { grid-template-columns: 1fr; } }
-    @media (max-width: 780px) { .robot-grid { grid-template-columns: 1fr; } }
+    .rec-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+    .rec-scroll .c-table th { position: sticky; top: 0; z-index: 2; }
+
+    @media (max-width: 1279px) {
+      .robot-grid, .plan-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; }
+    }
+    @media (max-width: 780px) {
+      .robot-grid, .plan-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
-<body>
+<body class="cmd-app-page">
   <main class="cmd-main">
     <section class="ops-top">
       <div class="c-tabs" id="opsSubTabs">
@@ -46,23 +61,25 @@
       </div>
     </section>
 
-    <!-- 子页签 1：在勤设备状态（面向巡检班长与运维主管） -->
-    <section id="paneRobots" class="robot-grid"></section>
+    <section class="ops-stage">
+      <!-- 子页签 1：3x2 满屏对称设备卡片 -->
+      <div id="paneRobots" class="robot-grid"></div>
 
-    <!-- 子页签 2：巡检计划与调度 -->
-    <section id="panePlans" class="plan-grid" hidden></section>
+      <!-- 子页签 2：3x2 满屏对称巡检计划 -->
+      <div id="panePlans" class="plan-grid" hidden></div>
 
-    <!-- 子页签 3：执行记录 + 正常点位识别读数回溯 + 现场录像 -->
-    <section id="paneRecords" style="display:flex;flex-direction:column;gap:16px;" hidden>
-      <div class="c-panel">
+      <!-- 子页签 3：满屏高度执行记录与正常点位识别汇总 -->
+      <div id="paneRecords" class="c-panel" style="flex:1;min-height:0;" hidden>
         <div class="c-panel-head">
-          <div class="c-panel-title">历史巡检轮次与现场录像 <span class="sub">按轮次验收履约情况并回放现场视频</span></div>
+          <div class="c-panel-title">历史巡检轮次与正常识别读数回溯 <span class="sub">按轮次验收履约、查正常点位读数并回放录像</span></div>
           <div class="c-tabs" id="recViewTabs">
             <button class="c-tab active" data-rv="rounds">按巡检轮次</button>
             <button class="c-tab" data-rv="readings">正常点位识别记录汇总</button>
           </div>
         </div>
-        <div class="c-panel-body" style="padding:0;" id="recTableHost"></div>
+        <div class="c-panel-body" style="padding:0;">
+          <div class="rec-scroll" id="recTableHost"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -151,17 +168,17 @@
           <article class="robot-card ${r.status==='offline'?'offline':''}">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
               <div>
-                <div style="font-size:14.5px;font-weight:700;color:#ECF7FF;">${r.name}</div>
-                <div style="font-size:11px;color:var(--c-text-3);margin-top:2px;">${r.payloadStatus}</div>
+                <div style="font-size:15.5px;font-weight:700;color:#ECF7FF;">${r.name}</div>
+                <div style="font-size:11.5px;color:var(--c-text-3);margin-top:3px;">${r.payloadStatus}</div>
               </div>
               <span class="c-badge ${stCls}">${r.statusText}</span>
             </div>
-            <div style="font-size:12px;color:var(--c-text-2);">
-              <div>位置：<b>${r.zoneName}</b> · ${r.checkpoint}</div>
-              <div style="margin-top:3px;color:var(--c-text-3);">任务：${r.taskName}</div>
+            <div style="font-size:12.5px;color:var(--c-text-2);line-height:1.65;">
+              <div>当前位置：<b>${r.zoneName}</b> · ${r.checkpoint}</div>
+              <div style="color:var(--c-text-3);">执行任务：${r.taskName}</div>
             </div>
             <div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:5px;">
                 <span style="color:var(--c-text-3);">电池电量 · ${r.signal}</span>
                 <b>${r.battery}%</b>
               </div>
@@ -172,7 +189,7 @@
               <div><span>今日里程</span><b>${r.todayKm} km</b></div>
               <div><span>设备健康</span><b style="color:${r.health<80?'var(--c-red)':'var(--c-mint)'}">${r.health} 分</b></div>
             </div>
-            <div style="display:flex;gap:7px;padding-top:4px;border-top:1px solid var(--c-line-soft);">
+            <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--c-line-soft);">
               <a class="c-btn c-btn-sm" style="flex:1" href="live-ops.html?robot=${r.id}">双光实况</a>
               <button class="c-btn c-btn-sm" style="flex:1" data-ret="${r.shortName}">一键返航</button>
               <a class="c-btn c-btn-sm c-btn-primary" style="flex:1" href="../遥操页面（D2MAX）.html">接管遥操</a>
@@ -186,31 +203,31 @@
     }
 
     function renderPlans() {
-      const list = [...extraPlans, ...D.getPlans()];
+      const list = [...extraPlans, ...D.getPlans()].slice(0, 6);
       document.getElementById('panePlans').innerHTML = list.map(p => `
         <article class="plan-card ${p.enabled ? '' : 'paused'}">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-            <div>
-              <div style="display:flex;align-items:center;gap:7px;">
-                <b style="font-size:14.5px;">${p.name}</b>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <b style="font-size:15px;">${p.name}</b>
                 <span class="c-badge ${p.status==='running'?'success':p.status==='paused'?'danger':'info'}">${p.status==='running'?'执行中':p.status==='paused'?'已暂停':'待执行'}</span>
               </div>
-              <div style="font-size:11.5px;color:var(--c-text-3);margin-top:3px;">${p.robotName} · ${p.zoneName} · ${p.points} 个巡检点位</div>
+              <div style="font-size:11.5px;color:var(--c-text-3);margin-top:4px;">${p.robotName} · ${p.zoneName} · ${p.points} 个巡检点位</div>
             </div>
             <button class="c-switch ${p.enabled ? 'on' : ''}" data-ptog="${p.id}" title="启停该巡检计划"></button>
           </div>
-          <div style="font-size:12px;color:var(--c-text-2);">排班周期：${p.schedule}</div>
+          <div style="font-size:12.5px;color:var(--c-text-2);">排班周期：${p.schedule}</div>
           <div class="algo-tags">${p.algos.map(a => `<span class="algo-tag">${a}</span>`).join('')}</div>
           <div>
-            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--c-text-3);margin-bottom:5px;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--c-text-3);margin-bottom:5px;">
               <span>${p.nextRun}</span><b>${p.progress}%</b>
             </div>
             <div class="c-progress"><i style="width:${p.progress}%"></i></div>
           </div>
-          <div style="display:flex;gap:8px;padding-top:6px;border-top:1px solid var(--c-line-soft);">
+          <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--c-line-soft);">
             <button class="c-btn c-btn-sm c-btn-primary" data-runnow="${p.name}">立即执行一轮</button>
-            <a class="c-btn c-btn-sm" href="../任务监控详情.html">任务监控详情</a>
-            <a class="c-btn c-btn-sm" href="../任务模版.html" style="margin-left:auto;">后台改路线</a>
+            <a class="c-btn c-btn-sm" href="../任务监控详情.html">任务监控</a>
+            <a class="c-btn c-btn-sm" href="../任务模版.html" style="margin-left:auto;">改路线</a>
           </div>
         </article>
       `).join('');
@@ -262,11 +279,9 @@
             </tbody>
           </table>
         `;
-        host.querySelectorAll('[data-viewrec]').forEach(b => { b.onclick = () => openRecordModal(b.dataset.viewrec); });
       } else {
-        // 正常点位识别记录汇总（承接正常表计/测温/三色灯/卷帘门读数，不干扰告警中心）
         const normalRows = D.executionRecords.flatMap(rec =>
-          rec.pointResults.filter(p => p.ok).map(p => ({ ...p, robotName: rec.robotName, zoneName: rec.zoneName, planName: rec.planName, recId: rec.id }))
+          rec.pointResults.filter(p => p.ok).map(p => ({ ...p, robotName: rec.robotName, zoneName: rec.zoneName, recId: rec.id }))
         );
         host.innerHTML = `
           <table class="c-table">
@@ -288,8 +303,8 @@
             </tbody>
           </table>
         `;
-        host.querySelectorAll('[data-viewrec]').forEach(b => { b.onclick = () => openRecordModal(b.dataset.viewrec); });
       }
+      host.querySelectorAll('[data-viewrec]').forEach(b => { b.onclick = () => openRecordModal(b.dataset.viewrec); });
     }
 
     function openRecordModal(recId) {
@@ -312,11 +327,7 @@
               <thead><tr><th>点位</th><th>识别项</th><th>识别读数</th></tr></thead>
               <tbody>
                 ${rec.pointResults.map(pr => `
-                  <tr>
-                    <td>${pr.point}</td>
-                    <td style="color:var(--c-text-3);">${pr.algo}</td>
-                    <td><span class="c-badge ${pr.ok?'success':'danger'}">${pr.value}</span></td>
-                  </tr>
+                  <tr><td>${pr.point}</td><td style="color:var(--c-text-3);">${pr.algo}</td><td><span class="c-badge ${pr.ok?'success':'danger'}">${pr.value}</span></td></tr>
                 `).join('')}
               </tbody>
             </table>
@@ -360,10 +371,7 @@
     document.getElementById('okRecModal').onclick = () => { document.getElementById('recordModal').hidden = true; };
 
     S.mountTopbar('ops');
-    renderRobots();
-    renderPlans();
-    renderRecords();
-    switchSub(activeSub);
+    renderRobots(); renderPlans(); renderRecords(); switchSub(activeSub);
   })();
   </script>
 </body>

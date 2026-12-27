@@ -6,20 +6,28 @@
   <title>告警与事件中心 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
-    .al-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .al-kpi-row { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
     .al-kpi {
       background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px;
-      padding: 14px 16px; display: flex; flex-direction: column; gap: 5px;
+      padding: 13px 18px; display: flex; flex-direction: column; gap: 4px;
     }
     .al-kpi span { font-size: 11.5px; color: var(--c-text-3); }
     .al-kpi b { font-size: 24px; color: #ECF7FF; line-height: 1.15; }
     .al-kpi small { font-size: 11px; color: var(--c-text-2); }
 
-    .al-workbench { display: grid; grid-template-columns: minmax(370px, 0.96fr) minmax(0, 1.34fr); gap: 16px; align-items: start; }
-    .al-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .al-list { display: flex; flex-direction: column; gap: 9px; max-height: calc(100vh - 300px); overflow-y: auto; padding-right: 2px; }
+    .al-workbench {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(430px, 0.86fr) minmax(0, 1.44fr);
+      gap: 14px;
+    }
+    .al-filters { flex: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .al-list {
+      flex: 1; min-height: 0; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px; padding-right: 3px;
+    }
     .al-row {
-      padding: 12px 13px; border-radius: 9px; cursor: pointer;
+      padding: 13px 14px; border-radius: 9px; cursor: pointer;
       border: 1px solid var(--c-line-soft); background: rgba(7, 29, 48, 0.72);
       display: flex; flex-direction: column; gap: 6px; transition: 0.15s;
     }
@@ -29,13 +37,29 @@
     .al-row.lv-警告 { border-left: 3px solid var(--c-amber); }
     .al-row.lv-提示 { border-left: 3px solid var(--c-cyan); }
 
-    .al-detail-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
-    .al-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
-    .al-meta-box { padding: 9px 11px; border-radius: 7px; border: 1px solid var(--c-line-soft); background: rgba(5, 22, 38, 0.75); }
+    .al-detail-grid {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1.14fr 1fr; gap: 18px;
+    }
+    .al-col-left, .al-col-right {
+      display: flex; flex-direction: column; min-height: 0; gap: 12px;
+    }
+    .al-capture-wrap {
+      flex: 1; min-height: 0; border-radius: 8px; overflow: hidden;
+      background: #05111E; border: 1px solid rgba(84, 188, 255, 0.25);
+    }
+    .al-capture-wrap svg { width: 100%; height: 100%; display: block; }
+    .al-linkage-box {
+      flex: none; padding: 12px 14px; border-radius: 8px;
+      border: 1px solid var(--c-line-soft); background: rgba(5, 22, 38, 0.75);
+    }
+    .al-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .al-meta-box { padding: 10px 12px; border-radius: 7px; border: 1px solid var(--c-line-soft); background: rgba(5, 22, 38, 0.75); }
     .al-meta-box span { display: block; font-size: 10.5px; color: var(--c-text-3); }
-    .al-meta-box b { display: block; margin-top: 2px; font-size: 12.5px; color: #E8F7FF; }
+    .al-meta-box b { display: block; margin-top: 2px; font-size: 13px; color: #E8F7FF; }
 
-    .timeline { margin: 8px 0 0; padding-left: 15px; border-left: 2px solid rgba(56, 189, 248, 0.35); display: flex; flex-direction: column; gap: 8px; }
+    .timeline-wrap { flex: 1; min-height: 0; overflow-y: auto; }
+    .timeline { margin: 8px 0 0; padding-left: 15px; border-left: 2px solid rgba(56, 189, 248, 0.35); display: flex; flex-direction: column; gap: 10px; }
     .tl-node { position: relative; font-size: 12px; color: var(--c-text-2); }
     .tl-node::before {
       content: ""; position: absolute; left: -20px; top: 5px; width: 8px; height: 8px; border-radius: 50%;
@@ -43,14 +67,18 @@
     }
     .tl-node.wait::before { background: var(--c-amber); box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
     .tl-node time { color: var(--c-text-3); font-size: 11px; margin-right: 6px; }
+    .al-dispose {
+      flex: none; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--c-line-soft);
+      display: flex; flex-direction: column; gap: 10px;
+    }
 
-    @media (max-width: 1180px) {
+    @media (max-width: 1279px) {
       .al-kpi-row { grid-template-columns: repeat(2, 1fr); }
       .al-workbench, .al-detail-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body>
+<body class="cmd-app-page">
   <main class="cmd-main">
     <section class="al-kpi-row" id="alKpis"></section>
 
@@ -60,7 +88,7 @@
           <div class="c-panel-title">异常告警队列 <span class="sub">聚焦 AI 告警与设备告警处置闭环</span></div>
           <a class="c-btn c-btn-sm" href="operations.html?tab=records">查看正常识别记录 →</a>
         </div>
-        <div class="c-panel-body" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="c-panel-body" style="gap:10px;">
           <div class="al-filters">
             <div class="c-tabs" id="sourceTabs">
               <button class="c-tab active" data-src="all">全部异常</button>
@@ -100,11 +128,8 @@
   (function () {
     const D = window.PORTAL_DATA;
     const S = window.PORTAL_SHELL;
-    let srcFilter = 'all';
-    let lvFilter = 'all';
-    let stFilter = 'all';
-    let selectedId = 'AL-20261227-01';
-    let spectrum = 'ir';
+    let srcFilter = 'all', lvFilter = 'all', stFilter = 'all';
+    let selectedId = 'AL-20261227-01', spectrum = 'ir';
 
     function renderKpis() {
       const all = D.getAlerts();
@@ -158,8 +183,7 @@
           selectedId = el.dataset.aid;
           const a = D.getAlerts().find(x => x.id === selectedId);
           spectrum = a?.hasDualSpectrum ? 'ir' : 'visible';
-          renderList();
-          renderDetail();
+          renderList(); renderDetail();
         };
       });
     }
@@ -170,10 +194,13 @@
       document.getElementById('detailHead').textContent = a.title;
       document.getElementById('detailId').textContent = `${a.id} · 置信度 ${a.confidence}`;
 
+      const svgStr = S.renderCameraSvg(a.sceneType, spectrum, `${a.robotName} · ${a.pointName} · ${a.time}`)
+        .replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
+
       document.getElementById('detailBody').innerHTML = `
         <div class="al-detail-grid">
-          <div>
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div class="al-col-left">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex:none;">
               <span style="font-size:12px;font-weight:600;color:var(--c-text-2);">现场抓拍取证</span>
               ${a.hasDualSpectrum ? `
                 <div class="c-tabs">
@@ -181,11 +208,11 @@
                   <button class="c-tab ${spectrum==='visible'?'active':''}" id="spVis">可见光 30x</button>
                 </div>` : `<span class="c-badge info">可见光抓拍</span>`}
             </div>
-            <div class="capture-box">${S.renderCameraSvg(a.sceneType, spectrum, `${a.robotName} · ${a.pointName} · ${a.time}`)}</div>
-            <div style="margin-top:12px;padding:12px;border-radius:8px;border:1px solid var(--c-line-soft);background:rgba(5,22,38,0.75);">
+            <div class="al-capture-wrap">${svgStr}</div>
+            <div class="al-linkage-box">
               <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:#ECF7FF;">端云自动联动执行回执</div>
               ${a.linkage.map(l => `
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px solid rgba(84,188,255,0.08);">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px solid rgba(84,188,255,0.08);">
                   <span>${l.name}</span>
                   <span class="c-badge success">成功 · ${l.time}</span>
                 </div>
@@ -193,33 +220,33 @@
             </div>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <div class="al-col-right">
+            <div style="display:flex;gap:7px;flex-wrap:wrap;flex:none;">
               <span class="c-badge ${D.levelBadgeClass(a.level)}">${a.level}</span>
               <span class="c-badge neutral">${a.source}</span>
               <span class="c-badge info">${a.category}</span>
               <span class="c-badge ${a.status==='pending'?'warning':a.status==='false'?'neutral':'success'}">${a.statusLabel}</span>
             </div>
-            <p style="font-size:12px;color:var(--c-text-2);line-height:1.6;">${a.desc}</p>
-            <div class="al-meta-grid">
+            <p style="font-size:12.5px;color:var(--c-text-2);line-height:1.6;flex:none;">${a.desc}</p>
+            <div class="al-meta-grid" style="flex:none;">
               <div class="al-meta-box"><span>识别读数 / 状态</span><b style="color:${a.level==='紧急'?'var(--c-red)':'var(--c-cyan)'}">${a.reading}</b></div>
               <div class="al-meta-box"><span>发现机器狗</span><b>${a.robotName}</b></div>
               <div class="al-meta-box"><span>所属点位</span><b>${a.pointName}</b></div>
               <div class="al-meta-box"><span>发生时间</span><b>${a.time}</b></div>
             </div>
-            <div>
+            <div class="timeline-wrap">
               <div style="font-size:12px;font-weight:600;color:#ECF7FF;">事件处置时间轴</div>
               <div class="timeline">
                 ${a.timeline.map(t => `<div class="tl-node ${t.done?'':'wait'}"><time>${t.time}</time>${t.text}</div>`).join('')}
               </div>
             </div>
-            <div style="margin-top:6px;padding-top:12px;border-top:1px solid var(--c-line-soft);display:flex;flex-direction:column;gap:8px;">
+            <div class="al-dispose">
               <input class="c-input" id="disposeNote" placeholder="填写人工复核结论或整改派单备注（选填）" value="${a.note || ''}" />
-              <div style="display:flex;gap:6px;flex-wrap:nowrap;">
-                <button class="c-btn c-btn-sm c-btn-primary" id="btnConfirm">确认正报</button>
-                <button class="c-btn c-btn-sm" id="btnFalse">标为误报</button>
-                <button class="c-btn c-btn-sm" id="btnRecheck">派狗复核</button>
-                <a class="c-btn c-btn-sm" href="../遥操页面（D2MAX）.html" style="margin-left:auto;">切入遥操</a>
+              <div style="display:flex;gap:8px;flex-wrap:nowrap;">
+                <button class="c-btn c-btn-primary" id="btnConfirm">确认正报</button>
+                <button class="c-btn" id="btnFalse">标为误报</button>
+                <button class="c-btn" id="btnRecheck">派狗复核</button>
+                <a class="c-btn" href="../遥操页面（D2MAX）.html" style="margin-left:auto;">切入遥操</a>
               </div>
             </div>
           </div>
@@ -255,9 +282,7 @@
     document.getElementById('statusFilter').onchange = e => { stFilter = e.target.value; renderList(); renderDetail(); };
 
     S.mountTopbar('alerts');
-    renderKpis();
-    renderList();
-    renderDetail();
+    renderKpis(); renderList(); renderDetail();
   })();
   </script>
 </body>
