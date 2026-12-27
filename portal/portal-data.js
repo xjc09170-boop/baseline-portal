@@ -376,57 +376,192 @@ window.PORTAL_DATA = (function () {
   ];
 
   const patrolPlans = [
-    { id: 'PL-01', name: '高压配电室红外测温专巡', zoneId: 'Z03', zoneName: '110kV 高压配电室', robotId: 'D2-01', robotName: 'D2 Max-01', schedule: '每 2 小时 1 轮（全天 12 轮）', points: 28, algos: ['红外测温', '数字表计', '明火与烟雾'], status: 'running', progress: 74, nextRun: '执行中（剩余 6 分钟）', enabled: true },
-    { id: 'PL-02', name: '厂区中央主干道与消防环道巡逻', zoneId: 'Z06', zoneName: '厂区中央主干道', robotId: 'D2-02', robotName: 'D2 Max-02', schedule: '每 1 小时 1 轮（08:00–20:00）', points: 18, algos: ['叉车占道', '消防违停', '车牌识别'], status: 'running', progress: 58, nextRun: '执行中（剩余 9 分钟）', enabled: true },
-    { id: 'PL-03', name: '2# 冲压与焊装车间 EHS 巡查', zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', robotId: 'D2-03', robotName: 'D2 Max-03', schedule: '每日 4 轮（09:00/11:00/14:00/16:00）', points: 36, algos: ['安全帽', '反光衣', '防尘面具', '红外测温'], status: 'running', progress: 65, nextRun: '执行中（剩余 11 分钟）', enabled: true },
-    { id: 'PL-04', name: '成品立体仓表计与卷帘门巡检', zoneId: 'Z04', zoneName: '成品立体仓与装卸区', robotId: 'D2-04', robotName: 'D2 Max-04', schedule: '每日 6 轮（含夜间闭库核查）', points: 38, algos: ['卷帘门状态', '数字表计', '三色灯'], status: 'running', progress: 86, nextRun: '执行中（剩余 4 分钟）', enabled: true },
-    { id: 'PL-05', name: '全厂周界与重点库房夜间无人安防', zoneId: 'Z01', zoneName: '全厂周界 + 1#总装', robotId: 'D2-05', robotName: 'D2 Max-05', schedule: '每日 18:00–06:00（每 2 小时自动回充续巡）', points: 46, algos: ['人体检测', '烟火抽烟', '卷帘门闭合'], status: 'scheduled', progress: 0, nextRun: '今日 18:00 自动出舱', enabled: true },
-    { id: 'PL-06', name: '危化品库房防爆区烟火专巡', zoneId: 'Z05', zoneName: '危化品与辅料库房', robotId: 'D2-06', robotName: 'D2 Max-06', schedule: '每 3 小时 1 轮', points: 24, algos: ['明火烟雾', '抽烟行为', '红外测温'], status: 'paused', progress: 41, nextRun: '设备通信异常暂停', enabled: false }
+    {
+      id: 'PL-01', name: '高压配电室红外测温专巡', zoneId: 'Z03', zoneName: '110kV 高压配电室', mapName: '110kV配电室_1F.pgm',
+      robotId: 'D2-01', robotName: 'D2 Max-01', repeat: 'daily', times: ['08:00', '10:00', '12:00', '14:00', '16:10', '20:00'],
+      schedule: '每日 6 轮（08:00 / 10:00 / 12:00 / 14:00 / 16:10 / 20:00）', loopCount: 1,
+      points: 28, algos: ['红外测温', '数字表计', '明火与烟雾'], status: 'running', progress: 74, nextRun: '执行中（剩余 6 分钟）', enabled: true
+    },
+    {
+      id: 'PL-02', name: '厂区主干道与消防环道巡逻', zoneId: 'Z06', zoneName: '厂区中央主干道', mapName: '园区室外主干道_总图.pgm',
+      robotId: 'D2-02', robotName: 'D2 Max-02', repeat: 'daily', times: ['08:30', '11:30', '14:00', '16:15'],
+      schedule: '每日 4 轮（08:30 / 11:30 / 14:00 / 16:15）', loopCount: 1,
+      points: 18, algos: ['叉车占道', '消防违停', '车牌识别'], status: 'running', progress: 58, nextRun: '执行中（剩余 9 分钟）', enabled: true
+    },
+    {
+      id: 'PL-03', name: '2# 冲压与焊装车间 EHS 巡查', zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', mapName: '2号冲压焊装车间_1F.pgm',
+      robotId: 'D2-03', robotName: 'D2 Max-03', repeat: 'daily', times: ['09:00', '11:00', '15:20'],
+      schedule: '每日 3 轮（09:00 / 11:00 / 15:20）', loopCount: 1,
+      points: 36, algos: ['安全帽', '反光衣', '防尘面具', '红外测温'], status: 'running', progress: 65, nextRun: '执行中（剩余 11 分钟）', enabled: true
+    },
+    {
+      id: 'PL-04', name: '成品立体仓表计与卷帘门巡检', zoneId: 'Z04', zoneName: '成品立体仓与装卸区', mapName: '成品立体仓_高架区.pgm',
+      robotId: 'D2-04', robotName: 'D2 Max-04', repeat: 'daily', times: ['09:30', '13:30', '15:55', '21:30'],
+      schedule: '每日 4 轮（含夜间闭库核查）', loopCount: 1,
+      points: 38, algos: ['卷帘门状态', '数字表计', '三色灯'], status: 'running', progress: 86, nextRun: '执行中（剩余 4 分钟）', enabled: true
+    },
+    {
+      id: 'PL-05', name: '全厂周界与重点库房夜间安防', zoneId: 'Z01', zoneName: '1# 总装车间及周界', mapName: '1号总装及周界_联图.pgm',
+      robotId: 'D2-05', robotName: 'D2 Max-05', repeat: 'daily', times: ['18:00', '22:00'],
+      schedule: '每日夜间 2 轮（18:00 / 22:00 自动出舱续巡）', loopCount: 2,
+      points: 46, algos: ['人体检测', '烟火抽烟', '卷帘门闭合'], status: 'scheduled', progress: 0, nextRun: '今日 18:00 自动出舱', enabled: true
+    },
+    {
+      id: 'PL-06', name: '危化品库房防爆区烟火专巡', zoneId: 'Z05', zoneName: '危化品与辅料库房', mapName: '危化品防爆库_1F.pgm',
+      robotId: 'D2-06', robotName: 'D2 Max-06', repeat: 'weekly', weekDays: [1, 2, 3, 4, 5, 6, 7], times: ['10:30', '16:00'],
+      schedule: '每日 2 轮（10:30 / 16:00）', loopCount: 1,
+      points: 24, algos: ['明火烟雾', '抽烟行为', '红外测温'], status: 'paused', progress: 41, nextRun: '设备通信异常暂停', enabled: false
+    }
   ];
 
-  // 执行记录 + 点位正常/异常识别记录（承接正常识别读数回溯）
+  // 执行记录 + 逐点位双光证据（通用基线结构，不绑定固定区域数量）
   const executionRecords = [
     {
-      id: 'EX-20261227-027', planName: '高压配电室红外测温专巡', robotName: 'D2 Max-01', zoneName: '110kV 高压配电室',
-      startTime: '16:10:00', duration: '18分40秒', pointsDone: '21 / 28', normalCount: 20, alertCount: 1, status: '进行中', videoLen: '18:40',
-      sceneType: 'thermal',
+      id: 'EX-20261227-027', date: '2026-12-27', planId: 'PL-01', planName: '高压配电室红外测温专巡',
+      robotId: 'D2-01', robotName: 'D2 Max-01', mapName: '110kV配电室_1F.pgm', zoneName: '110kV 高压配电室',
+      startTime: '16:10', duration: '18分40秒', pointsDone: '21 / 28', normalCount: 20, alertCount: 1,
+      status: '进行中', videoLen: '18:40', sceneType: 'thermal', alertId: 'AL-20261227-01',
       pointResults: [
-        { point: 'P1-01 #1 高压进线柜', algo: '红外测温', value: '42.1°C（阈值 ≤ 75°C）', time: '16:13:20', ok: true },
-        { point: 'P1-04 #2 高压计量柜', algo: '数字表计', value: '10.4 kV（正常范围）', time: '16:17:45', ok: true },
-        { point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', value: '84.6°C（紧急超限）', time: '16:28:14', ok: false },
-        { point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', value: '220.4 V · 绿灯运行', time: '16:25:10', ok: true }
+        { id: 'PT-P101', point: 'P1-01 #1 高压进线柜', algo: '红外测温', category: '设备状态与测温', value: '42.1°C（正常）', shortVal: '42.1°C', time: '16:13:20', offsetPct: 18, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 42.1°C 正常' },
+        { id: 'PT-P104', point: 'P1-04 #2 高压计量柜', algo: '数字表计', category: '设备状态与测温', value: '10.4 kV（正常）', shortVal: '10.4 kV', time: '16:17:45', offsetPct: 42, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '10.4 kV 正常' },
+        { id: 'PT-P114', point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', category: '设备状态与测温', value: '220.4 V · 绿灯', shortVal: '220.4 V', time: '16:25:10', offsetPct: 74, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '220.4 V 绿灯' },
+        { id: 'PT-P108', point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', category: '设备状态与测温', value: '84.6°C（紧急超限）', shortVal: '84.6°C ▲', time: '16:28:14', offsetPct: 93, ok: false, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 84.6°C ▲超限', alertId: 'AL-20261227-01' }
       ]
     },
     {
-      id: 'EX-20261227-026', planName: '成品立体仓表计与卷帘门巡检', robotName: 'D2 Max-04', zoneName: '成品立体仓与装卸区',
-      startTime: '15:55:00', duration: '24分12秒', pointsDone: '38 / 38', normalCount: 37, alertCount: 1, status: '已完成', videoLen: '24:12',
-      sceneType: 'gauge',
+      id: 'EX-20261227-026', date: '2026-12-27', planId: 'PL-04', planName: '成品立体仓表计与卷帘门巡检',
+      robotId: 'D2-04', robotName: 'D2 Max-04', mapName: '成品立体仓_高架区.pgm', zoneName: '成品立体仓与装卸区',
+      startTime: '15:55', duration: '24分12秒', pointsDone: '38 / 38', normalCount: 37, alertCount: 1,
+      status: '已完成', videoLen: '24:12', sceneType: 'gauge', alertId: 'AL-20261227-03',
       pointResults: [
-        { point: 'W1-03 货架主通道', algo: '明火与烟雾', value: '无烟火 · 正常', time: '16:02:11', ok: true },
-        { point: 'W1-12 2# 装卸卷帘门', algo: '卷帘门状态', value: '未闭合（开度35% · 警告）', time: '16:19:05', ok: false },
-        { point: 'W1-18 3# 卷帘门与表计', algo: '数字表计/卷帘门', value: '0.62 MPa · 已闭合', time: '16:16:30', ok: true },
-        { point: 'W1-24 消防喷淋压力表', algo: '数字表计', value: '0.85 MPa（正常）', time: '16:18:12', ok: true }
+        { id: 'PT-W103', point: 'W1-03 货架主通道', algo: '明火与烟雾', category: '消防与环境安全', value: '无烟火 · 正常', shortVal: '无烟火', time: '16:02:11', offsetPct: 26, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '通道环境正常' },
+        { id: 'PT-W118', point: 'W1-18 3# 卷帘门与表计', algo: '数字表计/卷帘门', category: '设备状态与测温', value: '0.62 MPa · 已闭合', shortVal: '0.62 MPa', time: '16:16:30', offsetPct: 68, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '0.62 MPa 已闭合' },
+        { id: 'PT-W124', point: 'W1-24 消防喷淋压力表', algo: '数字表计', category: '设备状态与测温', value: '0.85 MPa（正常）', shortVal: '0.85 MPa', time: '16:18:12', offsetPct: 80, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '0.85 MPa 正常' },
+        { id: 'PT-W112', point: 'W1-12 2# 装卸卷帘门', algo: '卷帘门状态', category: '设备状态与测温', value: '未闭合（开度35%）', shortVal: '未闭合 ▲', time: '16:19:05', offsetPct: 92, ok: false, sceneType: 'gauge', hasIR: false, irLabel: '2#卷帘门未闭合', alertId: 'AL-20261227-03' }
       ]
     },
     {
-      id: 'EX-20261227-025', planName: '2# 冲压与焊装车间 EHS 巡查', robotName: 'D2 Max-03', zoneName: '2# 冲压与焊装车间',
-      startTime: '15:20:00', duration: '29分05秒', pointsDone: '36 / 36', normalCount: 35, alertCount: 1, status: '已完成', videoLen: '29:05',
-      sceneType: 'helmet',
+      id: 'EX-20261227-025', date: '2026-12-27', planId: 'PL-03', planName: '2# 冲压与焊装车间 EHS 巡查',
+      robotId: 'D2-03', robotName: 'D2 Max-03', mapName: '2号冲压焊装车间_1F.pgm', zoneName: '2# 冲压与焊装车间',
+      startTime: '15:20', duration: '29分05秒', pointsDone: '36 / 36', normalCount: 35, alertCount: 1,
+      status: '已完成', videoLen: '29:05', sceneType: 'helmet', alertId: 'AL-20261227-04',
       pointResults: [
-        { point: 'A2-02 1# 冲压液压泵站', algo: '红外测温', value: '47.6°C（正常）', time: '15:28:15', ok: true },
-        { point: 'A2-05 2# 空压机轴承', algo: '红外测温', value: '58.4°C（正常）', time: '15:35:40', ok: true },
-        { point: 'A2-07 焊装东侧 07 工位', algo: '未佩戴安全帽', value: '未戴安全帽（提示·已整改）', time: '15:46:12', ok: false },
-        { point: 'A2-12 防尘打磨区', algo: '防尘面具识别', value: '全员穿戴规范 · 正常', time: '15:48:30', ok: true }
+        { id: 'PT-A202', point: 'A2-02 1# 冲压液压泵站', algo: '红外测温', category: '设备状态与测温', value: '47.6°C（正常）', shortVal: '47.6°C', time: '15:28:15', offsetPct: 28, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 47.6°C 正常' },
+        { id: 'PT-A205', point: 'A2-05 2# 空压机轴承', algo: '红外测温', category: '设备状态与测温', value: '58.4°C（正常）', shortVal: '58.4°C', time: '15:35:40', offsetPct: 54, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 58.4°C 正常' },
+        { id: 'PT-A207', point: 'A2-07 焊装东侧 07 工位', algo: '未佩戴安全帽', category: '人员安全防护', value: '未戴安全帽（已整改）', shortVal: '未戴帽 ▲', time: '15:46:12', offsetPct: 86, ok: false, sceneType: 'helmet', hasIR: false, irLabel: '未戴安全帽', alertId: 'AL-20261227-04' },
+        { id: 'PT-A212', point: 'A2-12 防尘打磨区', algo: '防尘面具识别', category: '人员安全防护', value: '穿戴规范 · 正常', shortVal: '全员合规', time: '15:48:30', offsetPct: 95, ok: true, sceneType: 'helmet', hasIR: false, irLabel: '面具穿戴合规' }
       ]
     },
     {
-      id: 'EX-20261227-024', planName: '厂区中央主干道与消防环道巡逻', robotName: 'D2 Max-02', zoneName: '厂区中央主干道',
-      startTime: '14:00:00', duration: '19分32秒', pointsDone: '18 / 18', normalCount: 18, alertCount: 0, status: '已完成', videoLen: '19:32',
-      sceneType: 'forklift',
+      id: 'EX-20261227-024', date: '2026-12-27', planId: 'PL-02', planName: '厂区主干道与消防环道巡逻',
+      robotId: 'D2-02', robotName: 'D2 Max-02', mapName: '园区室外主干道_总图.pgm', zoneName: '厂区中央主干道',
+      startTime: '14:00', duration: '19分32秒', pointsDone: '18 / 18', normalCount: 18, alertCount: 0,
+      status: '已完成', videoLen: '19:32', sceneType: 'forklift', alertId: null,
       pointResults: [
-        { point: 'G1-01 东门物流主干道', algo: '叉车占道', value: '通道畅通 · 正常', time: '14:04:12', ok: true },
-        { point: 'G1-04 主干道 B3 装卸口', algo: '消防通道', value: '无违停占用 · 正常', time: '14:09:45', ok: true },
-        { point: 'G1-12 北侧消防环道', algo: '车牌与违停', value: '无异常车辆 · 正常', time: '14:15:20', ok: true }
+        { id: 'PT-G101', point: 'G1-01 东门物流主干道', algo: '叉车占道', category: '通道与秩序治理', value: '通道畅通 · 正常', shortVal: '畅通', time: '14:04:12', offsetPct: 22, ok: true, sceneType: 'forklift', hasIR: false, irLabel: '主干道畅通' },
+        { id: 'PT-G104', point: 'G1-04 主干道 B3 装卸口', algo: '消防通道', category: '通道与秩序治理', value: '无违停占用 · 正常', shortVal: '无占道', time: '14:09:45', offsetPct: 52, ok: true, sceneType: 'forklift', hasIR: false, irLabel: 'B3口无占道' },
+        { id: 'PT-G112', point: 'G1-12 北侧消防环道', algo: '车牌与违停', category: '通道与秩序治理', value: '无异常车辆 · 正常', shortVal: '正常', time: '14:15:20', offsetPct: 82, ok: true, sceneType: 'forklift', hasIR: false, irLabel: '消防环道畅通' }
+      ]
+    },
+    {
+      id: 'EX-20261227-021', date: '2026-12-27', planId: 'PL-01', planName: '高压配电室红外测温专巡（午班）',
+      robotId: 'D2-01', robotName: 'D2 Max-01', mapName: '110kV配电室_1F.pgm', zoneName: '110kV 高压配电室',
+      startTime: '12:00', duration: '21分18秒', pointsDone: '28 / 28', normalCount: 28, alertCount: 0,
+      status: '已完成', videoLen: '21:18', sceneType: 'thermal', alertId: null,
+      pointResults: [
+        { id: 'PT-P101', point: 'P1-01 #1 高压进线柜', algo: '红外测温', category: '设备状态与测温', value: '41.5°C（正常）', shortVal: '41.5°C', time: '12:04:10', offsetPct: 20, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 41.5°C 正常' },
+        { id: 'PT-P104', point: 'P1-04 #2 高压计量柜', algo: '数字表计', category: '设备状态与测温', value: '10.3 kV（正常）', shortVal: '10.3 kV', time: '12:09:22', offsetPct: 48, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '10.3 kV 正常' },
+        { id: 'PT-P108', point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', category: '设备状态与测温', value: '73.8°C（临近阈值）', shortVal: '73.8°C', time: '12:15:40', offsetPct: 76, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 73.8°C 关注' },
+        { id: 'PT-P114', point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', category: '设备状态与测温', value: '220.2 V · 绿灯', shortVal: '220.2 V', time: '12:19:50', offsetPct: 92, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '220.2 V 绿灯' }
+      ]
+    }
+  ];
+
+  // 通用点位多轮对比数据（按点位跨轮次对比读数/抓拍，不绑定固定区域数量）
+  const pointHistories = [
+    {
+      id: 'PT-P108', name: 'P1-08 #3 高压配电柜母排', mapName: '110kV配电室_1F.pgm',
+      algo: '红外测温', category: '设备状态与测温', metricType: 'numeric', unit: '°C', threshold: 75,
+      robotName: 'D2 Max-01', latestVal: '84.6°C', latestOk: false, sceneType: 'thermal', hasIR: true,
+      summary: '今日连续 5 轮呈单调温升（62.4°C → 84.6°C），14:15 起突破 75°C 阈值并触发紧急告警，建议安排停电紧固母排螺栓。',
+      samples: [
+        { time: '08:15', runId: 'EX-20261227-015', num: 62.4, text: '62.4°C', delta: '基准', ok: true, irLabel: 'MAX 62.4°C 正常' },
+        { time: '10:12', runId: 'EX-20261227-018', num: 68.1, text: '68.1°C', delta: '+5.7°C', ok: true, irLabel: 'MAX 68.1°C 正常' },
+        { time: '12:15', runId: 'EX-20261227-021', num: 73.8, text: '73.8°C', delta: '+5.7°C', ok: true, irLabel: 'MAX 73.8°C 临近阈值' },
+        { time: '14:18', runId: 'EX-20261227-023', num: 78.6, text: '78.6°C', delta: '+4.8°C ▲', ok: false, irLabel: 'MAX 78.6°C ▲超限' },
+        { time: '16:28', runId: 'EX-20261227-027', num: 84.6, text: '84.6°C', delta: '+6.0°C ▲', ok: false, irLabel: 'MAX 84.6°C ▲超限' }
+      ]
+    },
+    {
+      id: 'PT-A205', name: 'A2-05 2# 螺杆空压机轴承', mapName: '2号冲压焊装车间_1F.pgm',
+      algo: '红外测温', category: '设备状态与测温', metricType: 'numeric', unit: '°C', threshold: 70,
+      robotName: 'D2 Max-03', latestVal: '58.4°C', latestOk: true, sceneType: 'thermal', hasIR: true,
+      summary: '今日 4 轮巡检温度维持在 54.2°C ~ 58.4°C 安全区间内（≤ 70°C 阈值），随产线负荷平稳波动，运行健康。',
+      samples: [
+        { time: '09:14', runId: 'EX-20261227-016', num: 54.2, text: '54.2°C', delta: '基准', ok: true, irLabel: 'MAX 54.2°C 正常' },
+        { time: '11:18', runId: 'EX-20261227-019', num: 56.1, text: '56.1°C', delta: '+1.9°C', ok: true, irLabel: 'MAX 56.1°C 正常' },
+        { time: '13:40', runId: 'EX-20261227-022', num: 57.3, text: '57.3°C', delta: '+1.2°C', ok: true, irLabel: 'MAX 57.3°C 正常' },
+        { time: '15:35', runId: 'EX-20261227-025', num: 58.4, text: '58.4°C', delta: '+1.1°C', ok: true, irLabel: 'MAX 58.4°C 正常' }
+      ]
+    },
+    {
+      id: 'PT-W112', name: 'W1-12 2# 装卸消防卷帘门', mapName: '成品立体仓_高架区.pgm',
+      algo: '卷帘门状态', category: '设备状态与测温', metricType: 'status', unit: '', threshold: null,
+      robotName: 'D2 Max-04', latestVal: '未闭合 (35%)', latestOk: false, sceneType: 'gauge', hasIR: false,
+      summary: '前 3 轮均检测为规范闭合；16:19 非装卸时段出现半开滞留（开度约 35%），已推送库房值班员现场确认。',
+      samples: [
+        { time: '09:48', runId: 'EX-20261227-017', text: '规范闭合', delta: '正常', ok: true, irLabel: '2#卷帘门 已闭合' },
+        { time: '11:52', runId: 'EX-20261227-020', text: '规范闭合', delta: '正常', ok: true, irLabel: '2#卷帘门 已闭合' },
+        { time: '13:50', runId: 'EX-20261227-022', text: '规范闭合', delta: '正常', ok: true, irLabel: '2#卷帘门 已闭合' },
+        { time: '16:19', runId: 'EX-20261227-026', text: '未闭合 35%', delta: '异常 ▲', ok: false, irLabel: '2#卷帘门 未闭合' }
+      ]
+    },
+    {
+      id: 'PT-A207', name: 'A2-07 焊装东侧 07 号工位', mapName: '2号冲压焊装车间_1F.pgm',
+      algo: '安全帽/反光衣', category: '人员安全防护', metricType: 'status', unit: '', threshold: null,
+      robotName: 'D2 Max-03', latestVal: '已整改合规', latestOk: false, sceneType: 'helmet', hasIR: false,
+      summary: '今日 4 轮防护抽查中，15:46 检出 1 起未佩戴安全帽，四合一喊话提醒后 25 秒内现场整改，整体合规率 75%。',
+      samples: [
+        { time: '09:22', runId: 'EX-20261227-016', text: '全员佩戴规范', delta: '合规', ok: true, irLabel: '防护穿戴合规' },
+        { time: '11:25', runId: 'EX-20261227-019', text: '全员佩戴规范', delta: '合规', ok: true, irLabel: '防护穿戴合规' },
+        { time: '13:45', runId: 'EX-20261227-022', text: '全员佩戴规范', delta: '合规', ok: true, irLabel: '防护穿戴合规' },
+        { time: '15:46', runId: 'EX-20261227-025', text: '1人未戴安全帽', delta: '已劝改', ok: false, irLabel: '未戴安全帽 (95.1%)' }
+      ]
+    },
+    {
+      id: 'PT-G104', name: 'G1-04 主干道 B3 装卸口', mapName: '园区室外主干道_总图.pgm',
+      algo: '叉车占道/消防通道', category: '通道与秩序治理', metricType: 'status', unit: '', threshold: null,
+      robotName: 'D2 Max-02', latestVal: '叉车占道劝离', latestOk: false, sceneType: 'forklift', hasIR: false,
+      summary: '上午及午间物流通道保持畅通；16:23 装卸高峰出现电动叉车临停占道，语音劝离并通知物流班长。',
+      samples: [
+        { time: '08:42', runId: 'EX-20261227-014', text: '通道畅通', delta: '正常', ok: true, irLabel: 'B3装卸口 畅通' },
+        { time: '11:40', runId: 'EX-20261227-019', text: '通道畅通', delta: '正常', ok: true, irLabel: 'B3装卸口 畅通' },
+        { time: '14:09', runId: 'EX-20261227-024', text: '通道畅通', delta: '正常', ok: true, irLabel: 'B3装卸口 畅通' },
+        { time: '16:23', runId: 'EX-20261227-027', text: '电动叉车占道', delta: '劝离中', ok: false, irLabel: '电动叉车占道 96.2%' }
+      ]
+    },
+    {
+      id: 'PT-P101', name: 'P1-01 #1 高压进线柜', mapName: '110kV配电室_1F.pgm',
+      algo: '红外测温', category: '设备状态与测温', metricType: 'numeric', unit: '°C', threshold: 75,
+      robotName: 'D2 Max-01', latestVal: '42.1°C', latestOk: true, sceneType: 'thermal', hasIR: true,
+      summary: '今日 4 轮测温稳定在 40.8°C ~ 42.1°C，远低于 75°C 阈值，对比同室 #3 柜状态非常健康。',
+      samples: [
+        { time: '08:05', runId: 'EX-20261227-015', num: 40.8, text: '40.8°C', delta: '基准', ok: true, irLabel: 'MAX 40.8°C 正常' },
+        { time: '10:04', runId: 'EX-20261227-018', num: 41.2, text: '41.2°C', delta: '+0.4°C', ok: true, irLabel: 'MAX 41.2°C 正常' },
+        { time: '12:04', runId: 'EX-20261227-021', num: 41.5, text: '41.5°C', delta: '+0.3°C', ok: true, irLabel: 'MAX 41.5°C 正常' },
+        { time: '16:13', runId: 'EX-20261227-027', num: 42.1, text: '42.1°C', delta: '+0.6°C', ok: true, irLabel: 'MAX 42.1°C 正常' }
+      ]
+    },
+    {
+      id: 'PT-W124', name: 'W1-24 消防喷淋管网压力表', mapName: '成品立体仓_高架区.pgm',
+      algo: '数字表计', category: '设备状态与测温', metricType: 'numeric', unit: 'MPa', threshold: 0.95,
+      robotName: 'D2 Max-04', latestVal: '0.85 MPa', latestOk: true, sceneType: 'gauge', hasIR: false,
+      summary: '消防管网水压持续稳定在 0.84 ~ 0.85 MPa 标准区间，指针与数显读数一致。',
+      samples: [
+        { time: '09:50', runId: 'EX-20261227-017', num: 0.84, text: '0.84 MPa', delta: '基准', ok: true, irLabel: '0.84 MPa 正常' },
+        { time: '11:55', runId: 'EX-20261227-020', num: 0.85, text: '0.85 MPa', delta: '+0.01', ok: true, irLabel: '0.85 MPa 正常' },
+        { time: '13:52', runId: 'EX-20261227-022', num: 0.85, text: '0.85 MPa', delta: '持平', ok: true, irLabel: '0.85 MPa 正常' },
+        { time: '16:18', runId: 'EX-20261227-026', num: 0.85, text: '0.85 MPa', delta: '持平', ok: true, irLabel: '0.85 MPa 正常' }
       ]
     }
   ];
