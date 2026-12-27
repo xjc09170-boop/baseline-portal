@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>实时监控与调度 · 巡检智控平台（业务前台）</title>
+  <title>实时监控 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
     .live-grid {
@@ -97,7 +97,7 @@
           <div class="c-panel-head">
             <div class="c-panel-title"><i class="c-dot online"></i>多路双光实时监看墙 <span class="sub">可见光 30x + 红外热成像实时切换 · 点击任意画面选中控制</span></div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <div class="c-tabs" id="splitTabs">
+              <button class="c-btn c-btn-sm" id="fleetBtn">在勤设备 · 6</button><div class="c-tabs" id="splitTabs">
                 <button class="c-tab active" data-split="4">四分屏</button>
                 <button class="c-tab" data-split="1">单屏聚焦</button>
               </div>
@@ -170,9 +170,12 @@
   (function () {
     const D = window.PORTAL_DATA;
     const S = window.PORTAL_SHELL;
-    const activeRobots = D.robots.slice(0, 4);
+    const activeRobots = D.robots;
     let selectedId = new URLSearchParams(location.search).get('robot') || 'D2-01';
-    if (!activeRobots.some(r => r.id === selectedId)) selectedId = 'D2-01';
+    if (!activeRobots.some(r => r.id === selectedId)){
+      S.mountTopbar('live');
+      document.querySelector('main').innerHTML='<h2>未找到指定设备，已停止加载控制面板</h2><a href="live-ops.html">返回实时监控</a>';return;
+    }
     let singleMode = false;
     let dispatchMode = true;
     let dispatchTarget = null;
@@ -194,8 +197,9 @@
     function renderWall() {
       const wall = document.getElementById('videoWall');
       wall.className = singleMode ? 'wall-grid single' : 'wall-grid';
-      const list = singleMode ? [activeRobots.find(r => r.id === selectedId) || activeRobots[0]] : activeRobots;
+      const list = singleMode ? [activeRobots.find(r => r.id === selectedId) || activeRobots[0]] : (activeRobots.slice(0,4).some(x=>x.id===selectedId)?activeRobots.slice(0,4):[...activeRobots.slice(0,3),activeRobots.find(x=>x.id===selectedId)]);
       wall.innerHTML = list.map(r => {
+        if(r.status==='offline')return `<article class="cam-tile selected" style="display:grid;place-content:center;text-align:center"><b>${r.name}</b><p style="color:var(--c-red)">通信中断 · 视频不可用</p><span>最后位置　${r.checkpoint}</span></article>`;
         const mode = camModes[r.id] || 'visible';
         const svgStr = S.renderCameraSvg(r.sceneType, mode, `${r.shortName} · ${r.checkpoint} · ${r.signal}`)
           .replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" ');
@@ -277,7 +281,7 @@
         el.onclick = () => {
           if (!dispatchMode) return;
           const z = D.zones.find(x => x.id === el.dataset.dz), r = activeRobots.find(x => x.id === selectedId);
-          if (!z || !r) return;
+          if (!z || !r || r.status==='offline') return;
           dispatchTarget = { robotId: r.id, tx: (z.mx + z.mw / 2) * 4.6, ty: (z.my + z.mh / 2) * 3.05, zoneName: z.name };
           renderMiniMap();
           S.toast(`已指派 ${r.shortName} 前往「${z.name}」执行单点核查`);
@@ -304,7 +308,7 @@
           <div>载荷状态：<b>${r.payloadStatus}</b></div>
           <div>当前点位：<b>${r.zoneName} · ${r.checkpoint}</b></div>
         </div>
-        ${alert ? `<div class="ctx-alert"><div><span class="c-badge ${D.levelBadgeClass(alert.level)}" style="margin-right:6px;">${alert.level}</span>${alert.algorithm} 待复核</div><a class="c-btn c-btn-sm c-btn-primary" href="alerts.html">去复核 →</a></div>` : ''}
+        ${alert ? `<div class="ctx-alert"><div><span class="c-badge ${D.levelBadgeClass(alert.level)}" style="margin-right:6px;">${alert.level}</span>${alert.algorithm} 待复核</div><a class="c-btn c-btn-sm c-btn-primary" href="alerts.html?id=${alert.id}">去复核 →</a></div>` : ''}
       `;
     }
 
@@ -313,10 +317,14 @@
       document.getElementById('ctrlRobotSelect').value = id;
       const r = activeRobots.find(x => x.id === id);
       document.getElementById('ctrlRobotBadge').textContent = `当前控制：${r ? r.shortName : ''}`;
+      const offline=r.status==='offline';
+      document.querySelectorAll('.ctrl-panel button,#pickModeBtn,#ctrlVoiceSelect').forEach(b=>b.disabled=offline);
+      document.querySelector('.ctrl-panel a').hidden=offline;
+      if(offline)document.getElementById('ctrlRobotBadge').textContent=r.shortName+' · 离线，控制已停用';
       renderWall(); renderMiniMap(); renderTelemetry();
     }
 
-    document.getElementById('ctrlRobotSelect').innerHTML = activeRobots.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+    document.getElementById('ctrlRobotSelect').innerHTML = activeRobots.map(r => `<option value="${r.id}">${r.shortName} · ${r.statusText}</option>`).join('');
     document.getElementById('ctrlRobotSelect').value = selectedId;
     document.getElementById('ctrlRobotSelect').onchange = e => selectRobot(e.target.value);
     document.getElementById('ctrlVoiceSelect').innerHTML = D.presetVoices.map(v => `<option value="${v}">${v}</option>`).join('');
@@ -350,6 +358,16 @@
       renderWall();
     });
 
+    const fleet=document.createElement('div');
+    fleet.className='c-modal-mask';fleet.hidden=true;
+    fleet.innerHTML=`<div class="c-modal" style="width:min(960px,96%)"><div class="c-modal-head"><h3>在勤设备　·　5 台在线 / 6 台</h3><button class="c-modal-close">×</button></div>
+      <div class="c-modal-body"><table class="c-table"><thead><tr><th>机器人</th><th>运行状态</th><th>位置</th><th>电量</th><th>健康度</th><th>今日里程</th><th></th></tr></thead>
+      <tbody>${activeRobots.map(r=>`<tr><td>${r.name}</td><td>${r.statusText}</td><td>${r.zoneName}</td><td>${r.battery}%</td><td>${r.health}</td><td>${r.todayKm} km</td><td><button class="c-btn c-btn-sm" data-focus="${r.id}">${r.status==='offline'?'查看状态':'查看实况'}</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    document.body.append(fleet);
+    fleet.querySelector('button').onclick=()=>fleet.hidden=true;
+    fleet.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{fleet.hidden=true;selectRobot(b.dataset.focus)});
+    document.getElementById('fleetBtn').onclick=()=>fleet.hidden=false;
+    if(location.search.includes('fleet=1'))fleet.hidden=false;
     S.mountTopbar('live');
     selectRobot(selectedId);
     renderLogs();

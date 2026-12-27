@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>运营洞察与报告 · 巡检智控平台（业务前台）</title>
+  <title>统计报告 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
     .ins-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -75,12 +75,12 @@
 <body class="cmd-app-page">
   <main class="cmd-main">
     <section class="ins-top">
-      <h1>运营洞察与合规巡检报告 <small>客观运行统计主体 + 可配置 ROI 换算口径 · 面向厂长与安环/设备负责人</small></h1>
+      <h1>统计报告 <small>全厂巡检履约与异常分析 · 演示数据</small></h1>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="c-tabs" id="periodTabs">
           <button class="c-tab" data-p="7d">近 7 天</button>
           <button class="c-tab active" data-p="30d">近 30 天</button>
-          <button class="c-tab" data-p="90d">本季度</button>
+          <button class="c-tab" data-p="90d">近 90 天</button>
         </div>
         <a class="c-btn" href="../任务统计.html">后台任务统计表</a>
         <button class="c-btn c-btn-primary" id="openReportBtn">一键生成可视化巡检报告</button>
@@ -124,7 +124,7 @@
       <div class="c-panel">
         <div class="c-panel-head">
           <div class="c-panel-title">AI 算法检出与复核效能统计 <span class="sub">按紧急 / 警告 / 提示及正报率客观核算</span></div>
-          <a class="c-btn c-btn-sm" href="alerts.html">查看告警闭环 →</a>
+          <a class="c-btn c-btn-sm" href="alerts.html">查看告警记录 →</a>
         </div>
         <div class="c-panel-body" style="padding:0;">
           <div class="ins-table-wrap">
@@ -155,16 +155,16 @@
     </section>
   </main>
 
-  <!-- ROI 换算口径配置弹窗 -->
+  <!-- 人工成本估算口径配置弹窗 -->
   <div class="c-modal-mask" id="roiConfigModal" hidden>
     <div class="c-modal" style="width:min(460px,100%);">
       <div class="c-modal-head">
-        <h3>自定义 ROI 换算口径（透明可审计）</h3>
+        <h3>自定义 人工成本估算口径（透明可审计）</h3>
         <button class="c-modal-close" id="closeRoiCfg">×</button>
       </div>
       <div class="c-modal-body" style="display:flex;flex-direction:column;gap:14px;">
         <p style="font-size:12px;color:var(--c-text-2);line-height:1.6;">
-          等效替代人工工时与节省成本，严格基于平台真实记录的<b>机器狗自主巡检运行时长</b>，按厂区实际人力口径折算：
+          等效工时与人工成本估算基于<b>机器狗自主巡检运行时长</b>，按厂区实际人力口径折算：
         </p>
         <div>
           <label style="display:block;font-size:11.5px;color:var(--c-text-2);margin-bottom:5px;">人工步巡效率折算系数（1 小时机器巡检 ≈ 多少小时人工巡检）</label>
@@ -186,7 +186,7 @@
   <div class="c-modal-mask" id="reportModal" hidden>
     <div class="c-modal" style="width:min(940px,100%);">
       <div class="c-modal-head">
-        <h3>标准巡检与安全合规月报（可打印 / 导出 PDF）</h3>
+        <h3>标准巡检与安全合规报告（可打印 / 导出 PDF）</h3>
         <button class="c-modal-close" id="closeReportModal">×</button>
       </div>
       <div class="c-modal-body">
@@ -194,10 +194,10 @@
           <div class="a4-head">
             <div>
               <div style="font-size:11px;color:#165DFF;font-weight:700;letter-spacing:0.06em;">AGIBOT · 巡检智控平台自动生成</div>
-              <h2 style="font-size:20px;margin:4px 0;color:#111827;">智造一号工厂园区 · 自主巡检安全运行月报</h2>
-              <div style="font-size:12px;color:#6B7280;">统计周期：近 30 天 ｜ 执行装备：6 台 AGIBOT D2 Max 四足巡检机器人 ｜ 覆盖 186 点位</div>
+              <h2 style="font-size:20px;margin:4px 0;color:#111827;">智造一号工厂园区 · 自主巡检安全运行报告</h2>
+              <div style="font-size:12px;color:#6B7280;">统计周期：<span id="range"></span> ｜ 执行装备：6 台 AGIBOT D2 Max 四足巡检机器人 ｜ 覆盖 186 点位</div>
             </div>
-            <span style="padding:5px 12px;border-radius:6px;background:#ECFDF3;border:1px solid #BBF7D0;color:#15803D;font-size:12px;font-weight:700;">巡检履约率：96.4%</span>
+            <span style="padding:5px 12px;border-radius:6px;background:#ECFDF3;border:1px solid #BBF7D0;color:#15803D;font-size:12px;font-weight:700;">巡检履约率：<span id="reportRate"></span></span>
           </div>
           <div class="a4-kpis" id="a4Kpis"></div>
           <div>
@@ -267,7 +267,7 @@
         </div>
         <div class="roi-box configurable">
           <div class="roi-box-head">
-            <span style="color:#BAE6FD;">ROI 换算：等效替代人工</span>
+            <span style="color:#BAE6FD;">人工成本估算：等效替代人工</span>
             <button class="c-btn c-btn-sm" id="openRoiCfgBtn" style="height:21px;padding:0 7px;font-size:10px;">⚙ 换算口径</button>
           </div>
           <b style="color:#38BDF8;">${eqHours}<small>工时 · 约 ¥${savedYuan}</small></b>
@@ -400,12 +400,14 @@
       D.saveState({ roiConfig: { factor, hourlyWage } });
       cfgModal.hidden = true;
       renderRoi();
-      S.toast(`已按 ${factor}x 效率系数 × ¥${hourlyWage}/h 更新 ROI 换算结果`);
+      S.toast(`已按 ${factor}x 效率系数 × ¥${hourlyWage}/h 更新 人工成本估算结果`);
     };
 
     const rModal = document.getElementById('reportModal');
     function openReport() {
-      const p = periods['30d'];
+      const p = periods[curP];
+      document.getElementById('range').textContent=document.querySelector('[data-p].active').textContent;
+      document.getElementById('reportRate').textContent=p.rate;
       const cfg = D.loadState().roiConfig;
       const eqH = Math.round(p.runHours * cfg.factor);
       const savedY = Math.round(eqH * cfg.hourlyWage).toLocaleString('zh-CN');
@@ -413,7 +415,7 @@
         <div class="a4-kpi"><span>自主巡检履约率</span><b>${p.rate}</b></div>
         <div class="a4-kpi"><span>自主运行时长 / 里程</span><b>${p.runHours}h / ${p.km}km</b></div>
         <div class="a4-kpi"><span>有效检出异常</span><b>${p.hazards} 起（正报 ${p.posRate}）</b></div>
-        <div class="a4-kpi"><span>ROI 折算节省成本</span><b>约 ¥${savedY}</b></div>
+        <div class="a4-kpi"><span>等效人工成本估算</span><b>约 ¥${savedY}</b></div>
       `;
       document.getElementById('repImg1').innerHTML = S.renderCameraSvg('thermal', 'ir', '110kV 配电室 #3 柜母排 · 84.6°C');
       document.getElementById('repImg2').innerHTML = S.renderCameraSvg('forklift', 'visible', '主干道 B3 口电动叉车占道抓拍');
@@ -422,7 +424,7 @@
     document.getElementById('openReportBtn').onclick = openReport;
     document.getElementById('closeReportModal').onclick = () => { rModal.hidden = true; };
     document.getElementById('printPdfBtn').onclick = () => window.print();
-    document.getElementById('pushFeishuBtn').onclick = () => S.toast('已将《智造一号工厂园区自主巡检月报》推送至飞书管理群');
+    document.getElementById('pushFeishuBtn').onclick = () => S.toast('模拟推送《智造一号工厂园区自主巡检报告》推送至飞书管理群');
 
     S.mountTopbar('insights');
     renderRoi(); renderTrend(); renderThermal('cabinet3'); renderZoneRank();

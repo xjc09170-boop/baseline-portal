@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>告警与事件中心 · 巡检智控平台（业务前台）</title>
+  <title>告警中心 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
     .al-kpi-row { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -85,8 +85,8 @@
     <section class="al-workbench">
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title">异常告警队列 <span class="sub">聚焦 AI 告警与设备告警处置闭环</span></div>
-          <a class="c-btn c-btn-sm" href="operations.html?tab=records">查看正常识别记录 →</a>
+          <div class="c-panel-title">异常告警队列 <span class="sub">AI 复核与设备异常</span></div>
+          <a class="c-btn c-btn-sm" href="operations.html?tab=records&quality=ok">查看正常识别记录 →</a>
         </div>
         <div class="c-panel-body" style="gap:10px;">
           <div class="al-filters">
@@ -103,8 +103,8 @@
             </select>
             <select class="c-select" id="statusFilter" style="height:31px;">
               <option value="all">全部状态</option>
-              <option value="pending">待处理</option>
-              <option value="confirmed">正报</option>
+              <option value="pending">待复核</option>
+              <option value="confirmed">正报</option><option value="device">通信中断</option>
               <option value="false">误报</option>
             </select>
           </div>
@@ -114,7 +114,7 @@
 
       <div class="c-panel">
         <div class="c-panel-head">
-          <div class="c-panel-title" id="detailHead">双光取证与闭环处置工作台</div>
+          <div class="c-panel-title" id="detailHead">告警详情</div>
           <span class="c-badge info" id="detailId">--</span>
         </div>
         <div class="c-panel-body" id="detailBody"></div>
@@ -129,22 +129,23 @@
     const D = window.PORTAL_DATA;
     const S = window.PORTAL_SHELL;
     let srcFilter = 'all', lvFilter = 'all', stFilter = 'all';
-    let selectedId = 'AL-20261227-01', spectrum = 'ir';
+    let selectedId = new URLSearchParams(location.search).get('id') || D.getAlerts()[0]?.id, spectrum = 'ir';
 
     function renderKpis() {
-      const all = D.getAlerts();
+      const all = D.getAlerts().filter(a=>a.source==='AI 告警');
       const pending = all.filter(a => a.status === 'pending');
       const u = pending.filter(a => a.level === '紧急').length;
       const w = pending.filter(a => a.level === '警告').length;
       const t = pending.filter(a => a.level === '提示').length;
       const closed = all.filter(a => a.status !== 'pending').length;
-      const rate = Math.round((closed / all.length) * 100);
+      const rate = Math.round(100*closed/(all.length||1));
+      const real=all.filter(a=>a.status==='confirmed').length;
 
       document.getElementById('alKpis').innerHTML = `
-        <div class="al-kpi"><span>待处理异常告警</span><b style="color:${pending.length?'var(--c-red)':'var(--c-mint)'}">${pending.length} 项</b><small>紧急 ${u} · 警告 ${w} · 提示 ${t}</small></div>
-        <div class="al-kpi"><span>自动联动执行成功率</span><b style="color:var(--c-mint)">100%</b><small>四合一喊话 / 飞书推送 / 双光复拍</small></div>
-        <div class="al-kpi"><span>人工复核正报率</span><b>96.4%</b><small>基于已复核 AI 告警实测统计</small></div>
-        <div class="al-kpi"><span>今日异常闭环进度</span><b>${rate}%</b><small>已复核 ${closed} / 共 ${all.length} 条</small></div>
+        <div class="al-kpi"><span>待复核异常告警</span><b style="color:${pending.length?'var(--c-red)':'var(--c-mint)'}">${pending.length} 项</b><small>紧急 ${u} · 警告 ${w} · 提示 ${t}</small></div>
+        <div class="al-kpi"><span>已确认正报</span><b>${real} 项</b><small>已复核 AI 告警中的正报</small></div>
+        <div class="al-kpi"><span>已标记误报</span><b>${closed-real} 项</b><small>已复核 AI 告警中的误报</small></div>
+        <div class="al-kpi"><span>AI 告警复核率</span><b>${rate}%</b><small>已复核 ${closed} / 共 ${all.length} 条</small></div>
       `;
     }
 
@@ -156,11 +157,12 @@
         if (stFilter !== 'all' && a.status !== stFilter) return false;
         return true;
       });
+      if (!list.length) selectedId=null;
       if (list.length && !list.some(x => x.id === selectedId)) selectedId = list[0].id;
 
       document.getElementById('alList').innerHTML = list.length ? list.map(a => {
         const lCls = D.levelBadgeClass(a.level);
-        const sCls = a.status === 'pending' ? 'warning' : a.status === 'false' ? 'neutral' : 'success';
+        const sCls = a.status === 'pending' ? 'warning' : ['device','false'].includes(a.status) ? 'neutral' : 'success';
         return `
           <article class="al-row lv-${a.level} ${a.id === selectedId ? 'active' : ''}" data-aid="${a.id}">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -190,7 +192,11 @@
 
     function renderDetail() {
       const a = D.getAlerts().find(x => x.id === selectedId);
+      document.getElementById('detailBody').innerHTML='';
+      document.getElementById('detailHead').textContent='暂无告警';
+      document.getElementById('detailId').textContent='';
       if (!a) return;
+      const device=a.source==='设备告警';
       document.getElementById('detailHead').textContent = a.title;
       document.getElementById('detailId').textContent = `${a.id} · 置信度 ${a.confidence}`;
 
@@ -201,14 +207,14 @@
         <div class="al-detail-grid">
           <div class="al-col-left">
             <div style="display:flex;align-items:center;justify-content:space-between;flex:none;">
-              <span style="font-size:12px;font-weight:600;color:var(--c-text-2);">现场抓拍取证</span>
+              <span style="font-size:12px;font-weight:600;color:var(--c-text-2);">现场信息</span>
               ${a.hasDualSpectrum ? `
                 <div class="c-tabs">
                   <button class="c-tab ${spectrum==='ir'?'active':''}" id="spIr">红外热成像</button>
                   <button class="c-tab ${spectrum==='visible'?'active':''}" id="spVis">可见光 30x</button>
-                </div>` : `<span class="c-badge info">可见光抓拍</span>`}
+                </div>` : `<span class="c-badge info">${device?"链路中断":"可见光抓拍"}</span>`}
             </div>
-            <div class="al-capture-wrap">${svgStr}</div>
+            <div class="al-capture-wrap">${device?'设备离线，暂无实时画面':svgStr}</div>
             <div class="al-linkage-box">
               <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:#ECF7FF;">端云自动联动执行回执</div>
               ${a.linkage.map(l => `
@@ -225,7 +231,7 @@
               <span class="c-badge ${D.levelBadgeClass(a.level)}">${a.level}</span>
               <span class="c-badge neutral">${a.source}</span>
               <span class="c-badge info">${a.category}</span>
-              <span class="c-badge ${a.status==='pending'?'warning':a.status==='false'?'neutral':'success'}">${a.statusLabel}</span>
+              <span class="c-badge ${a.status==='pending'?'warning':['device','false'].includes(a.status)?'neutral':'success'}">${a.statusLabel}</span>
             </div>
             <p style="font-size:12.5px;color:var(--c-text-2);line-height:1.6;flex:none;">${a.desc}</p>
             <div class="al-meta-grid" style="flex:none;">
@@ -235,39 +241,39 @@
               <div class="al-meta-box"><span>发生时间</span><b>${a.time}</b></div>
             </div>
             <div class="timeline-wrap">
-              <div style="font-size:12px;font-weight:600;color:#ECF7FF;">事件处置时间轴</div>
+              <div style="font-size:12px;font-weight:600;color:#ECF7FF;">告警与复核记录</div>
               <div class="timeline">
-                ${a.timeline.map(t => `<div class="tl-node ${t.done?'':'wait'}"><time>${t.time}</time>${t.text}</div>`).join('')}
+                ${a.timeline.filter(t=>t.done||a.status==='pending').map(t => `<div class="tl-node ${t.done?'':'wait'}"><time>${t.time}</time>${t.text}</div>`).join('')}
               </div>
             </div>
             <div class="al-dispose">
-              <input class="c-input" id="disposeNote" placeholder="填写人工复核结论或整改派单备注（选填）" value="${a.note || ''}" />
-              <div style="display:flex;gap:8px;flex-wrap:nowrap;">
-                <button class="c-btn c-btn-primary" id="btnConfirm">确认正报</button>
-                <button class="c-btn" id="btnFalse">标为误报</button>
-                <button class="c-btn" id="btnRecheck">派狗复核</button>
-                <a class="c-btn" href="../遥操页面（D2MAX）.html" style="margin-left:auto;">切入遥操</a>
-              </div>
+              ${device?'<span>设备状态以通信链路为准</span>':a.status==='pending'?`
+                <input class="c-input" id="disposeNote" maxlength="160" placeholder="复核备注（选填）">
+                <div style="display:flex;gap:8px"><button class="c-btn c-btn-primary" id="btnConfirm">确认正报</button><button class="c-btn" id="btnFalse">标为误报</button></div>`:
+                '<div id="reviewed" style="overflow-wrap:anywhere"></div>'}
+              <a class="c-btn" href="live-ops.html?robot=${a.robotId}">${device?'查看设备状态':'查看现场'}</a>
             </div>
           </div>
         </div>
       `;
-
-      document.getElementById('spIr')?.addEventListener('click', () => { spectrum = 'ir'; renderDetail(); });
-      document.getElementById('spVis')?.addEventListener('click', () => { spectrum = 'visible'; renderDetail(); });
-      document.getElementById('btnConfirm').onclick = () => {
-        const note = document.getElementById('disposeNote').value.trim();
-        D.saveState({ alertStatuses: { [a.id]: { status: 'confirmed', statusLabel: '正报', note } } });
-        S.toast('已标记为「正报」并归档闭环');
-        S.updatePendingBadges(); renderKpis(); renderList(); renderDetail();
-      };
-      document.getElementById('btnFalse').onclick = () => {
-        const note = document.getElementById('disposeNote').value.trim();
-        D.saveState({ alertStatuses: { [a.id]: { status: 'false', statusLabel: '误报', note } } });
-        S.toast('已标记为「误报」并关闭告警');
-        S.updatePendingBadges(); renderKpis(); renderList(); renderDetail();
-      };
-      document.getElementById('btnRecheck').onclick = () => S.toast(`已指派 ${a.robotName} 对「${a.pointName}」进行二次复核`);
+      const note=document.getElementById('disposeNote');
+      const reviewed=document.getElementById('reviewed');
+      if(reviewed) reviewed.textContent=[a.reviewTime,a.statusLabel,a.note].filter(Boolean).join(' · ');
+      function changeSpectrum(mode){
+        const draft=note?.value;
+        spectrum=mode;renderDetail();
+        if(draft) document.getElementById('disposeNote').value=draft;
+      }
+      document.getElementById('spIr')?.addEventListener('click',()=>changeSpectrum('ir'));
+      document.getElementById('spVis')?.addEventListener('click',()=>changeSpectrum('visible'));
+      function review(status,statusLabel){
+        const reviewTime=new Date().toLocaleString('zh-CN');
+        D.saveState({alertStatuses:{[a.id]:{status,statusLabel,note:note.value.trim(),reviewTime}}});
+        S.toast('复核已记录 · '+statusLabel);
+        S.updatePendingBadges();renderKpis();renderList();renderDetail();
+      }
+      document.getElementById('btnConfirm')?.addEventListener('click',()=>review('confirmed','正报'));
+      document.getElementById('btnFalse')?.addEventListener('click',()=>review('false','误报'));
     }
 
     document.getElementById('sourceTabs').addEventListener('click', e => {
