@@ -307,7 +307,7 @@
     const camState = {
       theta: -0.62, targetTheta: -0.62,
       phi: 0.96, targetPhi: 0.96,
-      dist: 225, targetDist: 225,
+      dist: 252, targetDist: 252,
       lookX: 0, targetLookX: 0,
       lookZ: 0, targetLookZ: 0,
       autoRotate: true
@@ -633,7 +633,7 @@
       interiorGroup.visible = false;
       exteriorGroup.visible = true;
       camState.targetLookX = 0; camState.targetLookZ = 0;
-      camState.targetDist = viewMode === '2d' ? 235 : 225;
+      camState.targetDist = viewMode === '2d' ? 255 : 252;
       camState.targetPhi = viewMode === '2d' ? 0.05 : 0.96;
       document.getElementById('drillCrumb').hidden = true;
       document.getElementById('dockDrillBtn').textContent = '进入选中车间内部 →';

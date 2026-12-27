@@ -193,11 +193,11 @@
             </div>
             <div style="margin-top:6px;padding-top:12px;border-top:1px solid var(--c-line-soft);display:flex;flex-direction:column;gap:8px;">
               <input class="c-input" id="disposeNote" placeholder="填写处置结论或通知班组备注（选填）" value="${a.note || ''}" />
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="c-btn c-btn-primary" id="btnConfirm">确认正报并闭环</button>
-                <button class="c-btn" id="btnFalse">标为误报关闭</button>
-                <button class="c-btn" id="btnRecheck">派狗现场复核</button>
-                <a class="c-btn" href="../遥操页面（D2MAX）.html" style="margin-left:auto;">切入遥操</a>
+              <div style="display:flex;gap:6px;flex-wrap:nowrap;">
+                <button class="c-btn c-btn-sm c-btn-primary" id="btnConfirm">确认正报并闭环</button>
+                <button class="c-btn c-btn-sm" id="btnFalse">标为误报</button>
+                <button class="c-btn c-btn-sm" id="btnRecheck">派狗复核</button>
+                <a class="c-btn c-btn-sm" href="../遥操页面（D2MAX）.html" style="margin-left:auto;">切入遥操</a>
               </div>
             </div>
           </div>
