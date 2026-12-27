@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>全域态势 · 巡检智控平台（业务前台）</title>
+  <title>指挥大屏 · 巡检智控平台（业务前台）</title>
   <link rel="stylesheet" href="portal-shell.css" />
   <style>
     html, body { width: 100%; height: 100%; overflow: hidden; }
@@ -145,8 +145,10 @@
   </style>
 </head>
 <body>
+  <header id="briefHead" hidden><span>智造一号工厂园区　/　华东基地</span><strong>巡检指挥大屏</strong><button class="c-btn" id="leaveBrief">退出汇报　Esc</button></header>
+  <aside id="briefRuns" class="c-panel" hidden></aside>
   <div class="subbar">
-    <span class="live-ind"><i class="c-dot online"></i>全厂巡检运行中 · 100 TOPS 端侧识别</span>
+    <span class="live-ind"><i class="c-dot online"></i>全厂巡检态势 · 演示数据</span>
     <span class="sub-sep"></span>
     <div class="c-tabs" id="viewModeTabs" role="group" aria-label="地图视角切换">
       <button class="c-tab active" data-mode="3d">3D 工厂孪生</button>
@@ -159,8 +161,8 @@
     <div class="sub-right">
       <span class="sub-tag">6 大生产区 · 186 点位</span>
       <span class="sub-tag">11 项工业 AI 算法</span>
-      <button class="c-btn c-btn-danger c-btn-sm" id="simAlertBtn">● 模拟巡检紧急告警</button>
-      <button class="c-btn c-btn-sm" id="pureScreenBtn">纯净大屏</button>
+      <button class="c-btn c-btn-danger c-btn-sm" id="simAlertBtn">● 告警演练</button>
+      <button class="c-btn c-btn-sm" id="pureScreenBtn">仅看地图</button><button class="c-btn c-btn-primary c-btn-sm" id="brief">汇报模式</button>
     </div>
   </div>
 
@@ -174,7 +176,7 @@
     <section class="c-panel hud-card fixed">
       <div class="c-panel-head">
         <div class="c-panel-title">今日运行总览</div>
-        <a class="c-btn c-btn-sm" href="insights.html">洞察报告 →</a>
+        <a class="c-btn c-btn-sm" href="insights.html">统计报告 →</a>
       </div>
       <div class="c-panel-body">
         <div class="kpi-mini-grid" id="ovMacroKpis"></div>
@@ -184,7 +186,7 @@
     <section class="c-panel hud-card">
       <div class="c-panel-head">
         <div class="c-panel-title">实时异常动态 <span class="sub">点击定位空间点</span></div>
-        <a class="c-btn c-btn-sm c-btn-primary" href="alerts.html">去处置 →</a>
+        <a class="c-btn c-btn-sm c-btn-primary" href="alerts.html">去复核 →</a>
       </div>
       <div class="c-panel-body" id="hudAlertList"></div>
     </section>
@@ -216,7 +218,7 @@
 
   <footer class="cmd-statusbar">
     <span><i class="c-dot online" style="margin-right:6px;"></i><b>RMS LIVE</b></span>
-    <span>在勤机器狗 <b id="sbRobots">5 / 6</b></span>
+    <span>在线机器人 <b id="sbRobots">5 / 6</b></span>
     <span>今日履约 <b id="sbRate">96.4% (27/28 轮)</b></span>
     <span>红外测温点 <b>42 正常 / <span style="color:var(--c-red)">1 紧急超温</span></b></span>
     <span>本月累计巡检 <b id="sbHours">412 小时 · 186.4 km</b></span>
@@ -769,9 +771,9 @@
       const k = site.kpis;
 
       document.getElementById('ovMacroKpis').innerHTML = `
-        <div class="kpi-mini"><span>在勤机器狗</span><b>${k.robotsOnline}<small style="display:inline;font-size:12px;"> / ${k.robotsTotal} 台</small></b><small>巡检 ${k.robotsPatrolling} · 充电 ${k.robotsCharging}</small></div>
+        <div class="kpi-mini"><span>在线机器人</span><b>${k.robotsOnline}<small style="display:inline;font-size:12px;"> / ${k.robotsTotal} 台</small></b><small>巡检 ${k.robotsPatrolling} · 充电 ${k.robotsCharging}</small></div>
         <div class="kpi-mini"><span>今日巡检履约</span><b style="color:var(--c-mint)">${k.patrolRate}%</b><small>已完成 ${k.roundsDone}/${k.roundsPlanned} 轮</small></div>
-        <div class="kpi-mini"><span>待处理异常</span><b style="color:${pending.length?'var(--c-red)':'var(--c-mint)'}">${pending.length} 项</b><small>紧急 ${urgentCnt} · 警告 ${warnCnt}</small></div>
+        <div class="kpi-mini"><span>待复核告警</span><b style="color:${pending.length?'var(--c-red)':'var(--c-mint)'}">${pending.length} 项</b><small>紧急 ${urgentCnt} · 警告 ${warnCnt}</small></div>
         <div class="kpi-mini"><span>纳管巡检点位</span><b>${k.pointsCovered}</b><small>覆盖 6 大生产区域</small></div>
       `;
 
@@ -779,7 +781,7 @@
         const cls = a.level === '紧急' ? '' : a.level === '警告' ? 'warn' : 'tip';
         const bCls = D.levelBadgeClass(a.level);
         return `
-          <article class="hud-alert ${cls}" data-az="${a.zoneId}">
+          <article class="hud-alert ${cls}" data-az="${a.zoneId}" data-alert="${a.id}">
             <div class="hud-alert-top">
               <span class="c-badge ${bCls}" style="height:18px;font-size:10px;padding:0 6px;">${a.level}</span>
               <b>${a.algorithm}</b>
@@ -793,6 +795,7 @@
 
       document.querySelectorAll('#hudAlertList .hud-alert').forEach(el => {
         el.onclick = () => {
+          document.querySelector('.hud-left a[href^="alerts"]').href='alerts.html?id='+el.dataset.alert;
           selectedZoneId = el.dataset.az;
           selectedRobotId = null;
           const z = D.zones.find(x => x.id === selectedZoneId);
@@ -837,7 +840,7 @@
               </div>
               <div style="display:flex;flex-direction:column;gap:7px;">
                 <a class="c-btn c-btn-primary" href="live-ops.html?robot=${r.id}">前往实时监控看双光画面 / 喊话 →</a>
-                <a class="c-btn" href="operations.html">查看全部设备与巡检计划</a>
+                <a class="c-btn" href="operations.html">查看巡检任务</a>
               </div>
             `;
             return;
@@ -855,7 +858,7 @@
             <p style="font-size:11.5px;color:var(--c-text-3);margin-bottom:10px;">所属区域：${z.name}（室内点位对象）</p>
             <div class="obj-metric" style="margin-bottom:12px;"><span>最近机器狗巡检读数 / 识别结果</span><b style="font-size:13px;color:${eq.status==='danger'?'#FB7185':'#38BDF8'}">${eq.reading}</b></div>
             <div style="display:flex;flex-direction:column;gap:7px;">
-              <a class="c-btn c-btn-primary" href="alerts.html">前往告警中心查看双光取证 →</a>
+              <a class="c-btn c-btn-primary" href="alerts.html?id=${hudAlerts.find(a=>a.zoneId===z.id)?.id || ''}">查看区域告警 →</a>
               <a class="c-btn" href="operations.html?tab=records">查看历史巡检读数与录像</a>
             </div>
           `;
@@ -966,24 +969,49 @@
     document.getElementById('dockZoomOut').onclick = () => { camState.targetDist = Math.min(350, camState.targetDist + 24); };
     document.getElementById('pureScreenBtn').onclick = e => {
       const on = document.body.classList.toggle('pure-screen');
-      e.currentTarget.textContent = on ? '显示信息面板' : '纯净大屏';
+      e.currentTarget.textContent = on ? '显示信息面板' : '仅看地图';
     };
 
     document.getElementById('simAlertBtn').onclick = () => {
-      if (simDone) { S.toast('演练紧急告警已触发，可点击前往「告警与事件中心」体验双光复核闭环'); return; }
+      if (simDone || D.loadState().drill) { S.toast('演练紧急告警已触发，可点击前往「告警中心」体验告警复核'); return; }
       simDone = true;
       hudAlerts.unshift({
-        id: 'AL-SIM-01', source: 'AI 告警', level: '紧急',
+        id: 'AL-SIM-01', sceneType:'safety', hasDualSpectrum:false, pointName:'冲压车间东侧', desc:'模拟烟雾告警，仅用于演练。', reading:'检测到烟雾', confidence:'演练', linkage:[], timeline:[], source: 'AI 告警', level: '紧急',
         category: '消防与烟火防控', algorithm: '明火与烟雾识别（演练）',
         title: 'D2 Max-03 巡检 2# 冲压车间东侧识别到异常烟雾，已自动语音告警并推飞书',
         zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', robotId: 'D2-03', robotName: 'D2 Max-03',
         time: new Date().toTimeString().slice(0, 8), status: 'pending', statusLabel: '待处理'
       });
+      D.saveState({drill:hudAlerts[0]});
+      document.querySelector('.hud-left a[href^="alerts"]').href='alerts.html?id=AL-SIM-01';
+      S.updatePendingBadges();
       selectedZoneId = 'Z02'; selectedRobotId = null;
       renderLeftHud(); renderRight();
       S.toast('【紧急告警演练】D2 Max-03 识别异常烟雾 → 四合一载荷自动语音告警 + 推飞书！');
     };
 
+    const briefHead=document.querySelector('#briefHead'), runs=document.querySelector('#briefRuns');
+    let previousAuto;
+    function briefing(on){
+      if(on===document.body.classList.contains('briefing')) return;
+      if(on){
+        if(interiorZoneId) exitInterior();
+        previousAuto=camState.autoRotate;
+        document.body.classList.remove('pure-screen');
+        document.querySelector('#pureScreenBtn').textContent='仅看地图';
+        runs.innerHTML='<div class="c-panel-head"><b>全厂设备动态</b><span>6 台</span></div>'+D.robots.map(r=>`
+          <div class="run"><b>${r.shortName}</b><span style="color:var(--c-${r.status==='offline'?'red':r.status==='charging'?'cyan':'mint'})">${r.statusText}</span>
+          <small>${r.zoneName}</small><div class="c-progress"><i style="width:${r.taskProgress}%"></i></div><small>${r.status==='charging'?'电量 '+r.battery+'%':'进度 '+r.taskProgress+'%'}</small></div>`).join('');
+      }
+      camState.autoRotate=on || previousAuto;
+      document.querySelector('#dockAutoBtn').classList.toggle('c-btn-primary',camState.autoRotate);
+      document.body.classList.toggle('briefing',on);
+      briefHead.hidden=runs.hidden=!on;
+    }
+    document.querySelector('#brief').onclick=()=>briefing(true);
+    document.querySelector('#leaveBrief').onclick=()=>briefing(false);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')briefing(false)});
+    if(location.hash==='#brief') briefing(true);
     S.mountTopbar('overview', siteId => {
       const site = D.sites.find(x => x.id === siteId) || D.sites[0];
       document.getElementById('sbRobots').textContent = `${site.kpis.robotsOnline} / ${site.kpis.robotsTotal}`;

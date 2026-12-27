@@ -1,7 +1,7 @@
 /* 巡检智控平台 · 通用智能制造工厂（四足机器狗巡逻巡检系统）共享数据模型
  * 术语严格对齐基线平台配置中心：
  * - 告警级别：紧急 / 警告 / 提示
- * - 复核状态：待处理 -> 正报 / 误报
+ * - 复核状态：待复核 -> 正报 / 误报
  * - 告警来源：AI 告警 / 设备告警（正常点位识别读数归属执行记录回溯）
  */
 window.PORTAL_DATA = (function () {
@@ -254,7 +254,7 @@ window.PORTAL_DATA = (function () {
     }
   ];
 
-  // 告警严格对齐基线级别：紧急 / 警告 / 提示；来源：AI 告警 / 设备告警；状态：待处理 / 正报 / 误报
+  // 告警严格对齐基线级别：紧急 / 警告 / 提示；来源：AI 告警 / 设备告警；状态：待复核 / 正报 / 误报
   const defaultAlerts = [
     {
       id: 'AL-20261227-01',
@@ -267,7 +267,7 @@ window.PORTAL_DATA = (function () {
       zoneId: 'Z03', zoneName: '110kV 高压配电室', pointName: 'P1-08 #3 高压配电柜',
       robotId: 'D2-01', robotName: 'D2 Max-01', time: '16:28:14', confidence: '98.4%',
       reading: '84.6°C（阈值 ≤ 75.0°C）',
-      status: 'pending', statusLabel: '待处理',
+      status: 'pending', statusLabel: '待复核',
       sceneType: 'thermal', hasDualSpectrum: true,
       linkage: [
         { name: '推送飞书「设备动力值班群」', status: 'success', time: '16:28:15' },
@@ -278,7 +278,7 @@ window.PORTAL_DATA = (function () {
         { time: '16:28:14', text: 'D2 Max-01 端侧 AI 识别红外热点超限（84.6°C）', done: true },
         { time: '16:28:15', text: '自动联动：推送飞书动力群 + 中控声光提醒', done: true },
         { time: '16:28:18', text: '采集可见光 + 红外双光特写证据图', done: true },
-        { time: '待处理', text: '待值守员人工复核（确认正报/误报）并通知电气班组', done: false }
+        { time: '待复核', text: '待值守员人工复核（确认正报/误报）并通知电气班组', done: false }
       ]
     },
     {
@@ -292,7 +292,7 @@ window.PORTAL_DATA = (function () {
       zoneId: 'Z06', zoneName: '厂区中央主干道与消防环道', pointName: 'G1-04 主干道 B3 口',
       robotId: 'D2-02', robotName: 'D2 Max-02', time: '16:23:40', confidence: '96.2%',
       reading: '主干道占道抓拍',
-      status: 'pending', statusLabel: '待处理',
+      status: 'pending', statusLabel: '待复核',
       sceneType: 'forklift', hasDualSpectrum: false,
       linkage: [
         { name: '四合一载荷预置语音循环喊话劝离', status: 'success', time: '16:23:41' },
@@ -302,7 +302,7 @@ window.PORTAL_DATA = (function () {
         { time: '16:23:40', text: 'D2 Max-02 沿途抓拍到电动叉车占用主干道', done: true },
         { time: '16:23:41', text: '四合一载荷播报：「主干道禁止停放车辆，请立即驶离」', done: true },
         { time: '16:23:42', text: '同步物流班长飞书通知', done: true },
-        { time: '待处理', text: '待值守员确认正报或安排复查通道清空状态', done: false }
+        { time: '待复核', text: '待值守员确认正报或安排复查通道清空状态', done: false }
       ]
     },
     {
@@ -316,7 +316,7 @@ window.PORTAL_DATA = (function () {
       zoneId: 'Z04', zoneName: '成品立体仓与装卸区', pointName: 'W1-12 2# 卷帘门',
       robotId: 'D2-04', robotName: 'D2 Max-04', time: '16:19:05', confidence: '94.7%',
       reading: '门体开度约 35%',
-      status: 'pending', statusLabel: '待处理',
+      status: 'pending', statusLabel: '待复核',
       sceneType: 'gauge', hasDualSpectrum: false,
       linkage: [
         { name: '四合一载荷语音提示检查卷帘门关闭', status: 'success', time: '16:19:06' },
@@ -325,7 +325,7 @@ window.PORTAL_DATA = (function () {
       timeline: [
         { time: '16:19:05', text: 'D2 Max-04 巡检成品仓识别 2# 卷帘门未闭合', done: true },
         { time: '16:19:07', text: '自动推送库房值班员核实', done: true },
-        { time: '待处理', text: '待人工复核正误报并归档', done: false }
+        { time: '待复核', text: '待人工复核正误报并归档', done: false }
       ]
     },
     {
@@ -362,7 +362,7 @@ window.PORTAL_DATA = (function () {
       zoneId: 'Z05', zoneName: '危化品与辅料库房', pointName: 'H1-02 西侧防爆门',
       robotId: 'D2-06', robotName: 'D2 Max-06', time: '16:15:08', confidence: '100%',
       reading: '剩余电量 38%',
-      status: 'confirmed', statusLabel: '正报',
+      status: 'device', statusLabel: '通信中断',
       sceneType: 'offline', hasDualSpectrum: false,
       linkage: [
         { name: '推送运维工程师企业消息', status: 'success', time: '16:15:10' },
@@ -370,7 +370,7 @@ window.PORTAL_DATA = (function () {
       ],
       timeline: [
         { time: '16:15:08', text: 'D2 Max-06 无线回传心跳超时', done: true },
-        { time: '16:15:12', text: '已确认正报并派现场运维排查', done: true }
+        { time: '16:15:12', text: '已通知现场运维排查', done: true }
       ]
     }
   ];
@@ -493,19 +493,19 @@ window.PORTAL_DATA = (function () {
     try {
       const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       return {
-        siteId: s.siteId || 'plant-1',
+        siteId: 'plant-1', jobs:s.jobs || [], drill:s.drill,
         alertStatuses: s.alertStatuses || {},
         planEnabled: s.planEnabled || {},
         roiConfig: s.roiConfig || { factor: 1.0, hourlyWage: 65 }
       };
     } catch {
-      return { siteId: 'plant-1', alertStatuses: {}, planEnabled: {}, roiConfig: { factor: 1.0, hourlyWage: 65 } };
+      return { siteId: 'plant-1', jobs:[], alertStatuses: {}, planEnabled: {}, roiConfig: { factor: 1.0, hourlyWage: 65 } };
     }
   }
   function saveState(patch) {
     const curr = loadState();
     const next = {
-      siteId: patch.siteId ?? curr.siteId,
+      siteId: curr.siteId, jobs:patch.jobs ?? curr.jobs, drill:patch.drill ?? curr.drill,
       alertStatuses: { ...curr.alertStatuses, ...(patch.alertStatuses || {}) },
       planEnabled: { ...curr.planEnabled, ...(patch.planEnabled || {}) },
       roiConfig: patch.roiConfig ? { ...curr.roiConfig, ...patch.roiConfig } : curr.roiConfig
@@ -516,7 +516,7 @@ window.PORTAL_DATA = (function () {
 
   function getAlerts() {
     const st = loadState();
-    return defaultAlerts.map(a => {
+    return (st.drill ? [st.drill,...defaultAlerts] : defaultAlerts).map(a => {
       const ov = st.alertStatuses[a.id];
       return ov ? { ...a, ...ov } : { ...a };
     });

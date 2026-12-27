@@ -6,6 +6,7 @@ window.PORTAL_SHELL = (function () {
     live: '<rect x="2.5" y="4.5" width="15" height="15" rx="2"/><path d="m17.5 10 4-2.5v9l-4-2.5z"/><circle cx="7" cy="9" r="1.3" fill="currentColor" stroke="none"/>',
     alerts: '<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9v4m0 3.2h.01"/>',
     ops: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M9 18v2m6-2v2M8 11h.01M16 11h.01M9 15h6M12 6V3"/>',
+    results: '<path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/>',
     insights: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
     fullscreen: '<path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>'
   };
@@ -19,7 +20,7 @@ window.PORTAL_SHELL = (function () {
       el.className = 'portal-toast';
       document.body.appendChild(el);
     }
-    el.innerHTML = `<span class="c-dot online"></span><span>${msg}</span>`;
+    el.textContent = msg;
     el.classList.add('show');
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove('show'), 2800);
@@ -30,15 +31,16 @@ window.PORTAL_SHELL = (function () {
     const pendingCount = window.PORTAL_DATA.getAlerts().filter(a => a.status === 'pending').length;
 
     const navItems = [
-      { id: 'overview', label: '全域态势', href: 'overview.html', icon: 'overview' },
-      { id: 'live', label: '实时监控与调度', href: 'live-ops.html', icon: 'live' },
-      { id: 'alerts', label: '告警与事件中心', href: 'alerts.html', icon: 'alerts', badge: pendingCount },
-      { id: 'ops', label: '巡检任务与设备', href: 'operations.html', icon: 'ops' },
-      { id: 'insights', label: '运营洞察与报告', href: 'insights.html', icon: 'insights' }
+      { id: 'overview', label: '指挥大屏', href: 'overview.html', icon: 'overview' },
+      { id: 'live', label: '实时监控', href: 'live-ops.html', icon: 'live' },
+      { id: 'ops', label: '巡检任务', href: 'operations.html', icon: 'ops' },
+      { id: 'results', label: '巡检结果', href: 'operations.html?tab=records', icon: 'results' },
+      { id: 'alerts', label: '告警中心', href: 'alerts.html', icon: 'alerts', badge: pendingCount },
+      { id: 'insights', label: '统计报告', href: 'insights.html', icon: 'insights' }
     ];
 
     const siteOptions = window.PORTAL_DATA.sites.map(s =>
-      `<option value="${s.id}"${s.id === state.siteId ? ' selected' : ''}>${s.shortName}</option>`
+      `<option value="${s.id}" ${s.id==="plant-2"?"disabled":""}${s.id === state.siteId ? ' selected' : ''}>${s.shortName}${s.id==='plant-2'?'（暂无数据）':''}</option>`
     ).join('');
 
     const html = `
@@ -60,7 +62,7 @@ window.PORTAL_SHELL = (function () {
           `).join('')}
         </nav>
         <div class="cmd-topbar-right">
-          <select class="cmd-site-select" id="portalSiteSelect" aria-label="切换厂区">${siteOptions}</select>
+          <select class="cmd-site-select" id="portalSiteSelect" title="二期厂区暂无演示数据" aria-label="切换厂区">${siteOptions}</select>
           <div class="cmd-clock"><b id="cmdClock">--:--:--</b><small id="cmdDate">----</small></div>
           <button class="cmd-icon-btn" id="cmdFullscreenBtn" title="全屏切换">${svg('fullscreen')}</button>
           <div class="cmd-mode-switch" role="group" aria-label="前后台模式切换">
