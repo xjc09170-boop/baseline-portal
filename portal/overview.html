@@ -145,7 +145,7 @@
   </style>
 </head>
 <body>
-  <header id="briefHead" hidden><span>智造一号工厂园区　/　华东基地</span><strong>巡检指挥大屏</strong><button class="c-btn" id="leaveBrief">退出汇报　Esc</button></header>
+  <header id="briefHead" hidden><span>智造一号工厂园区　/　华东基地　·　演示</span><strong>巡检指挥大屏</strong><button class="c-btn" id="leaveBrief">退出汇报　Esc</button></header>
   <aside id="briefRuns" class="c-panel" hidden></aside>
   <div class="subbar">
     <span class="live-ind"><i class="c-dot online"></i>全厂巡检态势 · 演示数据</span>
@@ -858,7 +858,7 @@
             <p style="font-size:11.5px;color:var(--c-text-3);margin-bottom:10px;">所属区域：${z.name}（室内点位对象）</p>
             <div class="obj-metric" style="margin-bottom:12px;"><span>最近机器狗巡检读数 / 识别结果</span><b style="font-size:13px;color:${eq.status==='danger'?'#FB7185':'#38BDF8'}">${eq.reading}</b></div>
             <div style="display:flex;flex-direction:column;gap:7px;">
-              <a class="c-btn c-btn-primary" href="alerts.html?id=${hudAlerts.find(a=>a.zoneId===z.id)?.id || ''}">查看区域告警 →</a>
+              <a class="c-btn c-btn-primary" href="alerts.html?id=${hudAlerts.find(a=>a.zoneId===z.id)?.id || ''}">${hudAlerts.some(a=>a.zoneId===z.id)?"查看区域告警":"查看全部告警"} →</a>
               <a class="c-btn" href="operations.html?tab=records">查看历史巡检读数与录像</a>
             </div>
           `;
@@ -980,7 +980,7 @@
         category: '消防与烟火防控', algorithm: '明火与烟雾识别（演练）',
         title: 'D2 Max-03 巡检 2# 冲压车间东侧识别到异常烟雾，已自动语音告警并推飞书',
         zoneId: 'Z02', zoneName: '2# 冲压与焊装车间', robotId: 'D2-03', robotName: 'D2 Max-03',
-        time: new Date().toTimeString().slice(0, 8), status: 'pending', statusLabel: '待处理'
+        time: new Date().toTimeString().slice(0, 8), status: 'pending', statusLabel: '待复核'
       });
       D.saveState({drill:hudAlerts[0]});
       document.querySelector('.hud-left a[href^="alerts"]').href='alerts.html?id=AL-SIM-01';
@@ -991,26 +991,32 @@
     };
 
     const briefHead=document.querySelector('#briefHead'), runs=document.querySelector('#briefRuns');
-    let previousAuto;
+    let previousAuto, previousDistance;
     function briefing(on){
       if(on===document.body.classList.contains('briefing')) return;
       if(on){
         if(interiorZoneId) exitInterior();
         previousAuto=camState.autoRotate;
+        previousDistance=camState.targetDist;
+        document.querySelector('#dockResetBtn').click();
+        camState.targetDist=315;
         document.body.classList.remove('pure-screen');
         document.querySelector('#pureScreenBtn').textContent='仅看地图';
         runs.innerHTML='<div class="c-panel-head"><b>全厂设备动态</b><span>6 台</span></div>'+D.robots.map(r=>`
           <div class="run"><b>${r.shortName}</b><span style="color:var(--c-${r.status==='offline'?'red':r.status==='charging'?'cyan':'mint'})">${r.statusText}</span>
-          <small>${r.zoneName}</small><div class="c-progress"><i style="width:${r.taskProgress}%"></i></div><small>${r.status==='charging'?'电量 '+r.battery+'%':'进度 '+r.taskProgress+'%'}</small></div>`).join('');
+          <small>${r.zoneName}</small><div class="c-progress"><i style="width:${r.status==="charging"?r.battery:r.taskProgress}%"></i></div><small>${r.status==='charging'?'电量 '+r.battery+'%':'进度 '+r.taskProgress+'%'}</small></div>`).join('');
       }
+      if(!on)camState.targetDist=previousDistance;
       camState.autoRotate=on || previousAuto;
       document.querySelector('#dockAutoBtn').classList.toggle('c-btn-primary',camState.autoRotate);
       document.body.classList.toggle('briefing',on);
       briefHead.hidden=runs.hidden=!on;
+      if(!on && location.hash==='#brief')history.replaceState(null,'',location.pathname+location.search);
     }
     document.querySelector('#brief').onclick=()=>briefing(true);
     document.querySelector('#leaveBrief').onclick=()=>briefing(false);
     document.addEventListener('keydown',e=>{if(e.key==='Escape')briefing(false)});
+    window.addEventListener('hashchange',()=>briefing(location.hash==='#brief'));
     if(location.hash==='#brief') briefing(true);
     S.mountTopbar('overview', siteId => {
       const site = D.sites.find(x => x.id === siteId) || D.sites[0];

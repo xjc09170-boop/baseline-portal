@@ -200,7 +200,7 @@
       document.getElementById('detailHead').textContent = a.title;
       document.getElementById('detailId').textContent = `${a.id} · 置信度 ${a.confidence}`;
 
-      const svgStr = S.renderCameraSvg(a.sceneType, spectrum, `${a.robotName} · ${a.pointName} · ${a.time}`)
+      const svgStr = S.renderCameraSvg(a.sceneType, a.hasDualSpectrum?spectrum:"visible", `${a.robotName} · ${a.pointName} · ${a.time}`)
         .replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" ');
 
       document.getElementById('detailBody').innerHTML = `
@@ -216,7 +216,7 @@
             </div>
             <div class="al-capture-wrap">${device?'设备离线，暂无实时画面':svgStr}</div>
             <div class="al-linkage-box">
-              <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:#ECF7FF;">端云自动联动执行回执</div>
+              <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:#ECF7FF;">${a.linkage.length?"端云自动联动执行回执":"演练数据 · 无真实联动回执"}</div>
               ${a.linkage.map(l => `
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px solid rgba(84,188,255,0.08);">
                   <span>${l.name}</span>

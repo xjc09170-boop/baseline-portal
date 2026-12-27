@@ -95,7 +95,7 @@
       <div class="live-col">
         <div class="c-panel wall-panel">
           <div class="c-panel-head">
-            <div class="c-panel-title"><i class="c-dot online"></i>多路双光实时监看墙 <span class="sub">可见光 30x + 红外热成像实时切换 · 点击任意画面选中控制</span></div>
+            <div class="c-panel-title"><i class="c-dot online"></i>双光监控 · 模拟 <span class="sub">点击画面切换设备</span></div>
             <div style="display:flex;align-items:center;gap:8px;">
               <button class="c-btn c-btn-sm" id="fleetBtn">在勤设备 · 6</button><div class="c-tabs" id="splitTabs">
                 <button class="c-tab active" data-split="4">四分屏</button>
@@ -140,7 +140,7 @@
         <div class="c-panel map-panel">
           <div class="c-panel-head">
             <div class="c-panel-title">实时调度小地图 <span class="sub">点机器狗切画面 · 点车间“点哪去哪”</span></div>
-            <button class="c-btn c-btn-sm c-btn-primary" id="pickModeBtn">点哪去哪：开启</button>
+            <button class="c-btn c-btn-sm" id="pickModeBtn">点哪去哪：关闭</button>
           </div>
           <div class="c-panel-body">
             <div class="minimap-stage">
@@ -177,7 +177,7 @@
       document.querySelector('main').innerHTML='<h2>未找到指定设备，已停止加载控制面板</h2><a href="live-ops.html">返回实时监控</a>';return;
     }
     let singleMode = false;
-    let dispatchMode = true;
+    let dispatchMode = false;
     let dispatchTarget = null;
     const camModes = { 'D2-01': 'ir', 'D2-02': 'visible', 'D2-03': 'visible', 'D2-04': 'visible' };
 
@@ -313,6 +313,11 @@
     }
 
     function selectRobot(id) {
+      if(selectedId!==id){
+        dispatchMode=false;
+        document.getElementById('pickModeBtn').textContent='点哪去哪：关闭';
+        document.getElementById('pickModeBtn').classList.remove('c-btn-primary');
+      }
       selectedId = id;
       document.getElementById('ctrlRobotSelect').value = id;
       const r = activeRobots.find(x => x.id === id);
