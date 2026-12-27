@@ -414,65 +414,89 @@ window.PORTAL_DATA = (function () {
     }
   ];
 
-  // 执行记录 + 逐点位双光证据（通用基线结构，不绑定固定区域数量）
+  // 执行记录 + 全程巡检录像与逐点位识别记录（严格对齐基线任务结果 / 视频存储 / 识别中心）
   const executionRecords = [
     {
-      id: 'EX-20261227-027', date: '2026-12-27', planId: 'PL-01', planName: '高压配电室红外测温专巡',
+      id: 'EX-20261227-027', date: '2026-12-27', planId: 'PL-01', planName: '高压配电室红外测温专巡', execType: '定时任务',
       robotId: 'D2-01', robotName: 'D2 Max-01', mapName: '110kV配电室_1F.pgm', zoneName: '110kV 高压配电室',
-      startTime: '16:10', duration: '18分40秒', pointsDone: '21 / 28', normalCount: 20, alertCount: 1,
-      status: '进行中', videoLen: '18:40', sceneType: 'thermal', alertId: 'AL-20261227-01',
+      startTime: '16:10', endTime: '进行中', duration: '18分40秒',
+      totalPoints: 28, donePoints: 21, missedPoints: 7, pointsDone: '21 / 28', normalCount: 20, alertCount: 1,
+      status: '进行中', videoLen: '18:40', videoFile: 'D2-01_110kV_20261227_1610.mp4', videoSize: '342 MB',
+      videoScene: 'substation', sceneType: 'thermal', alertId: 'AL-20261227-01',
       pointResults: [
-        { id: 'PT-P101', point: 'P1-01 #1 高压进线柜', algo: '红外测温', category: '设备状态与测温', value: '42.1°C（正常）', shortVal: '42.1°C', time: '16:13:20', offsetPct: 18, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 42.1°C 正常' },
-        { id: 'PT-P104', point: 'P1-04 #2 高压计量柜', algo: '数字表计', category: '设备状态与测温', value: '10.4 kV（正常）', shortVal: '10.4 kV', time: '16:17:45', offsetPct: 42, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '10.4 kV 正常' },
-        { id: 'PT-P114', point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', category: '设备状态与测温', value: '220.4 V · 绿灯', shortVal: '220.4 V', time: '16:25:10', offsetPct: 74, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '220.4 V 绿灯' },
-        { id: 'PT-P108', point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', category: '设备状态与测温', value: '84.6°C（紧急超限）', shortVal: '84.6°C ▲', time: '16:28:14', offsetPct: 93, ok: false, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 84.6°C ▲超限', alertId: 'AL-20261227-01' }
+        { id: 'PT-P101', point: 'P1-01 #1 高压进线柜', algo: '红外测温', category: '设备状态与测温', value: '42.1°C（阈值 ≤ 75°C）', shortVal: '42.1°C', time: '16:13:20', offsetPct: 18, ok: true, state: 'done', sceneType: 'thermal', hasIR: true, irLabel: 'MAX 42.1°C 正常' },
+        { id: 'PT-P104', point: 'P1-04 #2 高压计量柜', algo: '数字表计', category: '设备状态与测温', value: '10.4 kV（正常范围）', shortVal: '10.4 kV', time: '16:17:45', offsetPct: 38, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '10.4 kV 正常' },
+        { id: 'PT-P114', point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', category: '设备状态与测温', value: '220.4 V · 绿灯运行', shortVal: '220.4 V', time: '16:25:10', offsetPct: 62, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '220.4 V 绿灯' },
+        { id: 'PT-P108', point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', category: '设备状态与测温', value: '84.6°C（紧急超限）', shortVal: '84.6°C ▲', time: '16:28:14', offsetPct: 75, ok: false, state: 'done', sceneType: 'thermal', hasIR: true, irLabel: 'MAX 84.6°C ▲超限', alertId: 'AL-20261227-01' },
+        { id: 'PT-P122', point: 'P1-22 2# 主变散热器', algo: '红外测温', category: '设备状态与测温', value: '待到达巡检点位', shortVal: '待巡', time: '--:--', offsetPct: 90, ok: true, state: 'pending', sceneType: 'thermal', hasIR: true, irLabel: '待巡检' }
       ]
     },
     {
-      id: 'EX-20261227-026', date: '2026-12-27', planId: 'PL-04', planName: '成品立体仓表计与卷帘门巡检',
+      id: 'EX-20261227-026', date: '2026-12-27', planId: 'PL-04', planName: '成品立体仓表计与卷帘门巡检', execType: '定时任务',
       robotId: 'D2-04', robotName: 'D2 Max-04', mapName: '成品立体仓_高架区.pgm', zoneName: '成品立体仓与装卸区',
-      startTime: '15:55', duration: '24分12秒', pointsDone: '38 / 38', normalCount: 37, alertCount: 1,
-      status: '已完成', videoLen: '24:12', sceneType: 'gauge', alertId: 'AL-20261227-03',
+      startTime: '15:55', endTime: '16:19', duration: '24分12秒',
+      totalPoints: 38, donePoints: 38, missedPoints: 0, pointsDone: '38 / 38', normalCount: 37, alertCount: 1,
+      status: '已完成', videoLen: '24:12', videoFile: 'D2-04_W1_20261227_1555.mp4', videoSize: '468 MB',
+      videoScene: 'warehouse', sceneType: 'gauge', alertId: 'AL-20261227-03',
       pointResults: [
-        { id: 'PT-W103', point: 'W1-03 货架主通道', algo: '明火与烟雾', category: '消防与环境安全', value: '无烟火 · 正常', shortVal: '无烟火', time: '16:02:11', offsetPct: 26, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '通道环境正常' },
-        { id: 'PT-W118', point: 'W1-18 3# 卷帘门与表计', algo: '数字表计/卷帘门', category: '设备状态与测温', value: '0.62 MPa · 已闭合', shortVal: '0.62 MPa', time: '16:16:30', offsetPct: 68, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '0.62 MPa 已闭合' },
-        { id: 'PT-W124', point: 'W1-24 消防喷淋压力表', algo: '数字表计', category: '设备状态与测温', value: '0.85 MPa（正常）', shortVal: '0.85 MPa', time: '16:18:12', offsetPct: 80, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '0.85 MPa 正常' },
-        { id: 'PT-W112', point: 'W1-12 2# 装卸卷帘门', algo: '卷帘门状态', category: '设备状态与测温', value: '未闭合（开度35%）', shortVal: '未闭合 ▲', time: '16:19:05', offsetPct: 92, ok: false, sceneType: 'gauge', hasIR: false, irLabel: '2#卷帘门未闭合', alertId: 'AL-20261227-03' }
+        { id: 'PT-W103', point: 'W1-03 货架主通道', algo: '明火与烟雾', category: '消防与环境安全', value: '无烟火 · 正常', shortVal: '无烟火', time: '16:02:11', offsetPct: 24, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '通道环境正常' },
+        { id: 'PT-W118', point: 'W1-18 3# 卷帘门与表计', algo: '数字表计/卷帘门', category: '设备状态与测温', value: '0.62 MPa · 已闭合', shortVal: '0.62 MPa', time: '16:16:30', offsetPct: 58, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '0.62 MPa 已闭合' },
+        { id: 'PT-W124', point: 'W1-24 消防喷淋压力表', algo: '数字表计', category: '设备状态与测温', value: '0.85 MPa（正常）', shortVal: '0.85 MPa', time: '16:18:12', offsetPct: 76, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '0.85 MPa 正常' },
+        { id: 'PT-W112', point: 'W1-12 2# 装卸卷帘门', algo: '卷帘门状态', category: '设备状态与测温', value: '未闭合（开度35%）', shortVal: '未闭合 ▲', time: '16:19:05', offsetPct: 92, ok: false, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '2#卷帘门未闭合', alertId: 'AL-20261227-03' }
       ]
     },
     {
-      id: 'EX-20261227-025', date: '2026-12-27', planId: 'PL-03', planName: '2# 冲压与焊装车间 EHS 巡查',
+      id: 'EX-20261227-025', date: '2026-12-27', planId: 'PL-03', planName: '2# 冲压与焊装车间 EHS 巡查', execType: '定时任务',
       robotId: 'D2-03', robotName: 'D2 Max-03', mapName: '2号冲压焊装车间_1F.pgm', zoneName: '2# 冲压与焊装车间',
-      startTime: '15:20', duration: '29分05秒', pointsDone: '36 / 36', normalCount: 35, alertCount: 1,
-      status: '已完成', videoLen: '29:05', sceneType: 'helmet', alertId: 'AL-20261227-04',
+      startTime: '15:20', endTime: '15:49', duration: '29分05秒',
+      totalPoints: 36, donePoints: 36, missedPoints: 0, pointsDone: '36 / 36', normalCount: 35, alertCount: 1,
+      status: '已完成', videoLen: '29:05', videoFile: 'D2-03_A2_20261227_1520.mp4', videoSize: '548 MB',
+      videoScene: 'workshop', sceneType: 'helmet', alertId: 'AL-20261227-04',
       pointResults: [
-        { id: 'PT-A202', point: 'A2-02 1# 冲压液压泵站', algo: '红外测温', category: '设备状态与测温', value: '47.6°C（正常）', shortVal: '47.6°C', time: '15:28:15', offsetPct: 28, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 47.6°C 正常' },
-        { id: 'PT-A205', point: 'A2-05 2# 空压机轴承', algo: '红外测温', category: '设备状态与测温', value: '58.4°C（正常）', shortVal: '58.4°C', time: '15:35:40', offsetPct: 54, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 58.4°C 正常' },
-        { id: 'PT-A207', point: 'A2-07 焊装东侧 07 工位', algo: '未佩戴安全帽', category: '人员安全防护', value: '未戴安全帽（已整改）', shortVal: '未戴帽 ▲', time: '15:46:12', offsetPct: 86, ok: false, sceneType: 'helmet', hasIR: false, irLabel: '未戴安全帽', alertId: 'AL-20261227-04' },
-        { id: 'PT-A212', point: 'A2-12 防尘打磨区', algo: '防尘面具识别', category: '人员安全防护', value: '穿戴规范 · 正常', shortVal: '全员合规', time: '15:48:30', offsetPct: 95, ok: true, sceneType: 'helmet', hasIR: false, irLabel: '面具穿戴合规' }
+        { id: 'PT-A202', point: 'A2-02 1# 冲压液压泵站', algo: '红外测温', category: '设备状态与测温', value: '47.6°C（正常）', shortVal: '47.6°C', time: '15:28:15', offsetPct: 26, ok: true, state: 'done', sceneType: 'thermal', hasIR: true, irLabel: 'MAX 47.6°C 正常' },
+        { id: 'PT-A205', point: 'A2-05 2# 空压机轴承', algo: '红外测温', category: '设备状态与测温', value: '58.4°C（正常）', shortVal: '58.4°C', time: '15:35:40', offsetPct: 52, ok: true, state: 'done', sceneType: 'thermal', hasIR: true, irLabel: 'MAX 58.4°C 正常' },
+        { id: 'PT-A207', point: 'A2-07 焊装东侧 07 工位', algo: '未佩戴安全帽', category: '人员安全防护', value: '未戴安全帽（已整改）', shortVal: '未戴帽 ▲', time: '15:46:12', offsetPct: 82, ok: false, state: 'done', sceneType: 'helmet', hasIR: false, irLabel: '未戴安全帽', alertId: 'AL-20261227-04' },
+        { id: 'PT-A212', point: 'A2-12 防尘打磨区', algo: '防尘面具识别', category: '人员安全防护', value: '穿戴规范 · 正常', shortVal: '全员合规', time: '15:48:30', offsetPct: 95, ok: true, state: 'done', sceneType: 'helmet', hasIR: false, irLabel: '面具穿戴合规' }
       ]
     },
     {
-      id: 'EX-20261227-024', date: '2026-12-27', planId: 'PL-02', planName: '厂区主干道与消防环道巡逻',
+      id: 'EX-20261227-024', date: '2026-12-27', planId: 'PL-02', planName: '厂区主干道与消防环道巡逻', execType: '定时任务',
       robotId: 'D2-02', robotName: 'D2 Max-02', mapName: '园区室外主干道_总图.pgm', zoneName: '厂区中央主干道',
-      startTime: '14:00', duration: '19分32秒', pointsDone: '18 / 18', normalCount: 18, alertCount: 0,
-      status: '已完成', videoLen: '19:32', sceneType: 'forklift', alertId: null,
+      startTime: '14:00', endTime: '14:19', duration: '19分32秒',
+      totalPoints: 18, donePoints: 18, missedPoints: 0, pointsDone: '18 / 18', normalCount: 18, alertCount: 0,
+      status: '已完成', videoLen: '19:32', videoFile: 'D2-02_ROAD_20261227_1400.mp4', videoSize: '378 MB',
+      videoScene: 'roadway', sceneType: 'forklift', alertId: null,
       pointResults: [
-        { id: 'PT-G101', point: 'G1-01 东门物流主干道', algo: '叉车占道', category: '通道与秩序治理', value: '通道畅通 · 正常', shortVal: '畅通', time: '14:04:12', offsetPct: 22, ok: true, sceneType: 'forklift', hasIR: false, irLabel: '主干道畅通' },
-        { id: 'PT-G104', point: 'G1-04 主干道 B3 装卸口', algo: '消防通道', category: '通道与秩序治理', value: '无违停占用 · 正常', shortVal: '无占道', time: '14:09:45', offsetPct: 52, ok: true, sceneType: 'forklift', hasIR: false, irLabel: 'B3口无占道' },
-        { id: 'PT-G112', point: 'G1-12 北侧消防环道', algo: '车牌与违停', category: '通道与秩序治理', value: '无异常车辆 · 正常', shortVal: '正常', time: '14:15:20', offsetPct: 82, ok: true, sceneType: 'forklift', hasIR: false, irLabel: '消防环道畅通' }
+        { id: 'PT-G101', point: 'G1-01 东门物流主干道', algo: '叉车占道', category: '通道与秩序治理', value: '通道畅通 · 正常', shortVal: '畅通', time: '14:04:12', offsetPct: 22, ok: true, state: 'done', sceneType: 'forklift', hasIR: false, irLabel: '主干道畅通' },
+        { id: 'PT-G104', point: 'G1-04 主干道 B3 装卸口', algo: '消防通道', category: '通道与秩序治理', value: '无违停占用 · 正常', shortVal: '无占道', time: '14:09:45', offsetPct: 54, ok: true, state: 'done', sceneType: 'forklift', hasIR: false, irLabel: 'B3口无占道' },
+        { id: 'PT-G112', point: 'G1-12 北侧消防环道', algo: '车牌与违停', category: '通道与秩序治理', value: '无异常车辆 · 正常', shortVal: '正常', time: '14:15:20', offsetPct: 86, ok: true, state: 'done', sceneType: 'forklift', hasIR: false, irLabel: '消防环道畅通' }
       ]
     },
     {
-      id: 'EX-20261227-021', date: '2026-12-27', planId: 'PL-01', planName: '高压配电室红外测温专巡（午班）',
-      robotId: 'D2-01', robotName: 'D2 Max-01', mapName: '110kV配电室_1F.pgm', zoneName: '110kV 高压配电室',
-      startTime: '12:00', duration: '21分18秒', pointsDone: '28 / 28', normalCount: 28, alertCount: 0,
-      status: '已完成', videoLen: '21:18', sceneType: 'thermal', alertId: null,
+      id: 'EX-20261227-022', date: '2026-12-27', planId: 'PL-05', planName: '1# 总装产线三色灯与气压表巡检', execType: '临时任务',
+      robotId: 'D2-05', robotName: 'D2 Max-05', mapName: '1号总装及周界_联图.pgm', zoneName: '1# 总装车间',
+      startTime: '13:10', endTime: '13:34', duration: '24分05秒',
+      totalPoints: 42, donePoints: 42, missedPoints: 0, pointsDone: '42 / 42', normalCount: 42, alertCount: 0,
+      status: '已完成', videoLen: '24:05', videoFile: 'D2-05_A1_20261227_1310.mp4', videoSize: '452 MB',
+      videoScene: 'assembly', sceneType: 'gauge', alertId: null,
       pointResults: [
-        { id: 'PT-P101', point: 'P1-01 #1 高压进线柜', algo: '红外测温', category: '设备状态与测温', value: '41.5°C（正常）', shortVal: '41.5°C', time: '12:04:10', offsetPct: 20, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 41.5°C 正常' },
-        { id: 'PT-P104', point: 'P1-04 #2 高压计量柜', algo: '数字表计', category: '设备状态与测温', value: '10.3 kV（正常）', shortVal: '10.3 kV', time: '12:09:22', offsetPct: 48, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '10.3 kV 正常' },
-        { id: 'PT-P108', point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', category: '设备状态与测温', value: '73.8°C（临近阈值）', shortVal: '73.8°C', time: '12:15:40', offsetPct: 76, ok: true, sceneType: 'thermal', hasIR: true, irLabel: 'MAX 73.8°C 关注' },
-        { id: 'PT-P114', point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', category: '设备状态与测温', value: '220.2 V · 绿灯', shortVal: '220.2 V', time: '12:19:50', offsetPct: 92, ok: true, sceneType: 'gauge', hasIR: false, irLabel: '220.2 V 绿灯' }
+        { id: 'PT-A101', point: 'A1-01 总装 A 线入口防护位', algo: '安全帽/工装', category: '人员安全防护', value: '穿戴规范 · 正常', shortVal: '合规', time: '13:14:20', offsetPct: 20, ok: true, state: 'done', sceneType: 'helmet', hasIR: false, irLabel: '工装穿戴合规' },
+        { id: 'PT-A108', point: 'A1-08 产线三色灯监测位', algo: '设备三色灯', category: '设备状态与测温', value: '绿灯正常运行', shortVal: '绿灯', time: '13:21:15', offsetPct: 52, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '三色灯 绿灯' },
+        { id: 'PT-A119', point: 'A1-19 压缩空气表计站', algo: '数字表计', category: '设备状态与测温', value: '0.62 MPa（正常）', shortVal: '0.62 MPa', time: '13:29:40', offsetPct: 84, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '0.62 MPa 正常' }
+      ]
+    },
+    {
+      id: 'EX-20261227-021', date: '2026-12-27', planId: 'PL-01', planName: '高压配电室红外测温专巡（午班）', execType: '定时任务',
+      robotId: 'D2-01', robotName: 'D2 Max-01', mapName: '110kV配电室_1F.pgm', zoneName: '110kV 高压配电室',
+      startTime: '12:00', endTime: '12:21', duration: '21分18秒',
+      totalPoints: 28, donePoints: 28, missedPoints: 0, pointsDone: '28 / 28', normalCount: 28, alertCount: 0,
+      status: '已完成', videoLen: '21:18', videoFile: 'D2-01_110kV_20261227_1200.mp4', videoSize: '410 MB',
+      videoScene: 'substation', sceneType: 'thermal', alertId: null,
+      pointResults: [
+        { id: 'PT-P101', point: 'P1-01 #1 高压进线柜', algo: '红外测温', category: '设备状态与测温', value: '41.5°C（正常）', shortVal: '41.5°C', time: '12:04:10', offsetPct: 20, ok: true, state: 'done', sceneType: 'thermal', hasIR: true, irLabel: 'MAX 41.5°C 正常' },
+        { id: 'PT-P104', point: 'P1-04 #2 高压计量柜', algo: '数字表计', category: '设备状态与测温', value: '10.3 kV（正常）', shortVal: '10.3 kV', time: '12:09:22', offsetPct: 48, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '10.3 kV 正常' },
+        { id: 'PT-P108', point: 'P1-08 #3 高压配电柜母排', algo: '红外测温', category: '设备状态与测温', value: '73.8°C（临近阈值）', shortVal: '73.8°C', time: '12:15:40', offsetPct: 76, ok: true, state: 'done', sceneType: 'thermal', hasIR: true, irLabel: 'MAX 73.8°C 正常' },
+        { id: 'PT-P114', point: 'P1-14 直流屏保护柜', algo: '三色灯/表计', category: '设备状态与测温', value: '220.2 V · 绿灯', shortVal: '220.2 V', time: '12:19:50', offsetPct: 92, ok: true, state: 'done', sceneType: 'gauge', hasIR: false, irLabel: '220.2 V 绿灯' }
       ]
     }
   ];

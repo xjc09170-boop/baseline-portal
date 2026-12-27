@@ -275,5 +275,77 @@ window.PORTAL_SHELL = (function () {
     </svg>`;
   }
 
-  return { mountTopbar, updatePendingBadges, toast, renderCameraSvg };
+  // 专门用于「巡检任务全程录像」的第一视角工业巡逻视频帧（严格区分于告警红框抓拍图）
+  function renderPatrolVideoSvg(videoScene, opts = {}) {
+    const {
+      robotName = 'D2 Max-01',
+      timecode = '00:08:14',
+      duration = '18:40',
+      channel = 'CH-01 主摄 1080P',
+      pointLabel = '巡检路线行进中',
+      speed = '0.8 m/s',
+      isIR = false
+    } = opts;
+
+    const palette = {
+      substation: { wall: '#13283F', floor: '#0B1D30', rack: '#1D3D5E', accent: '#38BDF8', label: '110kV 配电室高压柜通道' },
+      warehouse:  { wall: '#122638', floor: '#0C1A29', rack: '#1B3A4B', accent: '#2DD4BF', label: '成品立体仓高位货架通道' },
+      workshop:   { wall: '#16263A', floor: '#0D1B2A', rack: '#243C57', accent: '#60A5FA', label: '2# 冲压与焊装主巡检道' },
+      roadway:    { wall: '#0D1D30', floor: '#182A3D', rack: '#1B334D', accent: '#38BDF8', label: '厂区中央主干道与消防环道' },
+      assembly:   { wall: '#11293E', floor: '#0A1C2D', rack: '#1C4363', accent: '#34D399', label: '1# 总装自动化产线通道' }
+    }[videoScene] || { wall: '#12263A', floor: '#0B1C2E', rack: '#1E3A56', accent: '#38BDF8', label: '厂区巡检主通道' };
+
+    const bgTop = isIR ? '#140B33' : palette.wall;
+    const bgFloor = isIR ? '#261052' : palette.floor;
+    const rackFill = isIR ? '#3B1578' : palette.rack;
+    const rackStroke = isIR ? '#A855F7' : 'rgba(125,211,252,0.28)';
+    const pathStroke = isIR ? '#FDBA74' : palette.accent;
+
+    return `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="vidCeil" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#061220"/><stop offset="100%" stop-color="${bgTop}"/>
+        </linearGradient>
+        <linearGradient id="vidFloor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${bgFloor}"/><stop offset="100%" stop-color="#040D18"/>
+        </linearGradient>
+      </defs>
+      <!-- 工业廊道/通道第一视角透视场景 -->
+      <rect width="640" height="215" fill="url(#vidCeil)"/>
+      <polygon points="0,360 190,192 450,192 640,360" fill="url(#vidFloor)"/>
+      <!-- 顶部工业灯带透视 -->
+      <polygon points="245,0 395,0 348,118 292,118" fill="rgba(56,189,248,0.06)"/>
+      <line x1="276" y1="22" x2="364" y2="22" stroke="${isIR ? '#C084FC' : '#7DD3FC'}" stroke-width="3" opacity="0.65"/>
+      <line x1="288" y1="54" x2="352" y2="54" stroke="${isIR ? '#C084FC' : '#7DD3FC'}" stroke-width="2.2" opacity="0.5"/>
+      <line x1="298" y1="84" x2="342" y2="84" stroke="${isIR ? '#C084FC' : '#7DD3FC'}" stroke-width="1.6" opacity="0.38"/>
+      <!-- 左侧设备/机柜/货架纵深透视 -->
+      <polygon points="0,38 196,128 196,214 0,322" fill="${rackFill}" stroke="${rackStroke}" stroke-width="1.2"/>
+      <line x1="68" y1="69" x2="68" y2="284" stroke="${rackStroke}" stroke-width="1.2"/>
+      <line x1="136" y1="100" x2="136" y2="246" stroke="${rackStroke}" stroke-width="1.2"/>
+      <!-- 右侧设备/机柜/货架纵深透视 -->
+      <polygon points="640,38 444,128 444,214 640,322" fill="${rackFill}" stroke="${rackStroke}" stroke-width="1.2"/>
+      <line x1="572" y1="69" x2="572" y2="284" stroke="${rackStroke}" stroke-width="1.2"/>
+      <line x1="504" y1="100" x2="504" y2="246" stroke="${rackStroke}" stroke-width="1.2"/>
+      <!-- 远端墙面与门廊 -->
+      <rect x="196" y="128" width="248" height="86" fill="#091A2B" stroke="${rackStroke}" stroke-width="1"/>
+      <!-- 机器人 SLAM 自主导航轨迹引导线（视频回放核心特征） -->
+      <polygon points="274,360 306,204 334,204 366,360" fill="${pathStroke}" opacity="0.1"/>
+      <line x1="320" y1="358" x2="320" y2="206" stroke="${pathStroke}" stroke-width="2" stroke-dasharray="10 8" opacity="0.65"/>
+      <!-- 摄像头微弱取景框四角（无告警红框） -->
+      <path d="M24,44 V24 H44 M616,44 V24 H596 M24,316 V336 H44 M616,316 V336 H596" fill="none" stroke="rgba(186,230,253,0.45)" stroke-width="1.5"/>
+      <!-- 左上角录像机状态 HUD -->
+      <rect x="20" y="16" width="218" height="26" rx="5" fill="rgba(3,14,26,0.78)" stroke="rgba(84,188,255,0.28)"/>
+      <circle cx="34" cy="29" r="4" fill="#34D399"/>
+      <text x="45" y="33" fill="#E2F5FF" font-size="11.5" font-weight="600">${channel}${isIR ? ' · 红外通道' : ''}</text>
+      <!-- 右上角实时时间戳 HUD -->
+      <rect x="476" y="16" width="144" height="26" rx="5" fill="rgba(3,14,26,0.78)" stroke="rgba(84,188,255,0.28)"/>
+      <text x="548" y="33" text-anchor="middle" fill="#BAE6FD" font-size="11.5" font-family="monospace" font-weight="600">${timecode} / ${duration}</text>
+      <!-- 底部录像信息条 -->
+      <rect x="0" y="324" width="640" height="36" fill="rgba(3,12,22,0.82)"/>
+      <text x="18" y="346" fill="#DCEEFB" font-size="11.5" font-weight="600">${robotName} · ${palette.label}</text>
+      <text x="622" y="346" text-anchor="end" fill="#8FB3CC" font-size="11" font-family="monospace">${pointLabel} · ${speed}</text>
+    </svg>`;
+  }
+
+  return { mountTopbar, updatePendingBadges, toast, renderCameraSvg, renderPatrolVideoSvg };
 })();
