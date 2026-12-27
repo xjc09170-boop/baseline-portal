@@ -326,10 +326,10 @@
       border: 1px solid var(--c-line-soft);
     }
     .route-nodes {
-      margin-top: 12px;
+      margin-top: 10px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+      gap: 8px;
     }
     .r-node {
       padding: 9px 10px;
@@ -854,7 +854,6 @@
             if (n.dataset.state === 'pending') { S.toast('机器狗尚未到达该巡检点位'); return; }
             videoPct = Number(n.dataset.seekNode);
             updateVideoFrame(run);
-            S.toast('已定位到该点位途经时刻的录像画面');
           };
         });
       } else if (drawerTab === 'points') {
