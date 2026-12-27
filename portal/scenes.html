@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工业场景中心 · 巡检智控平台（业务前台）</title>
+  <link rel="stylesheet" href="portal-shell.css" />
+  <style>
+    .sc-banner {
+      background: #fff;
+      border: 1px solid var(--p-border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: var(--p-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .sc-banner h1 { font-size: 19px; font-weight: 700; color: var(--p-text); }
+    .sc-banner p { font-size: 12.5px; color: var(--p-text-2); margin-top: 5px; max-width: 780px; }
+    .sc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .sc-card {
+      background: #fff;
+      border: 1px solid var(--p-border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: var(--p-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .sc-card:hover { border-color: #93C5FD; transform: translateY(-2px); }
+    .sc-card.disabled { opacity: 0.65; background: #FAFBFD; }
+    .sc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .sc-title { font-size: 16px; font-weight: 700; color: var(--p-text); }
+    .sc-pain {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #F8FAFC;
+      border-left: 3px solid var(--p-primary);
+      font-size: 12px;
+      color: var(--p-text-2);
+    }
+    .sc-algos { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sc-algo-tag {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #DBEAFE;
+    }
+    .sc-flow {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .sc-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #F8FAFC;
+      border: 1px solid #EDF2F7;
+    }
+    .sc-metrics div span { display: block; font-size: 11px; color: var(--p-text-3); }
+    .sc-metrics div b { display: block; font-size: 16px; color: var(--p-text); margin-top: 2px; }
+    .sc-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #F0F2F5;
+      flex-wrap: wrap;
+    }
+
+    /* 开关按钮 */
+    .sc-switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      border: 0;
+      background: #CBD5E1;
+      transition: background 0.18s ease;
+      flex: none;
+    }
+    .sc-switch.on { background: #165DFF; }
+    .sc-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 0.18s ease;
+    }
+    .sc-switch.on::after { transform: translateX(18px); }
+
+    @media (max-width: 1100px) { .sc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="portal-main">
+    <section class="sc-banner">
+      <div>
+        <h1>工业巡逻巡检 · 开箱即用业务场景中心</h1>
+        <p>将底层「11 项端侧 AI 算法 + 巡检路线模板 + 声光/语音/飞书自动联动」封装为 5 大标准工业场景包。客户按工厂实际痛点勾选启用，即可快速上线形成管理闭环。</p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a class="p-btn" href="../任务模版.html">管理底层巡检模板</a>
+        <a class="p-btn p-btn-primary" href="../配置中心.html">配置告警联动规则</a>
+      </div>
+    </section>
+
+    <section class="sc-grid" id="sceneGrid"></section>
+  </main>
+
+  <script src="portal-data.js"></script>
+  <script src="portal-shell.js"></script>
+  <script>
+    (function () {
+      const D = window.PORTAL_DATA;
+      const S = window.PORTAL_SHELL;
+
+      function render() {
+        const list = D.getScenarios();
+        document.getElementById('sceneGrid').innerHTML = list.map(sc => `
+          <article class="sc-card ${sc.enabled ? '' : 'disabled'}">
+            <div class="sc-top">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                  <span class="p-badge" style="background:${sc.bg};color:${sc.color};border-color:${sc.color}33;">${sc.badge}</span>
+                  <span class="p-badge ${sc.enabled ? 'success' : 'neutral'}">${sc.enabled ? '场景运行中' : '已停用'}</span>
+                </div>
+                <div class="sc-title">${sc.name}</div>
+              </div>
+              <button class="sc-switch ${sc.enabled ? 'on' : ''}" data-toggle="${sc.id}" title="启停该业务场景"></button>
+            </div>
+
+            <div class="sc-pain" style="border-left-color:${sc.color};"><b>解决痛点：</b>${sc.painPoint}</div>
+
+            <div>
+              <div style="font-size:11.5px;font-weight:600;color:var(--p-text-3);margin-bottom:6px;">内置端侧 AI 算法能力</div>
+              <div class="sc-algos">${sc.algorithms.map(a => `<span class="sc-algo-tag">${a}</span>`).join('')}</div>
+            </div>
+
+            <div class="sc-flow">⚡ 自动闭环链路：${sc.linkageSummary}</div>
+
+            <div class="sc-metrics">
+              <div><span>覆盖路线</span><b>${sc.routesCount} 条</b></div>
+              <div><span>纳管点位</span><b>${sc.pointsCount} 个</b></div>
+              <div><span>近30天检出</span><b>${sc.monthAnomalies} 起</b></div>
+              <div><span>合规/闭环率</span><b style="color:${sc.color}">${sc.complianceRate}%</b></div>
+            </div>
+
+            <div class="sc-foot">
+              <span style="font-size:11.5px;color:var(--p-text-3);">今日已完成 <b>${sc.todayChecks}</b> 次有效识别</span>
+              <div style="display:flex;gap:8px;">
+                <a class="p-btn p-btn-sm" href="../识别中心.html">查看识别记录</a>
+                <a class="p-btn p-btn-sm" href="../配置中心.html">联动策略</a>
+                <a class="p-btn p-btn-sm p-btn-primary" href="../任务模版.html">配置巡检路线</a>
+              </div>
+            </div>
+          </article>
+        `).join('');
+
+        document.querySelectorAll('[data-toggle]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.toggle;
+            const curr = D.getScenarios().find(x => x.id === id);
+            const next = !curr.enabled;
+            D.saveState({ scenarioEnabled: { [id]: next } });
+            S.toast(`${next ? '已启用' : '已停用'}「${curr.name}」场景包`);
+            render();
+          };
+        });
+      }
+
+      S.mountTopbar('scenes');
+      render();
+    })();
+  </script>
+</body>
+</html>
