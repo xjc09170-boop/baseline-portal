@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>巡检任务 · 巡检智控平台（业务前台）</title>
+  <link rel="stylesheet" href="portal-shell.css" />
+  <style>
+    .task-toolbar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .task-toolbar-left, .task-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .month-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #F0F9FF;
+      letter-spacing: 0.4px;
+      min-width: 106px;
+    }
+    .month-steppers {
+      display: inline-flex;
+      border: 1px solid var(--c-line);
+      border-radius: 7px;
+      overflow: hidden;
+      background: rgba(6, 26, 44, 0.85);
+    }
+    .month-steppers button {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      background: transparent;
+      color: #CBE7FA;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      transition: 0.14s;
+    }
+    .month-steppers button:hover { background: rgba(56, 189, 248, 0.2); color: #fff; }
+    .month-steppers button + button { border-left: 1px solid var(--c-line-soft); }
+    .month-stat-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(14, 74, 117, 0.35);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 11.5px;
+      color: #BAE6FD;
+    }
+    .month-stat-pill b { color: #fff; font-weight: 700; }
+    .cal-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--c-text-2);
+      margin-left: 6px;
+    }
+    .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .cal-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* 主分栏：左 66% 月历排班网格 + 右 34% 常驻当日时间轴与计划详情 */
+    .task-stage {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.88fr) minmax(410px, 1fr);
+      gap: 14px;
+    }
+
+    /* 左侧月历面板 */
+    .cal-panel { flex: 1; min-height: 0; }
+    .cal-grid-wrap {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: 30px repeat(var(--weeks, 5), minmax(0, 1fr));
+      background: rgba(3, 15, 28, 0.65);
+    }
+    .cal-weekday {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--c-text-2);
+      background: rgba(7, 29, 49, 0.9);
+      border-bottom: 1px solid var(--c-line);
+      border-right: 1px solid var(--c-line-soft);
+    }
+    .cal-weekday.weekend { color: #7DD3FC; background: rgba(11, 37, 63, 0.72); }
+    .cal-weekday:nth-child(7) { border-right: 0; }
+
+    .cal-cell {
+      padding: 6px 7px;
+      border-right: 1px solid var(--c-line-soft);
+      border-bottom: 1px solid var(--c-line-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 0;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background 0.14s, box-shadow 0.14s;
+      position: relative;
+    }
+    .cal-cell:nth-child(7n) { border-right: 0; }
+    .cal-cell.weekend { background: rgba(11, 34, 56, 0.28); }
+    .cal-cell.outside { background: rgba(2, 10, 18, 0.55); cursor: default; opacity: 0.42; }
+    .cal-cell.past { background: rgba(4, 18, 32, 0.5); }
+    .cal-cell:not(.outside):hover { background: rgba(16, 56, 88, 0.52); }
+    .cal-cell.today {
+      background: linear-gradient(160deg, rgba(14, 74, 117, 0.34), rgba(6, 26, 44, 0.78));
+      box-shadow: inset 0 0 0 1.5px rgba(56, 189, 248, 0.65);
+    }
+    .cal-cell.selected {
+      background: linear-gradient(160deg, rgba(37, 99, 235, 0.24), rgba(14, 74, 117, 0.44));
+      box-shadow: inset 0 0 0 2px #38BDF8;
+    }
+
+    .cal-day-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .cal-day-num {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #DCEEFB;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cal-today-tag {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #2563EB, #0EA5E9);
+      color: #fff;
+    }
+    .cal-day-badge {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .cal-day-badge.ok { background: rgba(16, 185, 129, 0.16); color: #6EE7B7; }
+    .cal-day-badge.warn { background: rgba(244, 63, 94, 0.2); color: #FDA4AF; }
+    .cal-day-badge.live { background: rgba(56, 189, 248, 0.2); color: #7DD3FC; }
+
+    .cal-slots {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      overflow: hidden;
+    }
+    .cal-slot {
+      width: 100%;
+      padding: 2.5px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(84, 188, 255, 0.18);
+      background: rgba(8, 34, 58, 0.82);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      text-align: left;
+      color: #D7EEFF;
+      transition: 0.13s;
+      min-width: 0;
+    }
+    .cal-slot:hover { border-color: var(--c-cyan); background: rgba(18, 68, 108, 0.9); color: #fff; }
+    .cal-slot.active { border-color: #38BDF8; background: rgba(37, 99, 235, 0.42); color: #fff; }
+    .cal-slot.single { border-color: rgba(167, 139, 250, 0.35); background: rgba(76, 29, 149, 0.28); }
+    .cal-slot.running { border-color: rgba(56, 189, 248, 0.65); background: rgba(14, 116, 144, 0.38); }
+    .cal-slot.paused { border-color: rgba(251, 113, 133, 0.42); background: rgba(127, 29, 29, 0.32); color: #FECDD3; }
+    .cal-slot.done { border-color: rgba(52, 211, 153, 0.24); background: rgba(6, 56, 44, 0.38); color: #B8F3DC; }
+    .cal-slot .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+    .cal-slot time { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10px; color: #93C5FD; flex: none; }
+    .cal-slot.single time { color: #DDD6FE; }
+    .cal-slot.paused time { color: #FDA4AF; }
+    .cal-slot.done time { color: #6EE7B7; }
+    .cal-slot .sname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+
+    .cal-more {
+      flex: none;
+      align-self: flex-start;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 0;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7DD3FC;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .cal-more:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+
+    /* 右侧常驻日程与详情面板 */
+    .agenda-panel { flex: 1; min-height: 0; }
+    .agenda-head {
+      padding: 10px 15px;
+      border-bottom: 1px solid var(--c-line-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex: none;
+    }
+    .agenda-date-title { display: flex; align-items: center; gap: 8px; }
+    .agenda-date-title h3 { font-size: 15.5px; font-weight: 700; color: #F0F9FF; }
+    .agenda-sub { font-size: 11px; color: var(--c-text-3); margin-top: 2px; }
+
+    .agenda-stats {
+      flex: none;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--c-line-soft);
+      background: rgba(5, 22, 38, 0.6);
+    }
+    .astat {
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--c-line-soft);
+      background: rgba(8, 32, 54, 0.65);
+      text-align: center;
+    }
+    .astat span { display: block; font-size: 10px; color: var(--c-text-3); }
+    .astat b { display: block; font-size: 16px; margin-top: 2px; color: #ECF7FF; }
+
+    .agenda-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 竖向时间轴卡片（参考京东日历抽屉，深色工业风升级） */
+    .tl-row {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+    .tl-time {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding-top: 10px;
+      position: relative;
+      padding-right: 12px;
+    }
+    .tl-time::after {
+      content: "";
+      position: absolute;
+      right: 3px;
+      top: 18px;
+      bottom: -14px;
+      width: 1.5px;
+      background: rgba(84, 188, 255, 0.22);
+    }
+    .tl-row:last-child .tl-time::after { display: none; }
+    .tl-time time { font-size: 12px; font-weight: 700; color: #BAE6FD; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .tl-node {
+      position: absolute;
+      right: 0;
+      top: 13px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38BDF8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+    }
+    .tl-node.done { background: #34D399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.55); }
+    .tl-node.paused { background: #FB7185; box-shadow: 0 0 8px rgba(251, 113, 133, 0.65); }
+    .tl-node.running { background: #38BDF8; animation: pulseDot 1.6s infinite; }
+    .tl-node.single { background: #A78BFA; box-shadow: 0 0 8px rgba(167, 139, 250, 0.65); }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+      50% { transform: scale(1.2); box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+    }
+
+    .tl-card {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--c-line-soft);
+      background: rgba(7, 29, 49, 0.84);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      transition: 0.14s;
+      cursor: pointer;
+    }
+    .tl-card:hover { border-color: var(--c-cyan); background: rgba(14, 52, 84, 0.88); }
+    .tl-card.running { border-color: rgba(56, 189, 248, 0.52); background: linear-gradient(135deg, rgba(14, 74, 117, 0.35), rgba(7, 29, 49, 0.9)); }
+    .tl-card.paused { border-color: rgba(251, 113, 133, 0.48); background: rgba(100, 22, 34, 0.25); }
+    .tl-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tl-card-top b { font-size: 13px; color: #F0F9FF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tl-card-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--c-text-2); }
+    .tl-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+
+    /* 详情态样式 */
+    .detail-when {
+      padding: 12px 14px;
+      border-radius: 9px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: linear-gradient(135deg, rgba(14, 74, 117, 0.34), rgba(6, 26, 44, 0.82));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .detail-when time { font-size: 24px; font-weight: 700; color: #7DD3FC; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .d-meta {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(5, 22, 38, 0.72);
+      border: 1px solid var(--c-line-soft);
+    }
+    .d-meta.full { grid-column: 1 / -1; }
+    .d-meta span { display: block; font-size: 10.5px; color: var(--c-text-3); }
+    .d-meta b { display: block; font-size: 12.5px; color: #ECF7FF; margin-top: 3px; font-weight: 600; }
+    .algo-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .algo-tag { padding: 2px 8px; border-radius: 5px; font-size: 11px; background: rgba(14, 74, 117, 0.48); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.3); }
+
+    /* 底部常驻 6 机队状态条（既不隐藏在弹窗里，也不单独占页面） */
+    .fleet-strip {
+      flex: none;
+      padding: 9px 12px;
+      border-top: 1px solid var(--c-line-soft);
+      background: rgba(4, 19, 34, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fleet-strip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--c-text-3);
+    }
+    .fleet-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .fleet-pill {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--c-line-soft);
+      background: rgba(8, 32, 54, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: #D7EEFF;
+      transition: 0.14s;
+    }
+    .fleet-pill:hover, .fleet-pill.active { border-color: var(--c-cyan); background: rgba(14, 74, 117, 0.55); }
+    .fleet-pill.offline { border-color: rgba(251, 113, 133, 0.45); color: #FECDD3; }
+    .fleet-pill .fleft { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .fleet-pill .fleft span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    @media (max-width: 1279px) {
+      .task-stage { grid-template-columns: 1fr; }
+      .cal-grid-wrap { min-height: 540px; }
+    }
+  </style>
+</head>
+<body class="cmd-app-page">
+  <main class="cmd-main">
+    <!-- 顶部紧凑日历控制条 -->
+    <section class="task-toolbar">
+      <div class="task-toolbar-left">
+        <div class="month-title" id="monthTitle">2026年12月</div>
+        <div class="month-steppers">
+          <button type="button" id="prevMonthBtn" title="上个月">‹</button>
+          <button type="button" id="nextMonthBtn" title="下个月">›</button>
+        </div>
+        <button type="button" class="c-btn c-btn-sm" id="todayBtn">今天</button>
+        <span class="month-stat-pill" id="monthStatPill">本月 <b>0</b> 轮排班</span>
+        <div class="cal-legend">
+          <span><i style="background:#38BDF8"></i>周期计划</span>
+          <span><i style="background:#A78BFA"></i>临时巡检</span>
+          <span><i style="background:#34D399"></i>已完成</span>
+          <span><i style="background:#FB7185"></i>异常/暂停</span>
+        </div>
+      </div>
+      <div class="task-toolbar-right">
+        <select class="c-select" id="robotFilter" style="height:32px;">
+          <option value="">全部机器狗</option>
+        </select>
+        <select class="c-select" id="mapFilter" style="height:32px;">
+          <option value="">全部关联地图</option>
+        </select>
+        <button type="button" class="c-btn c-btn-sm c-btn-primary" id="newTempTaskBtn">＋ 新建临时巡检</button>
+        <a class="c-btn c-btn-sm" href="../任务模版.html">路线模板管理（后台）→</a>
+      </div>
+    </section>
+
+    <!-- 主分栏：左月历 + 右常驻当日时间轴/详情 -->
+    <section class="task-stage">
+      <div class="c-panel cal-panel">
+        <div class="cal-grid-wrap" id="calendarGrid"></div>
+      </div>
+
+      <aside class="c-panel agenda-panel">
+        <div id="agendaHost" style="flex:1;min-height:0;display:flex;flex-direction:column;"></div>
+        <div class="fleet-strip">
+          <div class="fleet-strip-head">
+            <span>在勤机队状态（点击可按机器狗筛选排班）</span>
+            <span id="fleetSummaryText">4 巡检 · 1 充电 · 1 离线</span>
+          </div>
+          <div class="fleet-pills" id="fleetPills"></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- 新建临时巡检弹窗 -->
+  <div class="c-modal-mask" id="tempTaskModal" hidden>
+    <div class="c-modal" style="width:min(520px,100%);">
+      <div class="c-modal-head">
+        <h3>新建临时巡检安排</h3>
+        <button class="c-modal-close" id="closeTempModal">×</button>
+      </div>
+      <div class="c-modal-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--c-text-2);margin-bottom:5px;">计划日期</label>
+            <input class="c-input" type="date" id="ttDate" style="width:100%;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--c-text-2);margin-bottom:5px;">发车时间</label>
+            <input class="c-input" type="time" id="ttTime" value="17:00" style="width:100%;" />
+          </div>
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;color:var(--c-text-2);margin-bottom:5px;">巡检任务 / 目标地图</label>
+          <select class="c-select" id="ttPlanBase" style="width:100%;"></select>
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;color:var(--c-text-2);margin-bottom:5px;">指派执勤机器狗</label>
+          <select class="c-select" id="ttRobot" style="width:100%;"></select>
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;color:var(--c-text-2);margin-bottom:6px;">同步启用端侧 AI 算法</label>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;" id="ttAlgos">
+            <label><input type="checkbox" checked /> 红外测温 (±2°C)</label>
+            <label><input type="checkbox" checked /> 明火与烟雾</label>
+            <label><input type="checkbox" checked /> 安全帽/反光衣</label>
+            <label><input type="checkbox" /> 叉车占道</label>
+            <label><input type="checkbox" /> 卷帘门状态</label>
+          </div>
+        </div>
+      </div>
+      <div class="c-modal-foot">
+        <button class="c-btn" id="cancelTempBtn">取消</button>
+        <button class="c-btn c-btn-primary" id="submitTempBtn">加入巡检日历</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="portal-data.js"></script>
+  <script src="portal-shell.js"></script>
+  <script>
+  (function () {
+    const D = window.PORTAL_DATA;
+    const S = window.PORTAL_SHELL;
+    S.mountTopbar('ops');
+
+    const pad = n => String(n).padStart(2, '0');
+    const getTodayStr = () => {
+      const now = new Date();
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    };
+    const todayStr = getTodayStr();
+    const nowTimeStr = (() => {
+      const now = new Date();
+      return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    })();
+
+    const addDays = (dateStr, delta) => {
+      const d = new Date(dateStr + 'T00:00:00Z');
+      d.setUTCDate(d.getUTCDate() + delta);
+      return d.toISOString().slice(0, 10);
+    };
+    const parseDateInfo = dateStr => {
+      const d = new Date(dateStr + 'T00:00:00Z');
+      const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, day = d.getUTCDate();
+      const week = '星期' + '日一二三四五六'[d.getUTCDay()];
+      return { y, m, day, week, short: `${m}月${day}日`, full: `${y}年${m}月${day}日` };
+    };
+
+    let currentMonth = todayStr.slice(0, 7);
+    let selectedDate = todayStr;
+    let selectedSlotKey = ''; // "planId|time" when inspecting single item detail
+    let filterRobot = '';
+    let filterMap = '';
+
+    // 初始化筛选下拉与临时巡检弹窗选项
+    const robotFilterEl = document.getElementById('robotFilter');
+    D.robots.forEach(r => {
+      robotFilterEl.insertAdjacentHTML('beforeend', `<option value="${r.id}">${r.shortName}（${r.statusText}）</option>`);
+    });
+    const mapNames = [...new Set(D.getPlans().map(p => p.mapName))];
+    const mapFilterEl = document.getElementById('mapFilter');
+    mapNames.forEach(m => {
+      mapFilterEl.insertAdjacentHTML('beforeend', `<option value="${m}">${m}</option>`);
+    });
+
+    const ttPlanBase = document.getElementById('ttPlanBase');
+    D.getPlans().forEach(p => {
+      ttPlanBase.insertAdjacentHTML('beforeend', `<option value="${p.id}">${p.name}（${p.mapName}）</option>`);
+    });
+    const ttRobot = document.getElementById('ttRobot');
+    D.robots.filter(r => r.status !== 'offline').forEach(r => {
+      const rec = r.id === 'D2-05' ? ' · 推荐备勤' : '';
+      ttRobot.insertAdjacentHTML('beforeend', `<option value="${r.id}" ${r.id === 'D2-05' ? 'selected' : ''}>${r.shortName}（电量 ${r.battery}%${rec}）</option>`);
+    });
+
+    // 为任意一天生成当日全部巡检槽位（周期计划 + 持久化临时巡检）
+    function getSlotsForDay(dateStr) {
+      const plans = D.getPlans();
+      const st = D.loadState();
+      const adHocs = st.adHocTasks || [];
+      const slots = [];
+
+      plans.forEach(p => {
+        if (filterRobot && p.robotId !== filterRobot) return;
+        if (filterMap && p.mapName !== filterMap) return;
+        // 未来日期只展示已启用计划；今天与过去日期仍保留已暂停/已执行记录便于追溯与补派
+        if (dateStr > todayStr && !p.enabled) return;
+
+        (p.times || []).forEach(time => {
+          let state = 'scheduled';
+          let progress = 0;
+          let runId = null;
+          let alertCount = 0;
+          let normalCount = p.points;
+
+          if (dateStr < todayStr) {
+            state = 'done';
+            progress = 100;
+            // 确定性伪随机模拟过去某几轮发现 1 项异常，体现历史留痕价值
+            const seed = (Number(dateStr.slice(-2)) * 7 + p.points + Number(time.slice(0, 2))) % 11;
+            alertCount = seed === 0 ? 1 : 0;
+            normalCount = Math.max(1, p.points - alertCount);
+          } else if (dateStr === todayStr) {
+            if (!p.enabled || p.status === 'paused') {
+              state = 'paused';
+              progress = p.progress || 41;
+            } else {
+              // 匹配当前实时执行记录
+              const matchedRun = D.executionRecords.find(r => r.planId === p.id && r.startTime === time);
+              if (matchedRun) {
+                runId = matchedRun.id;
+                state = matchedRun.status === '进行中' ? 'running' : 'done';
+                progress = state === 'running' ? p.progress : 100;
+                alertCount = matchedRun.alertCount;
+                normalCount = matchedRun.normalCount;
+              } else if (time < '16:00') {
+                state = 'done';
+                progress = 100;
+                alertCount = 0;
+              } else if (p.status === 'running' && time <= '16:20') {
+                state = 'running';
+                progress = p.progress;
+              } else {
+                state = 'scheduled';
+              }
+            }
+          }
+
+          slots.push({
+            key: `${p.id}|${time}`,
+            planId: p.id,
+            plan: p,
+            kind: 'periodic',
+            time,
+            date: dateStr,
+            state,
+            progress,
+            runId,
+            alertCount,
+            normalCount
+          });
+        });
+      });
+
+      // 合并用户新建的临时巡检 / 追加轮次
+      adHocs.forEach(t => {
+        if (t.date !== dateStr) return;
+        if (filterRobot && t.robotId !== filterRobot) return;
+        if (filterMap && t.mapName !== filterMap) return;
+        slots.push({
+          key: `${t.id}|${t.time}`,
+          planId: t.id,
+          plan: t,
+          kind: 'single',
+          time: t.time,
+          date: dateStr,
+          state: dateStr < todayStr ? 'done' : 'scheduled',
+          progress: dateStr < todayStr ? 100 : 0,
+          runId: null,
+          alertCount: 0,
+          normalCount: t.points || 12
+        });
+      });
+
+      slots.sort((a, b) => a.time.localeCompare(b.time) || a.plan.name.localeCompare(b.plan.name));
+      return slots;
+    }
+
+    function stateMeta(slot) {
+      if (slot.state === 'running') return { label: `执行中 ${slot.progress}%`, badge: 'info', dot: '#38BDF8', cls: 'running' };
+      if (slot.state === 'done') return { label: slot.alertCount ? `已完成 · ${slot.alertCount} 异常` : '已完成 · 正常', badge: slot.alertCount ? 'danger' : 'success', dot: '#34D399', cls: 'done' };
+      if (slot.state === 'paused') return { label: '离线暂停', badge: 'danger', dot: '#FB7185', cls: 'paused' };
+      if (slot.kind === 'single') return { label: '临时待执行', badge: 'info', dot: '#A78BFA', cls: 'single' };
+      return { label: '待执行', badge: 'neutral', dot: '#38BDF8', cls: '' };
+    }
+
+    function renderFleetStrip() {
+      const patrolling = D.robots.filter(r => r.status === 'patrolling').length;
+      const charging = D.robots.filter(r => r.status === 'charging').length;
+      const offline = D.robots.filter(r => r.status === 'offline').length;
+      document.getElementById('fleetSummaryText').textContent = `${patrolling} 巡检 · ${charging} 充电 · ${offline} 离线`;
+
+      document.getElementById('fleetPills').innerHTML = D.robots.map(r => {
+        const dotCls = r.status === 'offline' ? 'danger' : r.status === 'charging' ? 'warn' : 'online';
+        const isActive = filterRobot === r.id;
+        return `
+          <button type="button" class="fleet-pill ${r.status === 'offline' ? 'offline' : ''} ${isActive ? 'active' : ''}" data-fleet-filter="${r.id}" title="${r.name} · ${r.statusText} · 电量 ${r.battery}%">
+            <span class="fleft"><i class="c-dot ${dotCls}"></i><span>${r.shortName}</span></span>
+            <b style="font-size:10.5px;color:${r.battery < 45 ? 'var(--c-red)' : 'var(--c-mint)'};">${r.battery}%</b>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-fleet-filter]').forEach(btn => {
+        btn.onclick = () => {
+          const rid = btn.dataset.fleetFilter;
+          filterRobot = filterRobot === rid ? '' : rid;
+          robotFilterEl.value = filterRobot;
+          renderAll();
+        };
+      });
+    }
+
+    function renderCalendar() {
+      const [y, m] = currentMonth.split('-').map(Number);
+      const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // 周一起始
+      const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+      const weeks = totalCells / 7;
+
+      document.getElementById('monthTitle').textContent = `${y}年${m}月`;
+
+      const grid = document.getElementById('calendarGrid');
+      grid.style.setProperty('--weeks', weeks);
+
+      let monthSlotsTotal = 0;
+      let html = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+        .map((w, i) => `<div class="cal-weekday ${i >= 5 ? 'weekend' : ''}"><span>${w}</span>${i >= 5 ? '<small style="font-size:10px;opacity:0.65">值守</small>' : ''}</div>`)
+        .join('');
+
+      // 前置补齐
+      for (let i = 1 - offset, c = 0; i <= 0; i++, c++) {
+        const dNum = new Date(Date.UTC(y, m - 1, i)).getUTCDate();
+        html += `<div class="cal-cell outside ${c >= 5 ? 'weekend' : ''}"><div class="cal-day-head"><span class="cal-day-num">${dNum}</span></div></div>`;
+      }
+
+      // 当月日期格
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentMonth}-${pad(day)}`;
+        const colIdx = (offset + day - 1) % 7;
+        const slots = getSlotsForDay(dateStr);
+        monthSlotsTotal += slots.length;
+
+        const isToday = dateStr === todayStr;
+        const isPast = dateStr < todayStr;
+        const isSelected = dateStr === selectedDate;
+        const cls = ['cal-cell'];
+        if (colIdx >= 5) cls.push('weekend');
+        if (isToday) cls.push('today');
+        else if (isPast) cls.push('past');
+        if (isSelected) cls.push('selected');
+
+        const errCnt = slots.filter(s => s.alertCount > 0 || s.state === 'paused').length;
+        const runCnt = slots.filter(s => s.state === 'running').length;
+        let headBadge = '';
+        if (isToday && runCnt) headBadge = `<span class="cal-day-badge live">${runCnt} 轮在巡</span>`;
+        else if (isPast && slots.length) {
+          headBadge = errCnt
+            ? `<span class="cal-day-badge warn">已巡 ${slots.length} · ${errCnt} 异常</span>`
+            : `<span class="cal-day-badge ok">已巡 ${slots.length} 轮</span>`;
+        } else if (slots.length) {
+          headBadge = `<span class="cal-day-badge" style="color:var(--c-text-3);">${slots.length} 轮</span>`;
+        }
+
+        const visibleSlots = slots.slice(0, 3);
+        const hiddenCount = Math.max(0, slots.length - 3);
+
+        html += `
+          <div class="${cls.join(' ')}" data-day="${dateStr}">
+            <div class="cal-day-head">
+              <span class="cal-day-num">${day}${isToday ? '<span class="cal-today-tag">今天</span>' : ''}</span>
+              ${headBadge}
+            </div>
+            <div class="cal-slots">
+              ${visibleSlots.map(s => {
+                const sm = stateMeta(s);
+                const isAct = isSelected && selectedSlotKey === s.key;
+                return `
+                  <button type="button" class="cal-slot ${sm.cls} ${s.kind === 'single' ? 'single' : ''} ${isAct ? 'active' : ''}" data-day="${dateStr}" data-slot="${s.key}" title="${s.time} ${s.plan.name} · ${s.plan.robotName}">
+                    <span class="dot" style="background:${sm.dot}"></span>
+                    <time>${s.time}</time>
+                    <span class="sname">${s.plan.name}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${hiddenCount ? `<button type="button" class="cal-more" data-day="${dateStr}">+${hiddenCount} 项 ›</button>` : ''}
+          </div>
+        `;
+      }
+
+      // 尾部补齐
+      const trailing = totalCells - (offset + daysInMonth);
+      for (let i = 1; i <= trailing; i++) {
+        const colIdx = (offset + daysInMonth + i - 1) % 7;
+        html += `<div class="cal-cell outside ${colIdx >= 5 ? 'weekend' : ''}"><div class="cal-day-head"><span class="cal-day-num">${i}</span></div></div>`;
+      }
+
+      grid.innerHTML = html;
+      document.getElementById('monthStatPill').innerHTML = `本月 <b>${monthSlotsTotal}</b> 轮排班`;
+
+      grid.querySelectorAll('.cal-cell[data-day]').forEach(cell => {
+        cell.addEventListener('click', e => {
+          const slotBtn = e.target.closest('[data-slot]');
+          const d = cell.dataset.day;
+          selectedDate = d;
+          selectedSlotKey = slotBtn ? slotBtn.dataset.slot : '';
+          renderAll();
+        });
+      });
+    }
+
+    function renderAgenda() {
+      const host = document.getElementById('agendaHost');
+      const slots = getSlotsForDay(selectedDate);
+      const info = parseDateInfo(selectedDate);
+      const isToday = selectedDate === todayStr;
+
+      // 详情态
+      if (selectedSlotKey) {
+        const slot = slots.find(s => s.key === selectedSlotKey);
+        if (slot) {
+          const p = slot.plan;
+          const sm = stateMeta(slot);
+          const robot = D.robots.find(r => r.id === p.robotId);
+          const isPeriodic = slot.kind === 'periodic';
+          host.innerHTML = `
+            <div class="agenda-head">
+              <button type="button" class="c-btn c-btn-sm" id="backToDayBtn">← 返回 ${info.short} 安排</button>
+              <span class="c-badge ${sm.badge}">${sm.label}</span>
+            </div>
+            <div class="agenda-body">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span class="c-badge ${isPeriodic ? 'info' : 'warning'}">${isPeriodic ? '周期计划' : '临时巡检'}</span>
+                <span style="font-size:11px;color:var(--c-text-3);font-family:monospace;">${p.id}</span>
+              </div>
+              <h3 style="font-size:16px;color:#F0F9FF;line-height:1.35;">${p.name}</h3>
+              <div class="detail-when">
+                <div>
+                  <time>${slot.time}</time>
+                  <div style="font-size:11.5px;color:var(--c-text-2);margin-top:2px;">${info.full} · ${info.week}${isToday ? '（今天）' : ''}</div>
+                </div>
+                ${slot.state === 'running' ? `<div style="text-align:right;"><b style="font-size:18px;color:var(--c-cyan);">${slot.progress}%</b><div style="font-size:10.5px;color:var(--c-text-3);">当前进度</div></div>` : ''}
+              </div>
+              <div class="detail-meta-grid">
+                <div class="d-meta full"><span>排班规则</span><b>${p.schedule || '单次临时专项巡检'}</b></div>
+                <div class="d-meta"><span>执勤机器狗</span><b>${p.robotName}${robot ? ` · 电量 ${robot.battery}%` : ''}</b></div>
+                <div class="d-meta"><span>设备当前状态</span><b style="color:${robot?.status === 'offline' ? 'var(--c-red)' : 'var(--c-mint)'};">${robot ? robot.statusText : '待命'}</b></div>
+                <div class="d-meta full"><span>关联地图与点位</span><b>${p.mapName}（${p.points || 12} 个巡检点位 · 循环 ${p.loopCount || 1} 次）</b></div>
+                <div class="d-meta full">
+                  <span>同步启用端侧 AI 算法</span>
+                  <div class="algo-tags">${(p.algos || ['红外测温']).map(a => `<span class="algo-tag">${a}</span>`).join('')}</div>
+                </div>
+              </div>
+              ${slot.state === 'paused' ? `
+                <div style="padding:10px 12px;border-radius:8px;background:rgba(127,29,29,0.3);border:1px solid rgba(251,113,133,0.42);font-size:11.5px;color:#FECDD3;">
+                  原指派设备 <b>${p.robotName}</b> 当前通信中断，可使用下方「调派备勤犬补巡」由机动犬 D2 Max-05 接管本轮。
+                </div>
+              ` : ''}
+              <div style="margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--c-line-soft);">
+                ${slot.runId || slot.state === 'done' ? `<a class="c-btn c-btn-sm c-btn-primary" href="results.html${slot.runId ? '?run=' + slot.runId : ''}">查看本轮巡检结果 →</a>` : ''}
+                ${slot.state === 'paused'
+                  ? `<button type="button" class="c-btn c-btn-sm c-btn-primary" id="dispatchBackupBtn">调派 D2 Max-05 补巡</button>`
+                  : `<button type="button" class="c-btn c-btn-sm c-btn-primary" id="appendRunBtn">＋ 今日追加一轮</button>`
+                }
+                ${isPeriodic ? `<button type="button" class="c-btn c-btn-sm" id="togglePlanBtn">${p.enabled ? '暂停后续排班' : '恢复周期排班'}</button>` : ''}
+                <a class="c-btn c-btn-sm" href="../任务模版.html">后台编辑路线模板</a>
+              </div>
+            </div>
+          `;
+          document.getElementById('backToDayBtn').onclick = () => { selectedSlotKey = ''; renderAll(); };
+          const toggleBtn = document.getElementById('togglePlanBtn');
+          if (toggleBtn) {
+            toggleBtn.onclick = () => {
+              const next = !p.enabled;
+              D.saveState({ planEnabled: { [p.id]: next } });
+              S.toast(`${next ? '已恢复' : '已暂停'}「${p.name}」后续周期排班`);
+              renderAll();
+            };
+          }
+          const appendBtn = document.getElementById('appendRunBtn');
+          if (appendBtn) {
+            appendBtn.onclick = () => addAdHocSlot(p, selectedDate, nextSlotTime(), p.robotId);
+          }
+          const backupBtn = document.getElementById('dispatchBackupBtn');
+          if (backupBtn) {
+            backupBtn.onclick = () => addAdHocSlot(p, todayStr, nextSlotTime(), 'D2-05', '（备勤犬补巡）');
+          }
+          return;
+        }
+      }
+
+      // 默认：当日竖向时间轴态
+      const doneCnt = slots.filter(s => s.state === 'done').length;
+      const runCnt = slots.filter(s => s.state === 'running').length;
+      const waitCnt = slots.filter(s => s.state === 'scheduled').length;
+      const pauseCnt = slots.filter(s => s.state === 'paused').length;
+
+      host.innerHTML = `
+        <div class="agenda-head">
+          <div>
+            <div class="agenda-date-title">
+              <h3>${info.short}</h3>
+              <span class="c-badge neutral">${info.week}</span>
+              ${isToday ? '<span class="c-badge info">今天</span>' : ''}
+            </div>
+            <div class="agenda-sub">${info.full} · 共 ${slots.length} 轮巡检安排</div>
+          </div>
+          <div class="month-steppers">
+            <button type="button" id="prevDayBtn" title="前一天">‹</button>
+            <button type="button" id="nextDayBtn" title="后一天">›</button>
+          </div>
+        </div>
+        <div class="agenda-stats">
+          <div class="astat"><span>已完成</span><b style="color:var(--c-mint);">${doneCnt}</b></div>
+          <div class="astat"><span>执行中</span><b style="color:var(--c-cyan);">${runCnt}</b></div>
+          <div class="astat"><span>待执行</span><b>${waitCnt}</b></div>
+          <div class="astat"><span>异常暂停</span><b style="color:${pauseCnt ? 'var(--c-red)' : 'var(--c-text-3)'};">${pauseCnt}</b></div>
+        </div>
+        <div class="agenda-body">
+          ${slots.length ? slots.map(s => {
+            const sm = stateMeta(s);
+            return `
+              <div class="tl-row">
+                <div class="tl-time">
+                  <time>${s.time}</time>
+                  <span class="tl-node ${sm.cls || (s.kind === 'single' ? 'single' : '')}"></span>
+                </div>
+                <div class="tl-card ${sm.cls}" data-open-slot="${s.key}">
+                  <div class="tl-card-top">
+                    <b>${s.plan.name}</b>
+                    <span class="c-badge ${sm.badge}">${sm.label}</span>
+                  </div>
+                  <div class="tl-card-meta">
+                    <span>${s.plan.robotName}</span>
+                    <span>${s.plan.mapName}</span>
+                    <span>${s.kind === 'single' ? '临时巡检' : '周期计划'}</span>
+                  </div>
+                  ${s.state === 'running' ? `
+                    <div class="tl-card-foot">
+                      <div class="c-progress" style="flex:1;"><i style="width:${s.progress}%"></i></div>
+                      <a class="c-btn c-btn-sm" href="live-ops.html" onclick="event.stopPropagation()">实时监控</a>
+                    </div>
+                  ` : s.state === 'done' ? `
+                    <div class="tl-card-foot">
+                      <span style="font-size:11px;color:${s.alertCount ? 'var(--c-red)' : 'var(--c-mint)'};">点位：${s.normalCount} 正常${s.alertCount ? ` · ${s.alertCount} 异常` : ''}</span>
+                      <a class="c-btn c-btn-sm" href="results.html${s.runId ? '?run=' + s.runId : ''}" onclick="event.stopPropagation()">查验结果 →</a>
+                    </div>
+                  ` : s.state === 'paused' ? `
+                    <div class="tl-card-foot">
+                      <span style="font-size:11px;color:var(--c-red);">设备通信中断，存在漏巡风险</span>
+                      <button type="button" class="c-btn c-btn-sm c-btn-primary" data-quick-backup="${s.planId}" onclick="event.stopPropagation()">调派补巡</button>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('') : `
+            <div style="margin:auto;text-align:center;padding:30px 16px;color:var(--c-text-3);">
+              <div style="font-size:14px;color:var(--c-text-2);font-weight:600;margin-bottom:6px;">当前筛选条件下暂无排班</div>
+              <div style="font-size:11.5px;">可切换机器狗/地图筛选，或点击右上角「新建临时巡检」</div>
+            </div>
+          `}
+        </div>
+      `;
+
+      document.getElementById('prevDayBtn').onclick = () => stepDay(-1);
+      document.getElementById('nextDayBtn').onclick = () => stepDay(1);
+      host.querySelectorAll('[data-open-slot]').forEach(card => {
+        card.onclick = () => { selectedSlotKey = card.dataset.openSlot; renderAll(); };
+      });
+      host.querySelectorAll('[data-quick-backup]').forEach(btn => {
+        btn.onclick = () => {
+          const p = D.getPlans().find(x => x.id === btn.dataset.quickBackup);
+          if (p) addAdHocSlot(p, todayStr, nextSlotTime(), 'D2-05', '（备勤犬补巡）');
+        };
+      });
+    }
+
+    function nextSlotTime() {
+      const d = new Date(Date.now() + 15 * 60000);
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function addAdHocSlot(basePlan, date, time, robotId, suffix = '（临时追加）') {
+      const robot = D.robots.find(r => r.id === robotId) || D.robots[4];
+      const st = D.loadState();
+      const newTask = {
+        id: 'AD-' + String(Date.now()).slice(-4),
+        name: basePlan.name + suffix,
+        zoneId: basePlan.zoneId,
+        zoneName: basePlan.zoneName,
+        mapName: basePlan.mapName,
+        robotId: robot.id,
+        robotName: robot.shortName,
+        points: basePlan.points,
+        algos: basePlan.algos,
+        loopCount: 1,
+        schedule: `单次临时任务（${date} ${time}）`,
+        date,
+        time
+      };
+      D.saveState({ adHocTasks: [newTask, ...(st.adHocTasks || [])] });
+      selectedDate = date;
+      currentMonth = date.slice(0, 7);
+      selectedSlotKey = `${newTask.id}|${time}`;
+      S.toast(`已添加临时巡检「${newTask.name}」至 ${date} ${time}`);
+      renderAll();
+    }
+
+    function stepDay(delta) {
+      selectedDate = addDays(selectedDate, delta);
+      selectedSlotKey = '';
+      currentMonth = selectedDate.slice(0, 7);
+      renderAll();
+    }
+
+    function shiftMonth(delta) {
+      const [y, m] = currentMonth.split('-').map(Number);
+      const next = new Date(Date.UTC(y, m - 1 + delta, 1));
+      currentMonth = `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}`;
+      selectedSlotKey = '';
+      if (!selectedDate.startsWith(currentMonth)) {
+        selectedDate = currentMonth === todayStr.slice(0, 7) ? todayStr : `${currentMonth}-01`;
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      renderCalendar();
+      renderAgenda();
+      renderFleetStrip();
+    }
+
+    document.getElementById('prevMonthBtn').onclick = () => shiftMonth(-1);
+    document.getElementById('nextMonthBtn').onclick = () => shiftMonth(1);
+    document.getElementById('todayBtn').onclick = () => {
+      currentMonth = todayStr.slice(0, 7);
+      selectedDate = todayStr;
+      selectedSlotKey = '';
+      renderAll();
+    };
+    robotFilterEl.onchange = () => { filterRobot = robotFilterEl.value; selectedSlotKey = ''; renderAll(); };
+    mapFilterEl.onchange = () => { filterMap = mapFilterEl.value; selectedSlotKey = ''; renderAll(); };
+
+    // 新建临时巡检弹窗
+    const modal = document.getElementById('tempTaskModal');
+    document.getElementById('newTempTaskBtn').onclick = () => {
+      document.getElementById('ttDate').value = selectedDate;
+      document.getElementById('ttTime').value = nextSlotTime();
+      modal.hidden = false;
+    };
+    document.getElementById('closeTempModal').onclick = () => { modal.hidden = true; };
+    document.getElementById('cancelTempBtn').onclick = () => { modal.hidden = true; };
+    document.getElementById('submitTempBtn').onclick = () => {
+      const date = document.getElementById('ttDate').value || todayStr;
+      const time = document.getElementById('ttTime').value || '17:00';
+      const base = D.getPlans().find(p => p.id === ttPlanBase.value) || D.getPlans()[0];
+      const algos = Array.from(document.querySelectorAll('#ttAlgos input:checked'), x => x.parentNode.textContent.trim());
+      if (!algos.length) { S.toast('请至少选择一项端侧 AI 算法'); return; }
+      modal.hidden = true;
+      addAdHocSlot({ ...base, algos }, date, time, ttRobot.value, '（临时专项）');
+    };
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (!modal.hidden) modal.hidden = true;
+        else if (selectedSlotKey) { selectedSlotKey = ''; renderAll(); }
+      }
+    });
+
+    renderAll();
+  })();
+  </script>
+</body>
+</html>

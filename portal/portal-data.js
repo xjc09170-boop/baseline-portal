@@ -628,19 +628,27 @@ window.PORTAL_DATA = (function () {
     try {
       const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       return {
-        siteId: 'plant-1', jobs:s.jobs || [], drill:s.drill,
+        siteId: s.siteId || 'plant-1',
+        jobs: s.jobs || [],
+        adHocTasks: s.adHocTasks || [],
+        verifiedRuns: s.verifiedRuns || {},
+        drill: s.drill,
         alertStatuses: s.alertStatuses || {},
         planEnabled: s.planEnabled || {},
         roiConfig: s.roiConfig || { factor: 1.0, hourlyWage: 65 }
       };
     } catch {
-      return { siteId: 'plant-1', jobs:[], alertStatuses: {}, planEnabled: {}, roiConfig: { factor: 1.0, hourlyWage: 65 } };
+      return { siteId: 'plant-1', jobs: [], adHocTasks: [], verifiedRuns: {}, alertStatuses: {}, planEnabled: {}, roiConfig: { factor: 1.0, hourlyWage: 65 } };
     }
   }
   function saveState(patch) {
     const curr = loadState();
     const next = {
-      siteId: curr.siteId, jobs:patch.jobs ?? curr.jobs, drill:patch.drill ?? curr.drill,
+      siteId: patch.siteId ?? curr.siteId,
+      jobs: patch.jobs ?? curr.jobs,
+      adHocTasks: patch.adHocTasks ?? curr.adHocTasks,
+      verifiedRuns: { ...curr.verifiedRuns, ...(patch.verifiedRuns || {}) },
+      drill: patch.drill ?? curr.drill,
       alertStatuses: { ...curr.alertStatuses, ...(patch.alertStatuses || {}) },
       planEnabled: { ...curr.planEnabled, ...(patch.planEnabled || {}) },
       roiConfig: patch.roiConfig ? { ...curr.roiConfig, ...patch.roiConfig } : curr.roiConfig
@@ -676,6 +684,7 @@ window.PORTAL_DATA = (function () {
     zones,
     robots,
     executionRecords,
+    pointHistories,
     weeklyTrend,
     thermalSeries,
     presetVoices,
