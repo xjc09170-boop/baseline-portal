@@ -862,11 +862,11 @@
       function renderWeeklyChart() {
         const data = D.weeklyTrend;
         const svgEl = document.getElementById('weeklyChart');
-        const maxTotal = 12;
-        const left = 44, right = 596, top = 22, bottom = 176, chartH = bottom - top;
+        const maxTotal = 16;
+        const left = 44, right = 596, top = 28, bottom = 178, chartH = bottom - top;
         const step = (right - left) / data.length;
 
-        const gridLines = [0, 4, 8, 12].map(v => {
+        const gridLines = [0, 4, 8, 12, 16].map(v => {
           const y = bottom - (v / maxTotal) * chartH;
           return `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#EDF2F7" stroke-width="1"/>
                   <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#9CA3AF" font-size="10">${v}</text>`;
@@ -891,14 +891,14 @@
           return `${rects}<text x="${x + bw / 2}" y="${bottom + 18}" text-anchor="middle" fill="#6B7280" font-size="11">${d.label}</text>`;
         }).join('');
 
+        const rateY = rate => top + 46 - ((rate - 92) / 8) * 38;
         const linePts = data.map((d, i) => {
           const x = left + i * step + step * 0.49;
-          const y = bottom - ((d.rate - 90) / 10) * chartH;
-          return `${x},${y}`;
+          return `${x},${rateY(d.rate)}`;
         }).join(' ');
         const dots = data.map((d, i) => {
           const x = left + i * step + step * 0.49;
-          const y = bottom - ((d.rate - 90) / 10) * chartH;
+          const y = rateY(d.rate);
           return `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/>
                   <text x="${x}" y="${y - 8}" text-anchor="middle" fill="#16A34A" font-size="10" font-weight="600">${d.rate}%</text>`;
         }).join('');

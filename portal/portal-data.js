@@ -87,8 +87,8 @@ window.PORTAL_DATA = (function () {
       taskProgress: 74,
       speed: '0.8 m/s',
       thermalPeak: '84.6°C',
-      x: 84,
-      y: 35,
+      x: 88,
+      y: 41,
       sceneType: 'thermal',
       aiTag: '红外测温超限 84.6°C'
     },
@@ -129,8 +129,8 @@ window.PORTAL_DATA = (function () {
       taskProgress: 65,
       speed: '0.7 m/s',
       thermalPeak: '46.8°C',
-      x: 62,
-      y: 33,
+      x: 68,
+      y: 39,
       sceneType: 'helmet',
       aiTag: '安全帽/反光衣实时检测中'
     },
@@ -150,8 +150,8 @@ window.PORTAL_DATA = (function () {
       taskProgress: 86,
       speed: '0.9 m/s',
       thermalPeak: '29.4°C',
-      x: 31,
-      y: 74,
+      x: 39,
+      y: 80,
       sceneType: 'gauge',
       aiTag: '数字表计 0.62 MPa · 卷帘门闭合'
     },
@@ -171,8 +171,8 @@ window.PORTAL_DATA = (function () {
       taskProgress: 100,
       speed: '0.0 m/s',
       thermalPeak: '28.0°C',
-      x: 24,
-      y: 38,
+      x: 36,
+      y: 44,
       sceneType: 'standby',
       aiTag: '充电桩对接正常 · 随时可调度'
     },
@@ -192,8 +192,8 @@ window.PORTAL_DATA = (function () {
       taskProgress: 41,
       speed: '0.0 m/s',
       thermalPeak: '--',
-      x: 66,
-      y: 76,
+      x: 68,
+      y: 81,
       sceneType: 'offline',
       aiTag: '无线回传信号中断 · 已派运维工单'
     }

@@ -305,11 +305,11 @@
       function renderComplianceChart() {
         const data = D.weeklyTrend;
         const svgEl = document.getElementById('insComplianceChart');
-        const left = 42, right = 568, top = 26, bottom = 192, h = bottom - top;
+        const left = 42, right = 568, top = 28, bottom = 194, h = bottom - top;
         const step = (right - left) / data.length;
-        const maxV = 12;
+        const maxV = 16;
 
-        const grids = [0, 4, 8, 12].map(v => {
+        const grids = [0, 4, 8, 12, 16].map(v => {
           const y = bottom - (v / maxV) * h;
           return `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#EDF2F7"/>
                   <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#9CA3AF" font-size="10">${v}</text>`;
@@ -330,9 +330,10 @@
           return `${parts}<text x="${x + bw/2}" y="${bottom + 18}" text-anchor="middle" fill="#6B7280" font-size="11">${d.label}</text>`;
         }).join('');
 
-        const pts = data.map((d, i) => `${left + i * step + step * 0.49},${bottom - ((d.rate - 90) / 10) * h}`).join(' ');
+        const rateY = rate => top + 44 - ((rate - 92) / 8) * 38;
+        const pts = data.map((d, i) => `${left + i * step + step * 0.49},${rateY(d.rate)}`).join(' ');
         const dots = data.map((d, i) => {
-          const x = left + i * step + step * 0.49, y = bottom - ((d.rate - 90) / 10) * h;
+          const x = left + i * step + step * 0.49, y = rateY(d.rate);
           return `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff" stroke="#16A34A" stroke-width="2"/>
                   <text x="${x}" y="${y - 8}" text-anchor="middle" fill="#16A34A" font-size="10" font-weight="600">${d.rate}%</text>`;
         }).join('');
@@ -369,7 +370,7 @@
           <defs><linearGradient id="thArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EF4444" stop-opacity="0.18"/><stop offset="100%" stop-color="#EF4444" stop-opacity="0.01"/></linearGradient></defs>
           ${grids}
           <line x1="${left}" y1="${thY}" x2="${right}" y2="${thY}" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="6 4"/>
-          <text x="${right}" y="${thY - 5}" text-anchor="end" fill="#DC2626" font-size="10" font-weight="600">预警阈值 ${item.threshold}°C</text>
+          <text x="${left + 6}" y="${thY - 6}" text-anchor="start" fill="#DC2626" font-size="10" font-weight="600">预警阈值 ${item.threshold}°C</text>
           <polygon points="${area}" fill="url(#thArea)"/>
           <polyline fill="none" stroke="#165DFF" stroke-width="2.2" points="${pts}"/>
           ${dots}
