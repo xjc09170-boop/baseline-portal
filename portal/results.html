@@ -242,8 +242,8 @@
     .ev-info-bot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--c-text-3); }
 
     /* 视角 2：按点位跨轮次对比 */
-    .trend-panel { flex: 0.92; min-height: 0; }
-    .compare-panel { flex: 1.08; min-height: 0; }
+    .trend-panel { flex: 1.15; min-height: 0; }
+    .compare-panel { flex: 0.85; min-height: 0; }
     .trend-stage {
       flex: 1;
       min-height: 0;
@@ -693,12 +693,13 @@
 
     function renderNumericTrendSvg(pt) {
       const samples = pt.samples;
-      const W = 760, H = 185, padL = 46, padR = 26, padT = 22, padB = 28;
+      const W = 760, H = 205, padL = 56, padR = 30, padT = 24, padB = 28;
+      const plotL = padL + 32, plotR = W - padR - 22;
       const vals = samples.map(s => s.num);
       const maxVal = Math.max(...vals, pt.threshold || 0) * 1.12;
       const minVal = Math.max(0, Math.min(...vals) * 0.82);
       const span = Math.max(1, maxVal - minVal);
-      const xAt = i => padL + (samples.length === 1 ? (W - padL - padR) / 2 : (i / (samples.length - 1)) * (W - padL - padR));
+      const xAt = i => plotL + (samples.length === 1 ? (plotR - plotL) / 2 : (i / (samples.length - 1)) * (plotR - plotL));
       const yAt = v => padT + (1 - (v - minVal) / span) * (H - padT - padB);
 
       const coords = samples.map((s, i) => ({ x: xAt(i), y: yAt(s.num), s }));
