@@ -198,7 +198,7 @@
       wall.innerHTML = list.map(r => {
         const mode = camModes[r.id] || 'visible';
         const svgStr = S.renderCameraSvg(r.sceneType, mode, `${r.shortName} · ${r.checkpoint} · ${r.signal}`)
-          .replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
+          .replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" ');
         return `
           <article class="cam-tile ${r.id === selectedId ? 'selected' : ''}" data-pick="${r.id}">
             <div class="cam-head">

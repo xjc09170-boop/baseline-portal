@@ -195,7 +195,7 @@
       document.getElementById('detailId').textContent = `${a.id} · 置信度 ${a.confidence}`;
 
       const svgStr = S.renderCameraSvg(a.sceneType, spectrum, `${a.robotName} · ${a.pointName} · ${a.time}`)
-        .replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
+        .replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" ');
 
       document.getElementById('detailBody').innerHTML = `
         <div class="al-detail-grid">
