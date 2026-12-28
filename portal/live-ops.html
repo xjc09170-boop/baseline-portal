@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>实时监控 · 巡检智控平台（业务前台）</title>
-  <link rel="stylesheet" href="portal-shell.css" />
+  <link rel="stylesheet" href="portal-shell.css?v=20261228" />
   <style>
     .live-grid {
       flex: 1; min-height: 0;
@@ -164,8 +164,8 @@
     </section>
   </main>
 
-  <script src="portal-data.js"></script>
-  <script src="portal-shell.js"></script>
+  <script src="portal-data.js?v=20261228"></script>
+  <script src="portal-shell.js?v=20261228"></script>
   <script>
   (function () {
     const D = window.PORTAL_DATA;
@@ -216,7 +216,7 @@
                 <button class="c-btn c-btn-sm ${mode==='visible'?'c-btn-primary':''}" data-mode="${r.id}:visible">可见光</button>
                 <button class="c-btn c-btn-sm ${mode==='ir'?'c-btn-primary':''}" data-mode="${r.id}:ir">红外</button>
                 <button class="c-btn c-btn-sm" data-snap="${r.id}">抓拍</button>
-                <a class="c-btn c-btn-sm" href="../遥操页面（D2MAX）.html">遥操</a>
+                ${D.loadState().role === 'director' ? '' : `<a class="c-btn c-btn-sm" href="../遥操页面（D2MAX）.html?robot=${encodeURIComponent(r.id)}">遥操</a>`}
               </div>
             </div>
           </article>
