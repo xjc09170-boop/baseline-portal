@@ -850,7 +850,7 @@ window.PORTAL_DATA = (function () {
   }
 
   return {
-    sites, overviewStats,
+    sites, roles, overviewStats,
     zones,
     robots,
     executionRecords:currentRuns, today, asOf, shiftDay, runsFor, summarize, getSlots, lanes, alarmsFor, pct,
