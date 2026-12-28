@@ -246,14 +246,22 @@
 
     function renderRoi() {
       const p = periods[curP];
-      document.getElementById('alarmStats').innerHTML=['人员防护','通道占道','设备测温','卷帘门'].map((name,i)=>{
-        const list=p.alarms.filter(a=>a.robotId===['D2-03','D2-02','D2-01','D2-04'][i]);
-        return `<tr><td>${name}</td><td>${list.length} 起</td><td>${distribution(list)}</td><td>${positive(list)}</td><td>${list.filter(a=>a.status==='pending').length}</td></tr>`;
+      const catGroups = [
+        { name: '人员安全防护', match: a => a.category === '人员安全防护' || /安全帽|反光衣|防尘/.test(a.algorithm || '') },
+        { name: '通道与秩序治理', match: a => a.category === '通道与秩序治理' || /叉车|通道|车牌/.test(a.algorithm || '') },
+        { name: '设备状态与测温', match: a => a.category === '设备状态与测温' && !/卷帘门/.test(a.algorithm || '') },
+        { name: '门禁与消防状态', match: a => /卷帘门|明火|烟雾|抽烟/.test(a.algorithm || '') || a.category === '消防与环境安全' }
+      ];
+      document.getElementById('alarmStats').innerHTML = catGroups.map(g => {
+        const list = p.alarms.filter(g.match);
+        return `<tr><td>${g.name}</td><td>${list.length} 起</td><td>${distribution(list)}</td><td>${positive(list)}</td><td>${list.filter(a=>a.status==='pending').length}</td></tr>`;
       }).join('');
       renderTrend();
       const cfg = D.loadState().roiConfig;
       const eqHours = Math.round(p.runHours * cfg.factor);
       const savedYuan = Math.round(eqHours * cfg.hourlyWage).toLocaleString('zh-CN');
+      const reviewedCnt = p.alarms.filter(a => a.status !== 'pending').length;
+      const pendingCnt = p.alarms.length - reviewedCnt;
 
       document.getElementById('roiRow').innerHTML = `
         <div class="roi-box">
@@ -262,9 +270,9 @@
           <em>已完成 / 已启动　${p.rounds}</em>
         </div>
         <div class="roi-box">
-          <div class="roi-box-head"><span>巡检告警与复核正报率</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
+          <div class="roi-box-head"><span>AI 告警与复核正报率</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
           <b>${p.hazards}<small>起 · 正报率 ${p.posRate}</small></b>
-          <em style="color:var(--c-text-2)">${p.lvText}</em>
+          <em style="color:var(--c-text-2)">已复核 ${reviewedCnt} · 待复核 ${pendingCnt}（${p.lvText}）</em>
         </div>
         <div class="roi-box">
           <div class="roi-box-head"><span>机器人自主运行与里程</span><span class="c-badge neutral" style="height:18px;font-size:10px;">客观统计</span></div>
@@ -295,9 +303,12 @@
         const from=D.shiftDay(D.today,1-days+Math.floor(i*days/7));
         const to=D.shiftDay(D.today,Math.floor((i+1)*days/7)-days);
         const subset=records.filter(r=>r.date>=from&&r.date<=to);
-        const count=lane=>subset.filter(r=>r.laneKey===lane&&r.alertId).length;
+        const subAlarms=D.alarmsFor(subset);
         return {label:from.slice(5)+(from===to?'':'起'),rate:D.summarize(subset).rate,
-          ehs:count('PL-03'),channel:count('PL-02'),equipment:count('PL-01'),fire:count('PL-04')};
+          ehs:subAlarms.filter(a=>a.category==='人员安全防护').length,
+          channel:subAlarms.filter(a=>a.category==='通道与秩序治理').length,
+          equipment:subAlarms.filter(a=>a.category==='设备状态与测温'&&!/卷帘门/.test(a.algorithm||'')).length,
+          fire:subAlarms.filter(a=>/卷帘门|明火|烟雾|抽烟/.test(a.algorithm||'')||a.category==='消防与环境安全').length};
       });
       const svg = document.getElementById('trendSvg');
       const left = 44, right = 648, top = 30, bottom = 198, h = bottom - top;

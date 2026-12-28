@@ -488,15 +488,17 @@
         </div>
         <div class="c-tabs" id="highlightTabs">
           <button type="button" class="c-tab active" data-hl="">全部轮次</button>
-          <button type="button" class="c-tab" data-hl="ok">突出正常</button><button type="button" class="c-tab" data-hl="bad">突出异常</button>
-          <button type="button" class="c-tab" data-hl="interrupted">突出中断</button>
+          <button type="button" class="c-tab" data-hl="ok">仅看正常</button>
+          <button type="button" class="c-tab" data-hl="bad">仅看异常</button>
+          <button type="button" class="c-tab" data-hl="interrupted">仅看中断</button>
         </div>
         <select class="c-select" id="robotSelect" style="height:32px;">
           <option value="">全部机器狗</option>
         </select>
-        <select class="c-select" id="mapSelect" style="height:32px;max-width:180px;">
-          <option value="">全部关联地图</option>
+        <select class="c-select" id="mapSelect" style="height:32px;max-width:170px;">
+          <option value="">全部巡检区域</option>
         </select>
+        <input class="c-input" id="kwInput" placeholder="搜索任务 / 编号 / 设备" style="width:175px;height:32px;" />
       </div>
       <div class="lt-right">
         <div class="lane-legend">
@@ -551,6 +553,7 @@
     let highlight = ['bad','ok'].includes(params.get('quality'))?params.get('quality'):'';
     let filterRobot = '';
     let filterMap = '';
+    let filterKw = '';
 
     let drawerRunId = '';
     let drawerTab = 'video';
@@ -566,7 +569,14 @@
     const robotSelect = document.getElementById('robotSelect');
     D.robots.forEach(r => robotSelect.insertAdjacentHTML('beforeend', `<option value="${r.id}">${r.shortName}</option>`));
     const mapSelect = document.getElementById('mapSelect');
-    [...new Set(LANE_DEFS.map(l => l.mapName))].forEach(m => mapSelect.insertAdjacentHTML('beforeend', `<option value="${m}">${m}</option>`));
+    const seenMaps = new Map();
+    LANE_DEFS.forEach(l => {
+      if (!seenMaps.has(l.mapName)) {
+        const pl = D.getPlans().find(p => p.mapName === l.mapName);
+        seenMaps.set(l.mapName, pl?.zoneName || l.mapName);
+      }
+    });
+    seenMaps.forEach((zoneLabel, m) => mapSelect.insertAdjacentHTML('beforeend', `<option value="${m}">${zoneLabel}</option>`));
 
     function parseDurationSec(mmss) {
       const [m, s] = String(mmss || '20:00').split(':').map(Number);
@@ -583,9 +593,15 @@
     }
 
     function visibleLanes() {
+      const kw = filterKw.trim().toLowerCase();
       return LANE_DEFS.filter(l => {
         if (filterRobot && l.robotId !== filterRobot) return false;
         if (filterMap && l.mapName !== filterMap) return false;
+        if (kw) {
+          const hitLane = `${l.name} ${l.robotName} ${l.mapName}`.toLowerCase().includes(kw);
+          const hitRun = ALL_RUNS.some(r => r.laneKey === l.key && `${r.id} ${r.planName}`.toLowerCase().includes(kw));
+          if (!hitLane && !hitRun) return false;
+        }
         return true;
       });
     }
@@ -597,12 +613,14 @@
       return 'ok';
     }
 
-    function isDimmed(r) {
-      if (!highlight) return false;
-      if(highlight==='ok')return runClass(r)!=='ok';
-      if (highlight === 'bad') return r.alertCount === 0;
-      if (highlight === 'interrupted') return r.status !== '已中断';
-      return false;
+    function matchesFilter(r) {
+      const kw = filterKw.trim().toLowerCase();
+      if (kw && !`${r.id} ${r.planName} ${r.robotName} ${r.mapName}`.toLowerCase().includes(kw)) return false;
+      if (!highlight) return true;
+      if (highlight === 'ok') return runClass(r) === 'ok';
+      if (highlight === 'bad') return r.alertCount > 0;
+      if (highlight === 'interrupted') return r.status === '已中断';
+      return true;
     }
 
     function renderStats(runs) {
@@ -648,7 +666,7 @@
     function render7DaySwimlane() {
       const lanes = visibleLanes();
       const laneKeys = new Set(lanes.map(l => l.key));
-      const scopedRuns = ALL_RUNS.filter(r => laneKeys.has(r.laneKey));
+      const scopedRuns = ALL_RUNS.filter(r => laneKeys.has(r.laneKey) && matchesFilter(r));
       renderStats(scopedRuns);
 
       document.getElementById('dayStepper').hidden = true;
@@ -685,14 +703,14 @@
             <div class="wl-cell ${d.isToday ? 'today' : ''}">
               ${cellRuns.map(r => {
                 const cls = runClass(r);
-                const dim = isDimmed(r) ? 'dim' : '';
-                const dotColor = cls === 'bad' ? '#FDA4AF' : cls === 'interrupted' ? '#FDE68A' : cls === 'running' ? '#7DD3FC' : '#6EE7B7';
-                const tag = cls === 'bad' ? '!' : cls === 'interrupted' ? '中断' : cls === 'running' ? (r.alertCount?'在巡 !':'在巡') : '';
+                const hasDualAlert = cls === 'running' && r.alertCount > 0;
+                const dotColor = hasDualAlert ? '#FB7185' : cls === 'bad' ? '#FDA4AF' : cls === 'interrupted' ? '#FDE68A' : cls === 'running' ? '#7DD3FC' : '#6EE7B7';
+                const tag = cls === 'bad' ? '!' : cls === 'interrupted' ? '中断' : cls === 'running' ? (r.alertCount?'在巡·异常!':'在巡') : '';
                 return `
-                  <button type="button" class="run-chip ${cls} ${dim}" data-run-id="${r.id}">
+                  <button type="button" class="run-chip ${cls}" style="${hasDualAlert?'border-color:#FB7185;box-shadow:0 0 12px rgba(244,63,94,0.45);':''}" data-run-id="${r.id}">
                     <span class="chip-dot" style="background:${dotColor}"></span>
                     <span>${r.startTime}</span>
-                    ${tag ? `<span style="font-size:9.5px;">${tag}</span>` : ''}
+                    ${tag ? `<span style="font-size:9.5px;${hasDualAlert?'color:#FDA4AF;':''}">${tag}</span>` : ''}
                   </button>
                 `;
               }).join('')}
@@ -744,7 +762,7 @@
       const lanes = visibleLanes();
       const laneKeys = new Set(lanes.map(l => l.key));
       const dayObj = DAYS_7[activeDayIdx];
-      const scopedRuns = ALL_RUNS.filter(r => laneKeys.has(r.laneKey) && r.dayIdx === activeDayIdx);
+      const scopedRuns = ALL_RUNS.filter(r => laneKeys.has(r.laneKey) && r.dayIdx === activeDayIdx && matchesFilter(r));
       renderStats(scopedRuns);
 
       document.getElementById('dayStepper').hidden = false;
@@ -774,11 +792,11 @@
               ${dayObj.isToday ? `<div class="now-line" style="left:${nowLeftPct}%;" title="当前时间 16:30"></div>` : ''}
               ${laneRuns.map(r => {
                 const cls = runClass(r);
-                const dim = isDimmed(r) ? 'dim' : '';
+                const hasDualAlert = cls === 'running' && r.alertCount > 0;
                 const leftPct = timeToPct(r.startTime);
-                const statusLabel = cls === 'bad' ? `异常 ${r.alertCount}` : cls === 'interrupted' ? '中断' : cls === 'running' ? (r.alertCount?'在巡 !':'在巡') : '正常';
+                const statusLabel = cls === 'bad' ? `异常 ${r.alertCount}` : cls === 'interrupted' ? '中断' : cls === 'running' ? (r.alertCount?'在巡·异常!':'在巡') : '正常';
                 return `
-                  <button type="button" class="track-pill ${cls} ${dim}" style="left:${leftPct}%;" data-run-id="${r.id}">
+                  <button type="button" class="track-pill ${cls}" style="left:${leftPct}%;${hasDualAlert?'border-color:#FB7185;box-shadow:0 0 14px rgba(244,63,94,0.45);':''}" data-run-id="${r.id}">
                     <div class="tp-top"><span>${r.startTime}</span><span>${statusLabel}</span></div>
                     <div class="tp-bot">${r.pointsDone} 点</div>
                   </button>
