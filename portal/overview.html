@@ -767,6 +767,7 @@
     function renderLeftHud() {
       const site = D.sites.find(s => s.id === D.loadState().siteId) || D.sites[0];
       const pending = hudAlerts.filter(a => a.status === 'pending');
+      const devOfflineCnt = hudAlerts.filter(a => a.source === '设备告警').length;
       const urgentCnt = pending.filter(a => a.level === '紧急').length;
       const warnCnt = pending.filter(a => a.level === '警告').length;
       const day=D.summarize(D.executionRecords);
@@ -778,10 +779,10 @@
       document.getElementById('sbRuns').textContent=`已启动 ${day.total} · 在巡 ${day.running} · 中断 ${day.interrupted}`;
 
       document.getElementById('ovMacroKpis').innerHTML = `
-        <div class="kpi-mini"><span>在线机器人</span><b>${k.robotsOnline}<small style="display:inline;font-size:12px;"> / ${k.robotsTotal} 台</small></b><small>巡检 ${k.robotsPatrolling} · 待命 ${D.robots.filter(r=>r.status==="idle").length} · 充电 ${k.robotsCharging}</small></div>
-        <div class="kpi-mini"><span>今日排班完成率</span><b style="color:var(--c-mint)">${k.patrolRate}%</b><small>已完成 ${k.roundsDone}/${k.roundsPlanned} 轮</small></div>
-        <div class="kpi-mini"><span>待复核告警</span><b style="color:${pending.length?'var(--c-red)':'var(--c-mint)'}">${pending.length} 项</b><small>紧急 ${urgentCnt} · 警告 ${warnCnt}</small></div>
-        <div class="kpi-mini"><span>纳管巡检点位</span><b>${k.pointsCovered}</b><small>覆盖 6 大生产区域</small></div>
+        <div class="kpi-mini"><span>在线机器人</span><b>${k.robotsOnline}<small style="display:inline;font-size:12px;"> / ${k.robotsTotal} 台</small></b><small>巡检 ${k.robotsPatrolling} · 充电 ${k.robotsCharging}${devOfflineCnt ? ` · <span style="color:var(--c-red)">离线 ${devOfflineCnt}</span>` : ''}</small></div>
+        <div class="kpi-mini"><span>今日排班进度</span><b style="color:var(--c-mint)">${k.patrolRate}%</b><small>已完成 ${k.roundsDone}/${k.roundsPlanned} 轮 · 中断 ${day.interrupted}</small></div>
+        <div class="kpi-mini"><span>异常与待复核</span><b style="color:${(pending.length+devOfflineCnt)?'var(--c-red)':'var(--c-mint)'}">${pending.length} 待复核${devOfflineCnt ? ` · ${devOfflineCnt} 离线` : ''}</b><small>AI 紧急 ${urgentCnt} · 警告 ${warnCnt}</small></div>
+        <div class="kpi-mini"><span>纳管巡检点位</span><b>${k.pointsCovered}</b><small>覆盖 ${D.zones.length} 个业务区域</small></div>
       `;
 
       document.getElementById('hudAlertList').innerHTML = hudAlerts.map(a => {
@@ -795,7 +796,13 @@
               <time>${a.time}</time>
             </div>
             <p>${a.title}</p>
-            <div class="hud-alert-meta"><span>${a.robotName} · ${a.zoneName}</span><span>${a.statusLabel}</span></div>
+            <div class="hud-alert-meta">
+              <span>${a.robotName} · ${a.zoneName}</span>
+              <span style="display:inline-flex;align-items:center;gap:8px;">
+                <span>${a.statusLabel}</span>
+                <a href="alerts.html?id=${a.id}" style="color:var(--c-cyan);font-weight:600;" onclick="event.stopPropagation()">去复核 ›</a>
+              </span>
+            </div>
           </article>
         `;
       }).join('');
@@ -981,6 +988,7 @@
 
     document.getElementById('simAlertBtn').onclick = () => {
       if (simDone || D.getAlerts().some(a=>a.id.startsWith("AL-SIM"))) { S.toast('演练紧急告警已触发，可点击前往「告警中心」体验告警复核'); return; }
+      if (D.loadState().role === 'director') { S.toast('当前为厂长只读视角，切换值班员或主管可触发告警演练'); return; }
       simDone = true;
       hudAlerts.unshift({
         date:D.today,id: 'AL-SIM-'+D.today, sceneType:'safety', hasDualSpectrum:false, pointName:'冲压车间东侧', desc:'模拟烟雾告警，仅用于演练。', reading:'检测到烟雾', confidence:'演练', linkage:[], timeline:[], source: 'AI 告警', level: '紧急',
@@ -997,7 +1005,13 @@
       S.toast('【紧急告警演练】D2 Max-03 识别异常烟雾 → 四合一载荷自动语音告警 + 推飞书！');
     };
 
-    const briefHead=document.querySelector('#briefHead'), runs=document.querySelector('#briefRuns');
+    function applyRoleOverview() {
+      const isDir = D.loadState().role === 'director';
+      const simBtn = document.getElementById('simAlertBtn');
+      if (simBtn) simBtn.hidden = isDir;
+    }
+    window.addEventListener('portal-role-change', applyRoleOverview);
+    applyRoleOverview();
     let previousAuto, previousDistance;
     function briefing(on){
       if(on===document.body.classList.contains('briefing')) return;

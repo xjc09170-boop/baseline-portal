@@ -1131,6 +1131,7 @@
     document.getElementById('nextDayBtn').onclick = () => { if (activeDayIdx < DAYS_7.length - 1) { activeDayIdx++; renderMain(); } };
     robotSelect.onchange = () => { filterRobot = robotSelect.value; renderMain(); };
     mapSelect.onchange = () => { filterMap = mapSelect.value; renderMain(); };
+    document.getElementById('kwInput').oninput = e => { filterKw = e.target.value; renderMain(); };
     document.getElementById('drawerScrim').onclick = closeDrawer;
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerRunId) closeDrawer(); });
 

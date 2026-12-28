@@ -97,7 +97,7 @@
           <div class="c-panel-head">
             <div class="c-panel-title"><i class="c-dot online"></i>双光监控 · 模拟 <span class="sub">点击画面切换设备</span></div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <button class="c-btn c-btn-sm" id="fleetBtn">在勤设备 · 6</button><div class="c-tabs" id="splitTabs">
+              <button class="c-btn c-btn-sm" id="fleetBtn">全部设备 · 6（4 巡检 / 1 离线）</button><div class="c-tabs" id="splitTabs">
                 <button class="c-tab active" data-split="4">四分屏</button>
                 <button class="c-tab" data-split="1">单屏聚焦</button>
               </div>
@@ -321,13 +321,24 @@
       selectedId = id;
       document.getElementById('ctrlRobotSelect').value = id;
       const r = activeRobots.find(x => x.id === id);
-      document.getElementById('ctrlRobotBadge').textContent = `当前控制：${r ? r.shortName : ''}`;
-      const offline=r.status==='offline';
-      document.querySelectorAll('.ctrl-panel button,#pickModeBtn,#ctrlVoiceSelect').forEach(b=>b.disabled=offline);
-      document.querySelector('.ctrl-panel a').hidden=offline;
-      if(offline)document.getElementById('ctrlRobotBadge').textContent=r.shortName+' · 离线，控制已停用';
+      const isReadonly = D.loadState().role === 'director';
+      const offline = r.status === 'offline';
+      const locked = offline || isReadonly;
+      document.getElementById('ctrlRobotBadge').textContent = isReadonly
+        ? `当前查看：${r ? r.shortName : ''}（厂长只读视角，已停用操控）`
+        : offline
+          ? `${r.shortName} · 离线，控制已停用`
+          : `当前控制：${r ? r.shortName : ''}`;
+      document.querySelectorAll('.ctrl-panel button,#pickModeBtn,#ctrlVoiceSelect').forEach(b => b.disabled = locked);
+      const teleopLink = document.querySelector('.ctrl-panel a');
+      if (teleopLink) {
+        teleopLink.hidden = locked;
+        teleopLink.href = `../遥操页面（D2MAX）.html?robot=${encodeURIComponent(r.id)}`;
+      }
       renderWall(); renderMiniMap(); renderTelemetry();
     }
+
+    window.addEventListener('portal-role-change', () => { selectRobot(selectedId); });
 
     document.getElementById('ctrlRobotSelect').innerHTML = activeRobots.map(r => `<option value="${r.id}">${r.shortName} · ${r.statusText}</option>`).join('');
     document.getElementById('ctrlRobotSelect').value = selectedId;
@@ -365,7 +376,7 @@
 
     const fleet=document.createElement('div');
     fleet.className='c-modal-mask';fleet.hidden=true;
-    fleet.innerHTML=`<div class="c-modal" style="width:min(960px,96%)"><div class="c-modal-head"><h3>在勤设备　·　5 台在线 / 6 台</h3><button class="c-modal-close">×</button></div>
+    fleet.innerHTML=`<div class="c-modal" style="width:min(960px,96%)"><div class="c-modal-head"><h3>全部纳管设备 · 5 台在线（4 巡检 / 1 充电）· 1 台离线</h3><button class="c-modal-close">×</button></div>
       <div class="c-modal-body"><table class="c-table"><thead><tr><th>机器人</th><th>运行状态</th><th>位置</th><th>电量</th><th>健康度</th><th>今日里程</th><th></th></tr></thead>
       <tbody>${activeRobots.map(r=>`<tr><td>${r.name}</td><td>${r.statusText}</td><td>${r.zoneName}</td><td>${r.battery}%</td><td>${r.health}</td><td>${r.todayKm} km</td><td><button class="c-btn c-btn-sm" data-focus="${r.id}">${r.status==='offline'?'查看状态':'查看实况'}</button></td></tr>`).join('')}</tbody></table></div></div>`;
     document.body.append(fleet);
