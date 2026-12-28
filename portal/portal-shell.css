@@ -333,6 +333,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .c-badge.warning { background: rgba(146, 64, 14, 0.45); color: #FDE68A; border-color: rgba(251, 191, 36, 0.42); }
 .c-badge.success { background: rgba(6, 78, 59, 0.48); color: #6EE7B7; border-color: rgba(52, 211, 153, 0.4); }
 .c-badge.info { background: rgba(14, 74, 117, 0.58); color: #7DD3FC; border-color: rgba(56, 189, 248, 0.42); }
+.c-badge.confirmed { background: rgba(91, 33, 182, 0.44); color: #DDD6FE; border-color: rgba(167, 139, 250, 0.55); }
 .c-badge.neutral { background: rgba(30, 52, 74, 0.65); color: #9CB8CC; border-color: rgba(148, 163, 184, 0.28); }
 
 .c-dot {

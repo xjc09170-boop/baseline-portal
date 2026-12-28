@@ -166,7 +166,7 @@
 
       document.getElementById('alList').innerHTML = list.length ? list.map(a => {
         const lCls = D.levelBadgeClass(a.level);
-        const sCls = a.status === 'pending' ? 'warning' : ['device','false'].includes(a.status) ? 'neutral' : 'success';
+        const sCls = a.status === 'pending' ? 'warning' : ['device','false'].includes(a.status) ? 'neutral' : 'confirmed';
         return `
           <article class="al-row lv-${a.level} ${a.id === selectedId ? 'active' : ''}" data-aid="${a.id}">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -235,7 +235,7 @@
               <span class="c-badge ${D.levelBadgeClass(a.level)}">${a.level}</span>
               <span class="c-badge neutral">${a.source}</span>
               <span class="c-badge info">${a.category}</span>
-              <span class="c-badge ${a.status==='pending'?'warning':['device','false'].includes(a.status)?'neutral':'success'}">${a.statusLabel}</span>
+              <span class="c-badge ${a.status==='pending'?'warning':['device','false'].includes(a.status)?'neutral':'confirmed'}">${a.statusLabel}</span>
             </div>
             <p style="font-size:12.5px;color:var(--c-text-2);line-height:1.6;flex:none;">${a.desc}</p>
             <div class="al-meta-grid" style="flex:none;">
@@ -251,9 +251,9 @@
               </div>
             </div>
             <div class="al-dispose">
-              ${device?'<span>设备状态以通信链路为准</span>':a.status==='pending'?`
+              ${device?'<span>设备状态以通信链路为准</span>':a.status==='pending'?(D.loadState().role==='director'?'<span style="color:var(--c-text-3);">当前为厂长只读视角，切回值班员或主管可人工复核</span>':`
                 <input class="c-input" id="disposeNote" maxlength="160" placeholder="复核备注（选填）">
-                <div style="display:flex;gap:8px"><button class="c-btn c-btn-primary" id="btnConfirm">确认正报</button><button class="c-btn" id="btnFalse">标为误报</button></div>`:
+                <div style="display:flex;gap:8px"><button class="c-btn c-btn-primary" id="btnConfirm">确认正报</button><button class="c-btn" id="btnFalse">标为误报</button></div>`):
                 '<div id="reviewed" style="overflow-wrap:anywhere"></div>'}
               ${a.runId?`<a class="c-btn" href="results.html?date=${a.date}&run=${a.runId}&evidence=${a.id}">定位本轮录像</a>`:''}
               <a class="c-btn" href="live-ops.html?robot=${a.robotId}">${device?'查看设备状态':'查看现场'}</a>
@@ -263,7 +263,7 @@
       `;
       const note=document.getElementById('disposeNote');
       const reviewed=document.getElementById('reviewed');
-      if(reviewed) reviewed.textContent=[a.reviewTime,a.statusLabel,a.note].filter(Boolean).join(' · ');
+      if(reviewed) reviewed.textContent=[a.reviewer,a.reviewTime,a.statusLabel,a.note].filter(Boolean).join(' · ');
       function changeSpectrum(mode){
         const draft=note?.value;
         spectrum=mode;renderDetail();
@@ -273,13 +273,16 @@
       document.getElementById('spVis')?.addEventListener('click',()=>changeSpectrum('visible'));
       function review(status,statusLabel){
         const reviewTime=new Date().toLocaleString('zh-CN');
-        D.saveState({alertStatuses:{[a.id]:{status,statusLabel,note:note.value.trim(),reviewTime}}});
+        const curRole=(D.roles||[]).find(r=>r.id===D.loadState().role)?.name||'中控值班员';
+        D.saveState({alertStatuses:{[a.id]:{status,statusLabel,reviewer:curRole,note:note.value.trim(),reviewTime}}});
         S.toast('复核已记录 · '+statusLabel);
         S.updatePendingBadges();renderKpis();renderList();renderDetail();
       }
-      document.getElementById('btnConfirm')?.addEventListener('click',()=>review('confirmed','正报'));
-      document.getElementById('btnFalse')?.addEventListener('click',()=>review('false','误报'));
+      document.getElementById('btnConfirm')?.addEventListener('click',()=>review('confirmed','已确认正报'));
+      document.getElementById('btnFalse')?.addEventListener('click',()=>review('false','已标误报'));
     }
+
+    window.addEventListener('portal-role-change', () => { renderDetail(); });
 
     document.getElementById('sourceTabs').addEventListener('click', e => {
       const b = e.target.closest('.c-tab');
