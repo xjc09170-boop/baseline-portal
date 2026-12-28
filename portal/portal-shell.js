@@ -42,6 +42,14 @@ window.PORTAL_SHELL = (function () {
     const siteOptions = window.PORTAL_DATA.sites.map(s =>
       `<option value="${s.id}" ${s.id==="plant-2"?"disabled":""}${s.id === state.siteId ? ' selected' : ''}>${s.shortName}${s.id==='plant-2'?'（暂无数据）':''}</option>`
     ).join('');
+    const roleList = window.PORTAL_DATA.roles || [
+      { id: 'supervisor', name: '巡检主管' },
+      { id: 'operator', name: '中控值班员' },
+      { id: 'director', name: '厂长（只读）' }
+    ];
+    const roleOptions = roleList.map(r =>
+      `<option value="${r.id}" ${r.id === state.role ? 'selected' : ''}>视角：${r.name}</option>`
+    ).join('');
 
     const html = `
       <header class="cmd-topbar">
@@ -62,6 +70,7 @@ window.PORTAL_SHELL = (function () {
           `).join('')}
         </nav>
         <div class="cmd-topbar-right">
+          <select class="cmd-site-select" id="portalRoleSelect" title="按岗位切换业务视图与操控权限" aria-label="切换岗位视角" style="max-width:144px;">${roleOptions}</select>
           <select class="cmd-site-select" id="portalSiteSelect" title="二期厂区暂无演示数据" aria-label="切换厂区">${siteOptions}</select>
           <div class="cmd-clock"><b id="cmdClock">--:--:--</b><small id="cmdDate">----</small></div>
           <button class="cmd-icon-btn" id="cmdFullscreenBtn" title="全屏切换">${svg('fullscreen')}</button>
@@ -88,6 +97,14 @@ window.PORTAL_SHELL = (function () {
     document.getElementById('cmdFullscreenBtn')?.addEventListener('click', () => {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
       else document.exitFullscreen?.();
+    });
+
+    document.getElementById('portalRoleSelect')?.addEventListener('change', e => {
+      const roleId = e.target.value;
+      window.PORTAL_DATA.saveState({ role: roleId });
+      const roleObj = roleList.find(r => r.id === roleId);
+      toast(`已切换至「${roleObj ? roleObj.name : roleId}」视角`);
+      window.dispatchEvent(new CustomEvent('portal-role-change', { detail: { role: roleId } }));
     });
 
     document.getElementById('portalSiteSelect')?.addEventListener('change', e => {

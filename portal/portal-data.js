@@ -348,8 +348,8 @@ window.PORTAL_DATA = (function () {
       status: 'device', statusLabel: '通信中断',
       sceneType: 'offline', hasDualSpectrum: false,
       linkage: [
-        { name: '推送运维工程师企业消息', status: 'success', time: '16:15:10' },
-        { name: '自动安排备勤犬接管 18:00 班次', status: 'success', time: '16:15:12' }
+        { name: '推送设备离线通知至运维飞书群', status: 'success', time: '16:15:10' },
+        { name: '自动暂停 D2 Max-06 当前危化库任务', status: 'success', time: '16:15:12' }
       ],
       timeline: [
         { time: '16:15:08', text: 'D2 Max-06 无线回传心跳超时', done: true },
@@ -594,7 +594,7 @@ window.PORTAL_DATA = (function () {
         { d: '12-24', v: 69.2 }, { d: '12-25', v: 72.1 }, { d: '12-26', v: 76.4 },
         { d: '今日',  v: 84.6 }
       ],
-      insight: '近 5 日呈持续爬升趋势，今日突破 75°C 预警红线至 84.6°C（触发「紧急」告警），建议安排夜间检修窗口紧固母排螺栓。'
+      insight: '12-26 测得 76.4°C 已首次超出 75°C 预警阈值，今日续升至 84.6°C（连续第 2 日超限，红外精度 ±2°C），建议结合现场双光证据安排电气排查。'
     },
     compressor2: {
       name: '2# 螺杆空压机驱动端轴承',
@@ -630,12 +630,19 @@ window.PORTAL_DATA = (function () {
     '【夜间安防】巡检机器人正在执行夜间安防巡逻，请注意规范作业。'
   ];
 
+  const roles = [
+    { id: 'supervisor', name: '巡检主管', desc: '默认月历排班 · 可启停计划与复核' },
+    { id: 'operator', name: '中控值班员', desc: '默认当班执行队列 · 可实时控制与复核' },
+    { id: 'director', name: '厂长（只读）', desc: '决策汇报只读视角 · 隐藏设备操控' }
+  ];
+
   const STORAGE_KEY = 'baseline_cmd_portal_v3';
   function loadState() {
     try {
       const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       return {
         siteId: 'plant-1',
+        role: ['supervisor', 'operator', 'director'].includes(s.role) ? s.role : 'supervisor',
         jobs: s.jobs || [],
         adHocTasks: s.adHocTasks || [],
         verifiedRuns: s.verifiedRuns || {},
@@ -645,13 +652,14 @@ window.PORTAL_DATA = (function () {
         roiConfig: s.roiConfig || { factor: 1.0, hourlyWage: 65 }
       };
     } catch {
-      return { siteId: 'plant-1', jobs: [], adHocTasks: [], verifiedRuns: {}, alertStatuses: {}, planEnabled: {}, roiConfig: { factor: 1.0, hourlyWage: 65 } };
+      return { siteId: 'plant-1', role: 'supervisor', jobs: [], adHocTasks: [], verifiedRuns: {}, alertStatuses: {}, planEnabled: {}, roiConfig: { factor: 1.0, hourlyWage: 65 } };
     }
   }
   function saveState(patch) {
     const curr = loadState();
     const next = {
       siteId: patch.siteId ?? curr.siteId,
+      role: patch.role ?? curr.role,
       jobs: patch.jobs ?? curr.jobs,
       adHocTasks: patch.adHocTasks ?? curr.adHocTasks,
       verifiedRuns: { ...curr.verifiedRuns, ...(patch.verifiedRuns || {}) },
