@@ -472,6 +472,59 @@
     .bar i{background:#36c7aa}.bar i+i{background:#49bbff}.bar i:last-child{background:#ffa558}
     .day-note{color:#95b5cc;font-size:11px}.gap-note{color:#ffbf79}
     button.cal-cell:hover,button.cal-cell:focus-visible{background:#11375a;box-shadow:inset 0 0 0 1px #53c5ff}
+    /* 当班执行队列视图（中控值班员默认视角，3列满屏零外层滚动） */
+    .shift-board {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: rgba(3, 15, 28, 0.65);
+    }
+    .sb-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--c-line-soft);
+    }
+    .sb-col:last-child { border-right: 0; }
+    .sb-head {
+      flex: none;
+      padding: 11px 14px;
+      background: rgba(7, 29, 49, 0.94);
+      border-bottom: 1px solid var(--c-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sb-head b { font-size: 13.5px; color: #F0F9FF; display: inline-flex; align-items: center; gap: 7px; }
+    .sb-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sb-card {
+      padding: 11px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--c-line-soft);
+      background: rgba(7, 29, 49, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+      transition: 0.14s;
+    }
+    .sb-card:hover { border-color: var(--c-cyan); background: rgba(14, 52, 84, 0.9); }
+    .sb-card.alert { border-color: rgba(251, 113, 133, 0.55); background: rgba(100, 22, 34, 0.24); }
+    .sb-card.running { border-color: rgba(56, 189, 248, 0.55); background: linear-gradient(135deg, rgba(14, 74, 117, 0.34), rgba(7, 29, 49, 0.9)); }
+    .sb-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sb-card-top b { font-size: 13.5px; color: #F0F9FF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-card-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--c-text-2); }
+    .sb-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px solid rgba(84, 188, 255, 0.1); }
     @media(max-width:1300px){button.cal-cell{padding-inline:7px}}
   </style>
 </head>
@@ -480,6 +533,7 @@
     <section class="task-toolbar">
       <div class="task-toolbar-left">
         <div class="c-tabs" id="calViewTabs">
+          <button type="button" class="c-tab" data-view="shift">当班执行</button>
           <button type="button" class="c-tab active" data-view="month">月历</button>
           <button type="button" class="c-tab" data-view="week">周历（三班）</button>
         </div>
@@ -595,9 +649,11 @@
       { id: 'night', name: '晚班', range: '21:00–05:59', match: t => t >= '21:00' || t < '06:00' }
     ];
 
-    let viewMode = 'month';
+    const defaultViewForRole = r => (r === 'operator' ? 'shift' : 'month');
+    let viewMode = defaultViewForRole(D.loadState().role);
     let currentMonth = todayStr.slice(0, 7);
     let weekAnchor = getMondayOf(todayStr);
+    let shiftDate = todayStr;
 
     let drawerOpen = false;
     let selectedDate = '';
@@ -611,12 +667,14 @@
       robotFilterEl.insertAdjacentHTML('beforeend', `<option value="${r.id}">${r.shortName}（${r.statusText} · ${r.battery}%）</option>`);
     });
     const mapFilterEl = document.getElementById('mapFilter');
-    [...new Set(D.getPlans().map(p => p.mapName))].forEach(m => {
-      mapFilterEl.insertAdjacentHTML('beforeend', `<option value="${m}">${m}</option>`);
+    const seenMaps = new Map();
+    D.getPlans().forEach(p => { if (!seenMaps.has(p.mapName)) seenMaps.set(p.mapName, p.zoneName || p.mapName); });
+    seenMaps.forEach((zoneLabel, m) => {
+      mapFilterEl.insertAdjacentHTML('beforeend', `<option value="${m}">${zoneLabel}</option>`);
     });
     const ttPlanBase = document.getElementById('ttPlanBase');
     D.getPlans().forEach(p => {
-      ttPlanBase.insertAdjacentHTML('beforeend', `<option value="${p.id}">${p.name}（${p.mapName}）</option>`);
+      ttPlanBase.insertAdjacentHTML('beforeend', `<option value="${p.id}">${p.name}（${p.zoneName || p.mapName}）</option>`);
     });
     const ttRobot = document.getElementById('ttRobot');
     D.robots.filter(r => r.status !== 'offline').forEach(r => {
@@ -891,12 +949,14 @@
             </div>
             <div class="drawer-foot">
               ${slot.runId || slot.state === 'done' ? `<a class="c-btn c-btn-sm c-btn-primary" href="${resultUrl(slot)}">查看本轮巡检结果 →</a>` : ''}
-              ${slot.state === 'paused'
-                ? `<button type="button" class="c-btn c-btn-sm c-btn-primary" id="dispatchBackupBtn">调派 D2 Max-05 补巡</button>`
-                : `<button type="button" class="c-btn c-btn-sm c-btn-primary" id="appendRunBtn">＋ 追加一轮</button>`
-              }
-              ${isPeriodic ? `<button type="button" class="c-btn c-btn-sm" id="togglePlanBtn">${p.enabled ? '暂停后续排班' : '恢复周期排班'}</button>` : ''}
-              <a class="c-btn c-btn-sm" href="../任务模版.html">后台编辑模板</a>
+              ${D.loadState().role === 'director' ? '<span style="font-size:11.5px;color:var(--c-text-3);">厂长只读视角</span>' : `
+                ${slot.state === 'paused'
+                  ? `<button type="button" class="c-btn c-btn-sm c-btn-primary" id="dispatchBackupBtn">新建临时巡检</button>`
+                  : `<button type="button" class="c-btn c-btn-sm c-btn-primary" id="appendRunBtn">＋ 追加一轮</button>`
+                }
+                ${isPeriodic ? `<button type="button" class="c-btn c-btn-sm" id="togglePlanBtn">${p.enabled ? '暂停后续排班' : '恢复周期排班'}</button>` : ''}
+                <a class="c-btn c-btn-sm" href="../任务模版.html?templateId=${encodeURIComponent(p.id)}">后台编辑模板</a>
+              `}
             </div>
           `;
           document.getElementById('closeDrawerBtn').onclick = closeDrawer;
@@ -915,7 +975,7 @@
           const appendBtn = document.getElementById('appendRunBtn');
           if (appendBtn) appendBtn.onclick = () => addAdHocSlot(p, selectedDate<todayStr?todayStr:selectedDate, nextSlotTime(p.robotId,selectedDate<todayStr?todayStr:selectedDate), p.robotId);
           const backupBtn = document.getElementById('dispatchBackupBtn');
-          if (backupBtn) backupBtn.onclick = () => addAdHocSlot(p, todayStr, nextSlotTime(), 'D2-05', '（备勤犬补巡）');
+          if (backupBtn) backupBtn.onclick = () => { ttPlanBase.value = p.id; openTempModal(todayStr); };
           return;
         }
       }
@@ -982,8 +1042,8 @@
                     </div>
                   ` : s.state === 'paused' ? `
                     <div class="tl-card-foot">
-                      <span style="font-size:11px;color:var(--c-red);">本轮中断，存在漏巡风险</span>
-                      <button type="button" class="c-btn c-btn-sm c-btn-primary" data-quick-backup="${s.planId}" onclick="event.stopPropagation()">调派补巡</button>
+                      <span style="font-size:11px;color:var(--c-red);">本轮中断，可按需新建临时巡检</span>
+                      ${D.loadState().role === 'director' ? '' : `<button type="button" class="c-btn c-btn-sm c-btn-primary" data-quick-backup="${s.planId}" onclick="event.stopPropagation()">安排临时巡检</button>`}
                     </div>
                   ` : ''}
                 </div>
@@ -1012,8 +1072,8 @@
       });
       drawer.querySelectorAll('[data-quick-backup]').forEach(btn => {
         btn.onclick = () => {
-          const p = D.getPlans().find(x => x.id === btn.dataset.quickBackup);
-          if (p) addAdHocSlot(p, todayStr, nextSlotTime(), 'D2-05', '（备勤犬补巡）');
+          ttPlanBase.value = btn.dataset.quickBackup;
+          openTempModal(todayStr);
         };
       });
     }
@@ -1058,14 +1118,95 @@
       openDrawer(date, `${newTask.id}|${time}`, '');
     }
 
+    // 当班执行队列视图（中控值班员默认视图：异常/中断置顶 → 正在执行与即将开始 → 当日已完成）
+    function renderShiftQueueView() {
+      const info = parseDateInfo(shiftDate);
+      const isToday = shiftDate === todayStr;
+      const slots = getSlotsForDay(shiftDate);
+      const isReadonly = D.loadState().role === 'director';
+      document.getElementById('rangeTitle').textContent = `${info.short} · ${info.weekShort}${isToday ? '（当班）' : ''}`;
+      document.getElementById('rangeStatPill').innerHTML = `当日 <b>${slots.length}</b> 轮 · 异常/中断 <b>${slots.filter(s => s.state === 'paused' || s.state === 'missed' || s.alertCount).length}</b>`;
+
+      const attention = slots.filter(s => s.state === 'paused' || s.state === 'missed' || s.alertCount > 0);
+      const activeOrNext = slots.filter(s => s.state === 'running' || s.state === 'scheduled');
+      const completed = slots.filter(s => s.state === 'done' && !s.alertCount);
+
+      const renderCard = s => {
+        const sm = stateMeta(s);
+        const cardCls = (s.state === 'paused' || s.state === 'missed' || s.alertCount) ? 'alert' : s.state === 'running' ? 'running' : '';
+        return `
+          <article class="sb-card ${cardCls}" data-open-shift-slot="${s.key}">
+            <div class="sb-card-top">
+              <b title="${s.plan.name}">${s.plan.name}</b>
+              <span class="c-badge ${sm.badge}">${sm.label}</span>
+            </div>
+            <div class="sb-card-meta">
+              <span style="font-family:monospace;color:var(--c-cyan);font-weight:700;">${s.time}</span>
+              <span>${s.plan.robotName}</span>
+              <span>${s.plan.zoneName || s.plan.mapName}</span>
+            </div>
+            ${s.state === 'running' ? `
+              <div class="sb-card-foot">
+                <div class="c-progress" style="flex:1;"><i style="width:${s.progress}%"></i></div>
+                <a class="c-btn c-btn-sm" href="live-ops.html?robot=${s.plan.robotId}" onclick="event.stopPropagation()">实时监控</a>
+              </div>
+            ` : s.state === 'paused' ? `
+              <div class="sb-card-foot">
+                <span style="font-size:11px;color:var(--c-red);">设备通信中断，任务暂停</span>
+                ${isReadonly ? '' : `<button type="button" class="c-btn c-btn-sm c-btn-primary" data-shift-temp="${s.planId}" onclick="event.stopPropagation()">安排临时巡检</button>`}
+              </div>
+            ` : s.runId ? `
+              <div class="sb-card-foot">
+                <span style="font-size:11px;color:${s.alertCount ? 'var(--c-red)' : 'var(--c-mint)'};">点位：${s.normalCount} 正常${s.alertCount ? ` · ${s.alertCount} 异常` : ''}</span>
+                <a class="c-btn c-btn-sm" href="${resultUrl(s)}" onclick="event.stopPropagation()">查录像与报告 →</a>
+              </div>
+            ` : `
+              <div class="sb-card-foot">
+                <span style="font-size:11px;color:var(--c-text-3);">${s.kind === 'single' ? '临时专项任务' : '计划排班待发车'}</span>
+                <span style="font-size:11px;color:var(--c-cyan);">查看详情 ›</span>
+              </div>
+            `}
+          </article>
+        `;
+      };
+
+      const host = document.getElementById('calendarHost');
+      host.innerHTML = `
+        <div class="shift-board">
+          <div class="sb-col">
+            <div class="sb-head"><b><i class="c-dot danger"></i>异常与中断关注</b><span class="c-badge ${attention.length ? 'danger' : 'success'}">${attention.length} 项</span></div>
+            <div class="sb-list">${attention.length ? attention.map(renderCard).join('') : '<div style="margin:auto;color:var(--c-text-3);font-size:12px;">当前班次无中断或异常轮次</div>'}</div>
+          </div>
+          <div class="sb-col">
+            <div class="sb-head"><b><i class="c-dot info"></i>正在执行与待发车</b><span class="c-badge info">${activeOrNext.length} 轮</span></div>
+            <div class="sb-list">${activeOrNext.length ? activeOrNext.map(renderCard).join('') : '<div style="margin:auto;color:var(--c-text-3);font-size:12px;">今日后续暂无待执行轮次</div>'}</div>
+          </div>
+          <div class="sb-col">
+            <div class="sb-head"><b><i class="c-dot online"></i>已完成（无异常）</b><span class="c-badge success">${completed.length} 轮</span></div>
+            <div class="sb-list">${completed.length ? completed.map(renderCard).join('') : '<div style="margin:auto;color:var(--c-text-3);font-size:12px;">暂无已完成轮次</div>'}</div>
+          </div>
+        </div>
+      `;
+
+      host.querySelectorAll('[data-open-shift-slot]').forEach(c => {
+        c.onclick = () => openDrawer(shiftDate, c.dataset.openShiftSlot, '');
+      });
+      host.querySelectorAll('[data-shift-temp]').forEach(b => {
+        b.onclick = () => { ttPlanBase.value = b.dataset.shiftTemp; openTempModal(todayStr); };
+      });
+    }
+
     function renderAll() {
+      const isReadonly = D.loadState().role === 'director';
+      document.getElementById('newTempTaskBtn').hidden = isReadonly;
       document.querySelectorAll('#calViewTabs .c-tab').forEach(b => b.classList.toggle('active', b.dataset.view === viewMode));
-      if (viewMode === 'week') renderWeekView();
+      if (viewMode === 'shift') renderShiftQueueView();
+      else if (viewMode === 'week') renderWeekView();
       else renderMonthView();
       renderDrawer();
       const paused=D.getPlans().filter(p=>!p.enabled);
       const resume=document.getElementById('resumePlan');
-      resume.hidden=!paused.length;
+      resume.hidden=isReadonly || !paused.length;
       resume.innerHTML='<option value="">已停排 '+paused.length+' 项 · 恢复排班</option>'+paused.map(p=>`<option value="${p.id}">恢复 · ${p.name}</option>`).join('');
       resume.onchange=()=>{
         if(!resume.value)return;
@@ -1074,11 +1215,18 @@
       };
     }
 
+    window.addEventListener('portal-role-change', e => {
+      viewMode = defaultViewForRole(e.detail.role);
+      renderAll();
+    });
+
     document.querySelectorAll('#calViewTabs .c-tab').forEach(b => {
       b.onclick = () => { viewMode = b.dataset.view; renderAll(); };
     });
     document.getElementById('prevRangeBtn').onclick = () => {
-      if (viewMode === 'week') {
+      if (viewMode === 'shift') {
+        shiftDate = addDays(shiftDate, -1);
+      } else if (viewMode === 'week') {
         weekAnchor = addDays(weekAnchor, -7);
         currentMonth = weekAnchor.slice(0, 7);
       } else {
@@ -1089,7 +1237,9 @@
       renderAll();
     };
     document.getElementById('nextRangeBtn').onclick = () => {
-      if (viewMode === 'week') {
+      if (viewMode === 'shift') {
+        shiftDate = addDays(shiftDate, 1);
+      } else if (viewMode === 'week') {
         weekAnchor = addDays(weekAnchor, 7);
         currentMonth = weekAnchor.slice(0, 7);
       } else {
@@ -1100,6 +1250,7 @@
       renderAll();
     };
     document.getElementById('todayBtn').onclick = () => {
+      shiftDate = todayStr;
       currentMonth = todayStr.slice(0, 7);
       weekAnchor = getMondayOf(todayStr);
       renderAll();
