@@ -30,9 +30,6 @@
   .panel-disabled{opacity:.4;cursor:not-allowed!important;filter:grayscale(.4)}
   /* 顶部状态栏离线：设备未连接时，遥操数据全部置灰 + 显示 "--" */
   header.offline [data-telemetry]{color:#475569!important}
-  header.offline [data-telemetry-svg] rect[fill="#34d399"],
-  header.offline [data-telemetry-svg] rect[stroke="#34d399"]{fill:#475569!important;stroke:#475569!important}
-  header.offline [data-telemetry-svg] rect[fill="rgba(8,22,39,0.55)"]{fill:rgba(8,22,39,0.55)!important}
   /* 通用提示弹窗 */
   .alert-backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   .alert-modal{animation:alertIn .2s ease}
@@ -108,13 +105,14 @@
   .floating-panel{flex:none;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:rgba(8,22,39,.275);backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);border:1px solid rgba(74,144,226,.4);border-radius:12px;box-shadow:0 -6px 20px rgba(0,0,0,.35);transition:height .3s ease,opacity .25s ease,border-color .3s ease}
   .floating-panel-hidden{height:0!important;border-color:transparent;opacity:0;pointer-events:none}
   /* 驾驶舱网格布局：左 7fr（CAM 01 + 浮层控制台），右 5fr（CAM 02 + CAM 03 上下分布） */
-  .cockpit-grid{display:grid;grid-template-columns:7fr 5fr;gap:0;flex:1;min-height:0}
+  .cockpit-grid{display:grid;grid-template-columns:7fr 5fr;--camera-gap:8px;gap:var(--camera-gap);flex:1;min-height:0}
   /* 左列：CAM 01 常态拉伸，控制台作为浮层叠加在视频之上（不挤占视频空间） */
   .left-col{display:flex;flex-direction:column;position:relative;min-height:0;min-width:0;gap:0}
   .left-col.console-hidden{display:flex;flex-direction:column;position:relative;min-height:0;min-width:0;gap:0}
-  .right-col{display:grid;grid-template-rows:1fr 1fr;gap:0;min-height:0;min-width:0}
+  .right-col{display:grid;grid-template-rows:1fr 1fr;gap:var(--camera-gap);min-height:0;min-width:0}
   /* CAM 01 占满整个左列高度（恢复圆角，不再与控制台拼接） */
-  .left-col > .video-tile-main{flex:1 1 auto;border-radius:12px}
+  .left-col > .video-tile-main{flex:1 1 auto}
+  .video-frame > .grid-bg{border-radius:11px}
   /* 控制台：固定定位在整个页面（视口）底部中央；脱离 left-col 布局 */
   #consolePanel{
     position:fixed;left:0;right:0;bottom:14px;
@@ -343,10 +341,6 @@
     word-break:break-all;
   }
   .device-info-tile .meta-map{color:#34d399}
-  .right-col > .video-tile:first-child{border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
-  .right-col > .video-tile:last-child{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
-  .left-col > *:not(#consolePullHandle):not(#consolePanel){border-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
-  .right-col > *{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
   .panel-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:3px 10px;border-bottom:1px solid rgba(74,144,226,.18);background:linear-gradient(180deg,rgba(26,106,255,.08),transparent);min-height:0}
 .panel-head .font-semibold{font-size:12px;line-height:1.2}
 .panel-head .tiny-label{font-size:9px}
@@ -1515,9 +1509,6 @@
   .map-pin::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
   .map-label{position:absolute;left:8px;bottom:8px;background:rgba(8,22,39,.65);border:1px solid rgba(74,144,226,.32);border-radius:6px;padding:3px 8px;font-size:10px;color:#9ec1ff;backdrop-filter:blur(6px)}
   .map-route{position:absolute;left:30%;top:30%;width:40%;height:40%;border:1px dashed rgba(120,170,235,.4);border-radius:50%}
-  @media(max-width:1320px){.cockpit-grid{gap:0}.left-col,.right-col{gap:0}}
-  @media(max-width:1180px){.cockpit-grid{gap:0}.left-col,.right-col{gap:0}}
-  @media(max-width:1100px){.cockpit-grid{grid-template-columns:7fr 5fr}.left-col,.right-col{gap:0}}
   /* ===== 视角数量切换 ===== */
   /* 3 视角：默认布局（CAM 01 大左 + CAM 02/CAM 03 上下右） */
   .view-mode-3 .cockpit-grid{grid-template-columns:7fr 5fr}
@@ -1532,35 +1523,29 @@
   .view-mode-1 #videoSection1{flex:1 1 auto}
   /* 视角选择按键（顶栏） */
   .view-selector{display:flex;align-items:center;gap:3px}
-  /* 视角下拉选择：与顶栏其他按钮风格统一（rounded-lg、相同内边距、字号 12px） */
-  .view-select{
-    padding:6px 26px 6px 12px;
-    font-size:12px;font-weight:600;line-height:1.4;
-    background:rgba(8,22,39,.85);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    border:1px solid rgba(74,144,226,.55);
-    border-radius:0.5rem;color:#d8e8ff;
-    cursor:pointer;outline:none;
-    box-shadow:0 2px 8px rgba(0,0,0,.45);
-    appearance:none;-webkit-appearance:none;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%2372b5ff' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;
-    background-position:right 9px center;
-    transition:border-color .15s ease,color .15s ease;
+  header #viewCountSelect{
+    appearance:none;-webkit-appearance:none;cursor:pointer;
+    box-sizing:border-box;height:32px;padding:0 29px 0 12px;
+    border:1px solid rgba(59,130,246,.6);border-radius:6px;
+    color:#93c5fd;font-size:12px;font-weight:400;line-height:normal;
+    background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2393c5fd' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 10px center no-repeat;
+    box-shadow:none;transition:border-color .18s,color .18s,box-shadow .18s;
   }
-  .view-select:hover{border-color:#72b5ff;color:#fff}
-  .view-select:focus{border-color:#72b5ff;box-shadow:0 2px 8px rgba(26,106,255,.5)}
+  header #viewCountSelect:is(:hover,:focus-visible){
+    border-color:#4b9dff;color:white;box-shadow:0 0 14px rgba(26,106,255,.42);
+  }
   .view-select option{background:#0f172a;color:#d8e8ff}
 </style>
   <link rel="stylesheet" href="patrol-ui.css?v=20261016-1">
   <script defer src="patrol-ui.js?v=20261016-1"></script>
     <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
-<link rel="stylesheet" href="teleop-charging.css?v=2">
+<link rel="stylesheet" href="teleop-charging.css?v=3">
+<script src="battery-display.js"></script>
 </head>
 <body data-ui="true" data-patrol-ui="remote" data-ui-theme="dark">
 <div class="h-screen w-screen flex flex-col p-3 gap-3">
 <header class="glass relative rounded-xl h-[68px] flex-none px-3 flex items-center gap-2">
-<button id="exitBtn" class="btn flex items-center gap-1.5 border border-rose-500/60 text-rose-300 hover:text-white rounded-lg px-3 py-1.5 text-xs" title="退出驾驶舱" onclick="exitConsole()"><iconify-icon icon="lucide:log-out"></iconify-icon>退出</button>
+<button id="exitBtn" class="btn flex items-center gap-1.5 border border-rose-500/60 text-rose-300 hover:text-white rounded-lg px-3 py-1.5 text-xs" title="退出并返回设备管理" onclick="exitConsole()"><iconify-icon icon="lucide:log-out"></iconify-icon>退出</button>
 <div class="flex items-center gap-1.5" id="deviceStatusBtn" title="点击切换设备连接状态（演示）" onclick="toggleDeviceConnected()"><div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" id="deviceStatusDot"></div><div><div class="font-semibold tracking-wide" id="currentDeviceName">Arcvideo_D2MAX_001</div><div class="text-[10px] text-emerald-400" id="deviceStatusText">ONLINE · 已连接</div></div></div>
 <div class="h-7 w-px bg-slate-700"></div>
 <div class="flex items-center gap-1.5 justify-center"><svg data-telemetry-svg width="28" height="14" viewBox="0 0 32 14" xmlns="http://www.w3.org/2000/svg" class="shrink-0"><rect x="0.75" y="0.75" width="26" height="12.5" rx="2" fill="rgba(8,22,39,0.55)" stroke="#34d399" stroke-width="1.2"/><rect x="27.5" y="4.5" width="3" height="5" rx="0.8" fill="#34d399"/><rect x="2" y="2" width="17.16" height="10" rx="1" fill="#34d399"/></svg><span class="text-xs whitespace-nowrap"><b class="text-emerald-400" data-telemetry id="topBatRobotFront">78%</b></span></div>
@@ -2425,10 +2410,10 @@ window.triggerContact = triggerContact;
 
 // 退出驾驶舱
 async function exitConsole(){
-  if(await PatrolUI.confirm('确认退出驾驶舱？\n当前遥操作链路将断开。')){
-    try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
-    showToast('已退出驾驶舱');
-    // 实际产品此处应跳转登录页或关闭窗口
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+  } finally {
+    window.location.replace('./设备管理-侧边导航统一版.html');
   }
 }
 
@@ -4423,7 +4408,7 @@ function resetLegPosition(){
 window.resetLegPosition = resetLegPosition;
 </script>
 <script src="single-point-navigation-records.js?v=2"></script>
-<script src="teleop-site-map.js?v=4"></script>
-<script src="teleop-charging.js?v=2"></script>
+<script src="teleop-site-map.js?v=5"></script>
+<script src="teleop-charging.js?v=4"></script>
     <script src="platform-store.js?v=20261211-1"></script>
 </body></html>
